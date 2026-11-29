@@ -44,6 +44,8 @@ export const IconHistory = make("History", <>{p("M4 12a8 8 0 1 0 2.4-5.7")}{p("M
 export const IconRules = make("Rules", <>{p("M6 3h12v15l-3 3H6z")}{p("M9 8h6M9 11.5h6M9 15h3")}</>);
 export const IconKey = make("Key", <>{p("M14.5 3.5h6v6l-3 3h-3l-3-3v-3z")}{p("M11.5 12.5L4 20v1h3v-2h2v-2h2l2-2")}</>);
 export const IconUser = make("User", <>{p("M9 3h6l2 2v5l-2 2H9l-2-2V5z")}{p("M4 21v-3l3-3h10l3 3v3")}</>);
+// обращение в поддержку: пузырь со срезанным углом и строками текста
+export const IconSupport = make("Support", <>{p("M4 5h16v10l-2 2h-8l-4 3v-3H4z")}{p("M8 9h8M8 12.5h5")}</>);
 export const IconBell = make("Bell", <>{p("M6 17v-7l3-5h6l3 5v7l2 2H4z")}{p("M10 21h4")}</>);
 export const IconCopy = make("Copy", <>{p("M8 8h10l2 2v10H8z")}{p("M4 16V4h10v2")}</>);
 export const IconRefresh = make("Refresh", <>{p("M20 12a8 8 0 1 1-2.4-5.7")}{p("M20 4v4h-4")}</>);
