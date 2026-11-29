@@ -16,6 +16,7 @@ import { proof } from "./proof";
 import { ratings } from "./ratings";
 import { reactor } from "./reactor";
 import { task } from "./task";
+import { support } from "./support";
 import { tasks } from "./tasks";
 import { tower } from "./tower";
 import { upgrade } from "./upgrade";
@@ -41,6 +42,7 @@ export const en = {
   ...ratings,
   ...reactor,
   ...task,
+  ...support,
   ...tasks,
   ...tower,
   ...upgrade,
