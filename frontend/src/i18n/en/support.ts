@@ -1,7 +1,7 @@
 /** Support screen (tickets): the form and the list of recent tickets */
 export const support = {
   "support.title": "Support",
-  "support.rowSub": "A bug, a payment question or an idea",
+  "support.rowSub": "Bugs, payments or ideas",
   "support.lead": "Tell us what happened. The reply comes as a bot message and shows up in the list below.",
   "support.category": "Topic",
   "support.cat.bug": "Bug",

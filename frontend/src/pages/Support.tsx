@@ -128,11 +128,11 @@ export function SupportForm({ initial }: SupportFormProps) {
 
   const rate = error && error.status === 429;
   return (
-    <Panel className="sp-form space-y-4 p-4">
+    <Panel className="sp-form p-4">
       <p className="ui-sec">{t("support.lead")}</p>
 
-      <div className="space-y-2">
-        <p className="ui-flabel" id={`${ids}-cat`}>
+      <div className="sp-blk">
+        <p className="ui-flabel sp-k" id={`${ids}-cat`}>
           {t("support.category")}
         </p>
         <div className="sp-cats" role="radiogroup" aria-labelledby={`${ids}-cat`}>
@@ -181,8 +181,8 @@ export function SupportForm({ initial }: SupportFormProps) {
         />
       </Field>
 
-      <div className="space-y-2">
-        <p className="ui-flabel">{t("support.shot")}</p>
+      <div className="sp-blk">
+        <p className="ui-flabel sp-k">{t("support.shot")}</p>
         {shot ? (
           <div className="sp-shot">
             {preview ? <img src={preview} alt="" className="sp-thumb" /> : <span className="sp-thumb" aria-hidden />}
@@ -225,7 +225,7 @@ export function SupportForm({ initial }: SupportFormProps) {
         </div>
       )}
 
-      <div className="space-y-2">
+      <div className="sp-blk">
         <span className="ui-spill block">
           <Button kind="primary" size="lg" block icon={<IconSupport size={20} />} disabled={busy || !!why} aria-describedby={why ? `${ids}-why` : undefined} onClick={submit}>
             {busy ? t("support.sending") : t("support.send")}

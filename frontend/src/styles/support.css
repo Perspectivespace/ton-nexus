@@ -1,6 +1,11 @@
 /* ── «Поддержка» (pages/Support.tsx): тема 2×2, текст, скриншот, список обращений ──
    Без backdrop-filter и анимированного свечения; движение — только opacity. */
 
+/* внутри плиты без .space-y-*: у колонки экрана на них вешается подложка щелей (--gap-plate) */
+.sp-form { display: grid; gap: 16px; }
+.sp-blk { display: grid; gap: 8px; min-width: 0; }
+.sp-blk .sp-k { margin-bottom: 0; }
+
 .sp-cats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .sp-cat {
   display: grid; grid-template-columns: 18px 1fr; align-items: center; gap: 10px; min-height: 48px; padding: 8px 10px;
@@ -73,3 +78,4 @@
 .sp-reply-k span { font-weight: 400; letter-spacing: 0; text-transform: none; font-family: var(--f-sans); font-size: 12px; color: var(--text-3); }
 .sp-reply-t { margin: 0; font: 400 14px/20px var(--f-sans); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-theme="light"] .sp-reply-k { color: #0B6B42; }
+[data-theme="light"] .sp-err.rate b { color: #7A4600; }
