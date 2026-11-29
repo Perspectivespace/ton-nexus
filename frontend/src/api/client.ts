@@ -63,6 +63,17 @@ export async function apiUpload<T>(path: string, file: Blob): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** Отправка формы multipart/form-data (поля + файл): Content-Type с границей ставит сам браузер. */
+export async function apiForm<T>(path: string, form: FormData): Promise<T> {
+  const headers = new Headers();
+  const initData = getInitData();
+  if (initData) headers.set("X-Telegram-Init-Data", initData);
+  headers.set("X-Lang", getLang()); // язык ответов сервера (ошибки) — текущий язык интерфейса
+  const res = await fetch(`${BASE}${path}`, { method: "POST", body: form, headers });
+  if (!res.ok) throw await rawError(res);
+  return res.json() as Promise<T>;
+}
+
 /** Закрытая картинка (только с заголовком авторизации) → Blob; в <img> её отдают через URL.createObjectURL. */
 export async function apiBlob(path: string): Promise<Blob> {
   const headers = new Headers();
