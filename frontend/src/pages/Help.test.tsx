@@ -12,7 +12,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { HelpFacts } from "@/api/hooks";
-import { Help, HelpView, SHOW_FAIR_PLAY, isAmbassadorRole } from "./Help";
+import { DEFAULT_OPEN, Help, HelpView, SHOW_FAIR_PLAY, isAmbassadorRole } from "./Help";
 
 const me = {
   id: 1, telegram_id: 1, username: "p", first_name: "Игрок", balance: "1", xp: 0, level: 3,
@@ -28,15 +28,17 @@ const facts: HelpFacts = {
   visit: { reward_ton: "0.02", commission_bp: 2500, commission_percent: "25" },
 };
 
-function render(node: ReactNode, seed: Record<string, unknown>) {
+function markup(node: ReactNode, seed: Record<string, unknown> = {}) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   for (const [k, v] of Object.entries(seed)) qc.setQueryData(k.split("/"), v);
   return renderToStaticMarkup(
     <QueryClientProvider client={qc}>
       <MemoryRouter>{node}</MemoryRouter>
     </QueryClientProvider>,
-  ).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  );
 }
+const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\u2060/g, "").replace(/\s+/g, " ");
+const render = (node: ReactNode, seed: Record<string, unknown>) => text(markup(node, seed));
 
 describe("Помощь", () => {
   it("блок честности выключен, пока нет штрафа", () => {
@@ -66,17 +68,82 @@ describe("Помощь", () => {
   it("пополнение закрыто — без инструкции с суммами", () => {
     const t = render(<Help />, { help: { ...facts, deposit: { ...facts.deposit, enabled: false } }, me });
     expect(t).toContain("Пополнение сейчас закрыто");
-    expect(t).not.toContain("Минимум — 0.4");
+    expect(t).not.toContain("10000");
+    expect(t).not.toContain("Максимум за раз");
+    expect(t).not.toContain("комментарий");
   });
 
-  it("сводка не пришла — нет запасных чисел", () => {
-    const html = renderToStaticMarkup(
-      <HelpView status="error" ambassador={false} lang="ru" />,
-    ).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  it("сводка не пришла — нет запасных чисел и плиток", () => {
+    const html = text(markup(<HelpView status="error" ambassador={false} lang="ru" />));
     expect(html).toContain("не загрузились");
+    expect(html).not.toContain("Главное в цифрах");
     expect(html).not.toContain("0.2");
     expect(html).not.toContain("0.01");
-    expect(html).not.toContain("{depositMin}");
-    expect(html).not.toContain("Минимум —");
+    expect(html).not.toContain("{");
+    expect(html).not.toContain("Минимум");
+    expect(html).not.toMatch(/\d\s*TON/);
+    expect(html).not.toMatch(/\d\s*%/);
+    // разделы без чисел на месте
+    expect(html).toContain("Баланс живёт в приложении");
+    expect(html).toContain("Правила и выплаты");
+  });
+
+  it("пока сводка грузится — тоже без чисел", () => {
+    const html = text(markup(<HelpView status="loading" ambassador={false} lang="ru" />));
+    expect(html).not.toContain("Главное в цифрах");
+    expect(html).not.toContain("Минимум");
+    expect(html).not.toContain("не загрузились");
+  });
+
+  it("плитки сверху — живые числа из сводки", () => {
+    const html = markup(<HelpView status="ready" facts={facts} ambassador={false} lang="ru" />);
+    const tiles = text(html.slice(html.indexOf("hp-facts"), html.indexOf("hp-accs")));
+    expect(tiles).toContain("Вывод от");
+    expect(tiles).toContain("1.25");
+    expect(tiles).toContain("Ставка арены");
+    expect(tiles).toContain("0.2");
+    expect(tiles).toContain("Комиссия арены");
+    expect(tiles).toContain("5");
+    expect(tiles).toContain("Реклама с уровня");
+    expect(tiles).toContain("2–14 суток");
+    // пополнения среди плиток нет: оно может быть закрыто
+    expect(tiles).not.toContain("0.4");
+  });
+
+  it("разделы: открыт «Баланс», остальные свёрнуты; шапка и кнопка в «Поддержку»", () => {
+    expect(DEFAULT_OPEN).toBe("balance");
+    const html = markup(<HelpView status="ready" facts={facts} ambassador={false} lang="ru" />);
+    const expanded = [...html.matchAll(/aria-expanded="(true|false)"/g)].map((m) => m[1]);
+    expect(expanded).toEqual(["true", "false", "false", "false", "false", "false"]);
+    expect((html.match(/role="region"[^>]*hidden=""/g) ?? []).length).toBe(5);
+    expect(html).toContain('href="/support"');
+    expect(html).toContain('href="/wallet"');
+    expect(text(html)).toContain("Не нашёл ответ");
+    expect(text(html)).not.toContain("Суммы на экране");
+    expect(html).not.toContain('class="ui-sec"');
+  });
+
+  it("тексты разделов на месте целиком: шаги и строки, а не абзацы", () => {
+    const t = render(<Help />, { help: facts, me });
+    for (const s of [
+      "В переводе укажи свой комментарий",
+      "обычно за 5–30 секунд",
+      "вручную, обычно в течение 24 часов",
+      "Пока одна заявка открыта, вторую не создать.",
+      "До старта можно выйти и забрать ставку.",
+      "5% банка",
+      "Партнёрская услуга",
+      "удаляется через 24 часа после проверки",
+      "только тот, кто проверяет",
+      "с 4-го уровня",
+      "от 2 до 14 суток",
+      "сутки считаются по Москве",
+      "Экран на фасаде чаши Арены не продаётся",
+      "ежедневная отметка",
+      "Комиссию он не уменьшает.",
+      "Это не твой уровень.",
+      "Neon Nexus открывается внутри Telegram.",
+      "«Обновить» на этом экране не сбрасывает матч.",
+    ]) expect(t).toContain(s);
   });
 });

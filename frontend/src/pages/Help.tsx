@@ -1,10 +1,14 @@
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useHelpFacts, useMe, type HelpFacts } from "@/api/hooks";
-import { LoadingPanel, Panel, ScreenHeader, SectionLabel } from "@/components/ui";
-import { t } from "@/i18n";
+import { BackLink } from "@/components/BackLink";
+import { IconAlert, IconChevron, IconGamepad, IconKey, IconLevel, IconRefresh, IconSpark, IconSupport, IconTasks, IconWallet } from "@/components/icons";
+import { List, ListRow, LoadingPanel, Num, Panel, ScreenHeader } from "@/components/ui";
+import { t, type Key } from "@/i18n";
 import { fillTimeout } from "@/lib/helpDuration";
 import { useLangStore } from "@/i18n/core";
 import { useScreenBack } from "@/lib/backButton";
+import { haptic } from "@/lib/haptics";
+import "@/styles/help.css";
 
 /**
  * «Честное выполнение» выключено. Блок включается вместе со штрафом и «Честностью»:
@@ -17,18 +21,12 @@ export function isAmbassadorRole(me: { is_ambassador?: boolean; is_admin?: boole
   return !!me?.is_ambassador && !me.is_admin && !me.is_owner;
 }
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-2">
-      <SectionLabel>{title}</SectionLabel>
-      <Panel className="space-y-3 p-4">{children}</Panel>
-    </section>
-  );
-}
+export type HelpSection = "balance" | "arena" | "tasks" | "amb" | "ads" | "level" | "device";
 
-function P({ children }: { children: ReactNode }) {
-  return <p className="ui-sec">{children}</p>;
-}
+/** Открыт по умолчанию — «Баланс»: про деньги спрашивают чаще всего. Открыт всегда один раздел или ни одного. */
+export const DEFAULT_OPEN: HelpSection = "balance";
+
+type Vars = ReturnType<typeof amounts>;
 
 function amounts(facts: HelpFacts, lang: "ru" | "en") {
   const price = facts.ads.price_per_day;
@@ -51,82 +49,399 @@ function amounts(facts: HelpFacts, lang: "ru" | "en") {
   };
 }
 
-/** Профиль → «Помощь». Суммы только из GET /api/v1/help; если запрос упал — ни одного числа с запасом. */
+/* ── кирпичики раздела: шаги, строки «метка — значение», подзаголовок, заметка ── */
+
+function Steps({ items }: { items: (string | false | null | undefined)[] }) {
+  const list = items.filter(Boolean) as string[];
+  if (!list.length) return null;
+  /* один шаг — не список: «01» без «02» выглядит как обрыв */
+  if (list.length === 1) return <p className="hp-lead">{list[0]}</p>;
+  return (
+    <ol className="hp-steps">
+      {list.map((s, i) => (
+        <li key={i}>
+          <span className="n" aria-hidden>
+            {String(i + 1).padStart(2, "0")}
+          </span>
+          <span className="tx">{s}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+type KvRow = [label: string, value: ReactNode] | false | null | undefined;
+
+/** «5–30», «1–30»: тире между числами не переносим */
+const joinRange = (v: ReactNode) => (typeof v === "string" ? v.replace(/(\d)–(\d)/g, "$1\u2060–\u2060$2") : v);
+
+function Kv({ rows }: { rows: KvRow[] }) {
+  const list = rows.filter(Boolean) as [string, ReactNode][];
+  if (!list.length) return null;
+  return (
+    <dl className="hp-kv">
+      {list.map(([k, v]) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>{joinRange(v)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Сумма в строке «метка — значение»: моно-шрифт, единица мельче */
+const Ton = ({ v }: { v: string }) => (
+  <span className="hp-ton">
+    <span className="ui-num">{v}</span> TON
+  </span>
+);
+
+const Head = ({ children }: { children: ReactNode }) => <p className="hp-head">{children}</p>;
+const Lead = ({ children }: { children: ReactNode }) => <p className="hp-lead">{children}</p>;
+const Note = ({ children, warn }: { children: ReactNode; warn?: boolean }) => (
+  <p className={warn ? "hp-note warn" : "hp-note"}>
+    {warn ? <IconAlert size={16} /> : null}
+    <span>{children}</span>
+  </p>
+);
+const Dots = ({ items }: { items: string[] }) => (
+  <ul className="hp-dots">
+    {items.map((s) => (
+      <li key={s}>{s}</li>
+    ))}
+  </ul>
+);
+
+function Kind({ name, tag, buy, children }: { name: string; tag: string; buy?: boolean; children: ReactNode }) {
+  return (
+    <div className="hp-kind">
+      <div className="hp-kind-hd">
+        <span className="nm">{name}</span>
+        <span className={buy ? "hp-chip amber" : "hp-chip"}>{tag}</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/* ── аккордеон ── */
+
+function Section({
+  id,
+  icon,
+  title,
+  sub,
+  open,
+  onToggle,
+  children,
+}: {
+  id: HelpSection;
+  icon: ReactNode;
+  title: string;
+  sub: string;
+  open: boolean;
+  onToggle: (id: HelpSection) => void;
+  children: ReactNode;
+}) {
+  const uid = useId();
+  return (
+    <Panel cut="s" lift={false} className={open ? "hp-acc on" : "hp-acc"} data-sec={id}>
+      <h2 className="hp-acc-h">
+        <button
+          type="button"
+          className="hp-acc-hd"
+          id={`${uid}-h`}
+          aria-expanded={open}
+          aria-controls={`${uid}-b`}
+          onClick={() => {
+            haptic.tap();
+            onToggle(id);
+          }}
+        >
+          <span className="ic" aria-hidden>
+            {icon}
+          </span>
+          <span className="main">
+            <span className="ttl">{title}</span>
+            <span className="sub">{sub}</span>
+          </span>
+          <IconChevron size={18} className="chev" />
+        </button>
+      </h2>
+      <div className="hp-acc-bd" id={`${uid}-b`} role="region" aria-labelledby={`${uid}-h`} hidden={!open}>
+        {children}
+      </div>
+    </Panel>
+  );
+}
+
+/* ── живые цифры сверху ── */
+
+function Facts({ vars }: { vars: Vars }) {
+  const tiles: { k: Key; v: string; unit: string; sub: string }[] = [
+    { k: "help.tileWithdraw", v: vars.withdrawMin, unit: "TON", sub: t("help.tileWithdrawSub") },
+    { k: "help.tileStake", v: vars.stake, unit: "TON", sub: t("help.tileStakeSub") },
+    { k: "help.tileFee", v: vars.arenaFee, unit: "%", sub: t("help.tileFeeSub") },
+    { k: "help.tileAds", v: vars.adLevel, unit: t("help.tileAdsUnit"), sub: t("help.tileAdsSub", vars) },
+  ];
+  return (
+    <Panel level="hero" see cut="l" lift="l2" className="hp-facts-p">
+      <p className="ui-label ui-shade">{t("help.factsLabel")}</p>
+      <dl className="hp-facts">
+        {tiles.map((x) => (
+          <div key={x.k} className="hp-fact">
+            <dt className="k ui-shade">{t(x.k)}</dt>
+            <dd className="v">
+              <Num value={x.v} unit={x.unit} size="l" className="ui-shade" />
+            </dd>
+            <dd className="p ui-shade">{x.sub}</dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
+  );
+}
+
+/** Профиль → «Помощь». Суммы только из GET /api/v1/help; если запрос упал или ещё идёт — ни одного числа с запасом. */
 export function HelpView({
   status,
   facts,
   ambassador,
   lang,
+  initialOpen = DEFAULT_OPEN,
 }: {
   status: "loading" | "error" | "ready";
   facts?: HelpFacts;
   ambassador: boolean;
   lang: "ru" | "en";
+  initialOpen?: HelpSection | null;
 }) {
-  const vars = status === "ready" && facts ? amounts(facts, lang) : null;
-  const numbersOk = !!vars && !!vars.fillTimeout && !!vars.priceLine && !!vars.priceBanner && !!vars.priceNeon && !!vars.priceFacade;
+  const [open, setOpen] = useState<HelpSection | null>(initialOpen);
+  const toggle = (id: HelpSection) => setOpen((cur) => (cur === id ? null : id));
+  const raw = status === "ready" && facts ? amounts(facts, lang) : null;
+  const ok = !!raw && !!raw.fillTimeout && !!raw.priceLine && !!raw.priceBanner && !!raw.priceNeon && !!raw.priceFacade;
+  const v = ok ? raw : null;
+  const sec = (id: HelpSection, icon: ReactNode, title: Key, sub: Key, body: ReactNode) => (
+    <Section id={id} icon={icon} title={t(title)} sub={t(sub)} open={open === id} onToggle={toggle}>
+      {body}
+    </Section>
+  );
 
   return (
     <div className="space-y-5">
-      <ScreenHeader title={t("help.title")} />
-      <p className="ui-sec">{t("help.sub")}</p>
+      <ScreenHeader eyebrow={t("nav.profile")} title={t("help.title")} action={<BackLink to="/wallet" label={t("nav.profile")} />} />
+
       {status === "loading" && <LoadingPanel label={t("ui.loading")} />}
-      {status === "error" && <p className="ui-sec">{t("help.loadFailed")}</p>}
-
-      <Block title={t("help.balanceTitle")}>
-        <P>{t("help.balanceWhat")}</P>
-        {numbersOk && facts?.deposit.enabled && <P>{t("help.depositHow", vars)}</P>}
-        {numbersOk && facts && !facts.deposit.enabled && <P>{t("help.depositClosed")}</P>}
-        {numbersOk && <P>{t("help.withdrawHow", vars)}</P>}
-      </Block>
-
-      <Block title={t("help.arenaTitle")}>
-        <P>{t("help.arenaIdea")}</P>
-        {numbersOk && <P>{t("help.arenaMoney", vars)}</P>}
-        <P>{t("help.arenaRules")}</P>
-      </Block>
-
-      <Block title={t("help.tasksTitle")}>
-        <P>{t("help.tasksIdea")}</P>
-        {numbersOk && <P>{t("help.tasksVisit", vars)}</P>}
-        <P>{t("help.tasksCampaign")}</P>
-        <P>{t("help.tasksPartner")}</P>
-        <P>{t("help.tasksSubmit")}</P>
-        <P>{t("help.tasksReview")}</P>
-        <P>{t("help.tasksCreate")}</P>
-        {SHOW_FAIR_PLAY && (
-          <>
-            <P>{t("help.fairTitle")}</P>
-            <P>{t("help.fairText")}</P>
-          </>
-        )}
-      </Block>
-
-      {ambassador && (
-        <Block title={t("help.ambTitle")}>
-          <P>{t("help.ambWhere")}</P>
-          <P>{t("help.ambCreate")}</P>
-          <P>{t("help.ambReview")}</P>
-          <P>{t("help.ambLimits")}</P>
-        </Block>
+      {(status === "error" || (status === "ready" && !v)) && (
+        <Panel className="hp-err p-4" danger>
+          <Note warn>{t("help.loadFailed")}</Note>
+        </Panel>
       )}
+      {v && <Facts vars={v} />}
 
-      <Block title={t("help.adsTitle")}>
-        {numbersOk && <P>{t("help.adsBuy", vars)}</P>}
-        {numbersOk && <P>{t("help.adsPrices", vars)}</P>}
-        <P>{t("help.adsArena")}</P>
-      </Block>
+      <div className="hp-accs">
+        {sec(
+          "balance",
+          <IconWallet size={20} />,
+          "help.balanceTitle",
+          "help.balanceSub",
+          <>
+            <Lead>{t("help.balanceWhat")}</Lead>
+            {v && facts?.deposit.enabled && (
+              <div className="hp-grp">
+                <Head>{t("help.depositHead")}</Head>
+                <Steps items={[t("help.depositStep1")]} />
+                <Note warn>{t("help.depositStep2")}</Note>
+                <Kv
+                  rows={[
+                    [t("help.min"), <Ton v={v.depositMin} />],
+                    [t("help.depositMaxK"), <Ton v={v.depositMax} />],
+                    [t("help.depositNetK"), t("help.depositNetV")],
+                  ]}
+                />
+              </div>
+            )}
+            {v && facts && !facts.deposit.enabled && (
+              <div className="hp-grp">
+                <Head>{t("help.depositHead")}</Head>
+                <Note>{t("help.depositClosed")}</Note>
+              </div>
+            )}
+            <div className="hp-grp">
+              <Head>{t("help.withdrawHead")}</Head>
+              <Kv
+                rows={[
+                  v && [t("help.min"), <Ton v={v.withdrawMin} />],
+                  [t("help.withdrawFeeK"), t("help.withdrawFeeV")],
+                  [t("help.withdrawReviewK"), t("help.withdrawReviewV")],
+                ]}
+              />
+              <Steps items={[t("help.withdrawStep1"), t("help.withdrawStep2"), t("help.withdrawStep3"), t("help.withdrawStep4")]} />
+            </div>
+          </>,
+        )}
 
-      <Block title={t("help.levelTitle")}>
-        <P>{t("help.levelHow")}</P>
-        <P>{t("help.levelAchievements")}</P>
-      </Block>
+        {sec(
+          "arena",
+          <IconGamepad size={20} />,
+          "help.arenaTitle",
+          "help.arenaSub",
+          <>
+            <Lead>{t("help.arenaIdea")}</Lead>
+            {v && (
+              <Kv
+                rows={[
+                  [t("help.arenaStakeK"), <Ton v={v.stake} />],
+                  [t("help.arenaFeeK"), t("help.arenaFeeV", v)],
+                  [t("help.arenaPrizesK"), t("help.arenaPrizesV")],
+                ]}
+              />
+            )}
+            <Steps items={[t("help.arenaStep1"), t("help.arenaStep2"), v && t("help.arenaStep3", v)]} />
+            <Note>{t("help.arenaRules")}</Note>
+          </>,
+        )}
 
-      <Block title={t("help.deviceTitle")}>
-        <P>{t("help.deviceWhere")}</P>
-        <P>{t("help.deviceStuck")}</P>
-        <P>{t("help.deviceArena")}</P>
-      </Block>
+        {sec(
+          "tasks",
+          <IconTasks size={20} />,
+          "help.tasksTitle",
+          "help.tasksSub",
+          <>
+            <Lead>{t("help.tasksIdea")}</Lead>
+            <div className="hp-kinds">
+              <Kind name={t("help.visitName")} tag={t("help.tagSubmit")}>
+                <p className="hp-tx">{t("help.visitText")}</p>
+                {v && (
+                  <Kv
+                    rows={[
+                      [t("help.visitRewardK"), <Ton v={v.visitReward} />],
+                      [t("help.visitFeeK"), t("help.visitFeeV", v)],
+                    ]}
+                  />
+                )}
+              </Kind>
+              <Kind name={t("help.campaignName")} tag={t("help.tagSubmit")}>
+                <p className="hp-tx">{t("help.campaignText")}</p>
+              </Kind>
+              <Kind name={t("help.partnerName")} tag={t("help.tagBuy")} buy>
+                <p className="hp-tx">{t("help.partnerText")}</p>
+              </Kind>
+            </div>
+            <div className="hp-grp">
+              <Head>{t("help.submitHead")}</Head>
+              <Steps items={[t("help.submitStep1"), t("help.submitStep2"), t("help.submitStep3"), t("help.submitStep4")]} />
+            </div>
+            <div className="hp-grp">
+              <Head>{t("help.imageHead")}</Head>
+              <Kv
+                rows={[
+                  [t("help.imageTypeK"), t("help.imageTypeV")],
+                  [t("help.imageSizeK"), t("help.imageSizeV")],
+                  [t("help.imageKeepK"), t("help.imageKeepV")],
+                  [t("help.imageSeeK"), t("help.imageSeeV")],
+                ]}
+              />
+            </div>
+            <div className="hp-grp">
+              <Head>{t("help.createHead")}</Head>
+              <Steps items={[t("help.createStep1"), t("help.createStep2")]} />
+            </div>
+            {SHOW_FAIR_PLAY && (
+              <div className="hp-grp">
+                <Head>{t("help.fairTitle")}</Head>
+                <p className="hp-tx">{t("help.fairText")}</p>
+              </div>
+            )}
+          </>,
+        )}
+
+        {ambassador &&
+          sec(
+            "amb",
+            <IconKey size={20} />,
+            "help.ambTitle",
+            "help.ambSub",
+            <Dots items={[t("help.ambWhere"), t("help.ambCreate"), t("help.ambReview"), t("help.ambLimits")]} />,
+          )}
+
+        {sec(
+          "ads",
+          <IconSpark size={20} />,
+          "help.adsTitle",
+          "help.adsSub",
+          <>
+            {v && (
+              <Kv
+                rows={[
+                  [t("help.adsLevelK"), t("help.adsLevelV", v)],
+                  [t("help.adsDaysK"), t("help.adsDaysV", v)],
+                ]}
+              />
+            )}
+            <Steps items={[t("help.adsStep1"), t("help.adsStep2"), t("help.adsStep3"), t("help.adsStep4")]} />
+            {v && (
+              <div className="hp-grp">
+                <Head>{t("help.pricesHead")}</Head>
+                <Kv
+                  rows={[
+                    [t("help.priceLineK"), <Ton v={v.priceLine} />],
+                    [t("help.priceBannerK"), <Ton v={v.priceBanner} />],
+                    [t("help.priceNeonK"), <Ton v={v.priceNeon} />],
+                    [t("help.priceFacadeK"), <Ton v={v.priceFacade} />],
+                  ]}
+                />
+                <p className="hp-tx sm">{t("help.pricesOwn")}</p>
+              </div>
+            )}
+            <Note>{t("help.adsArena")}</Note>
+          </>,
+        )}
+
+        {sec(
+          "level",
+          <IconLevel size={20} />,
+          "help.levelTitle",
+          "help.levelSub",
+          <>
+            <Lead>{t("help.levelGrows")}</Lead>
+            <div className="hp-grp">
+              <Head>{t("help.xpHead")}</Head>
+              <ul className="hp-chips">
+                {t("help.xpFrom")
+                  .split(" · ")
+                  .map((s) => (
+                    <li key={s} className="hp-chip">
+                      {s}
+                    </li>
+                  ))}
+              </ul>
+            </div>
+            <Dots items={[t("help.levelOpens"), t("help.levelFee")]} />
+            <Note>{t("help.levelAchievements")}</Note>
+          </>,
+        )}
+
+        {sec(
+          "device",
+          <IconRefresh size={20} />,
+          "help.deviceTitle",
+          "help.deviceSub",
+          <>
+            <Lead>{t("help.deviceWhere")}</Lead>
+            <Steps items={[t("help.deviceStep1"), t("help.deviceStep2")]} />
+            <div className="hp-grp">
+              <Head>{t("help.deviceArenaHead")}</Head>
+              <Dots items={[t("help.deviceArena1"), t("help.deviceArena2"), t("help.deviceArena3")]} />
+            </div>
+          </>,
+        )}
+      </div>
+
+      <List>
+        <ListRow icon={<IconSupport size={20} />} title={t("help.supportTitle")} sub={t("help.supportSub")} to="/support" />
+      </List>
     </div>
   );
 }
