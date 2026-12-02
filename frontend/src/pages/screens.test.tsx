@@ -118,6 +118,8 @@ describe("«Профиль»", () => {
     expect(i.every((x) => x >= 0)).toBe(true);
     expect(i).toEqual([...i].sort((a, b) => a - b));
     expect(t).not.toContain("Управление");
+    expect(t).toContain("Помощь");
+    expect(t.indexOf("Помощь")).toBeGreaterThan(t.indexOf("Настройки"));
     expect(t.toLowerCase()).not.toContain("промокод");
   });
   it("команда: «Управление» последним, с подписью о видимости", () => {
