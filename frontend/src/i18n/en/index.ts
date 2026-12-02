@@ -6,6 +6,7 @@ import { city } from "./city";
 import { daily } from "./daily";
 import { friend } from "./friend";
 import { games } from "./games";
+import { help } from "./help";
 import { home } from "./home";
 import { inbox } from "./inbox";
 import { miner } from "./miner";
@@ -32,6 +33,7 @@ export const en = {
   ...daily,
   ...friend,
   ...games,
+  ...help,
   ...home,
   ...inbox,
   ...miner,

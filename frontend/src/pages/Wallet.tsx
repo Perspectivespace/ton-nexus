@@ -8,7 +8,7 @@ import { WorkArea } from "@/components/WorkArea";
 import { ProfileRanks } from "@/components/RatingLinks";
 import { AchievementsCard } from "@/components/achievements/AchievementsCard";
 import { api } from "@/api/client";
-import { IconGear, IconHistory, IconOut, IconRefresh, IconSupport, IconWallet } from "@/components/icons";
+import { IconGear, IconHistory, IconOut, IconRefresh, IconRules, IconSupport, IconWallet } from "@/components/icons";
 import { clearDone } from "@/components/onboardingFlag";
 import { useOnboardingUi } from "@/lib/onboarding";
 import { WalletConnectSheet } from "@/components/WalletConnectSheet";
@@ -42,7 +42,7 @@ type Panel3 = "withdraw" | "history" | "settings" | "wallet" | "topup" | null;
 
 /**
  * «Профиль» (/wallet, псевдоним /profile, DESIGN.md §14.1): уровень в шапке, баланс,
- * строки «Вывод», «История», «Настройки» (каждая открывает шторку), «Поддержка» (свой экран /support)
+ * строки «Вывод», «История», «Настройки» (каждая открывает шторку), «Помощь» (`/help`), «Поддержка» (`/support`)
  * и последним — «Управление» команды.
  */
 export function Wallet() {
@@ -190,6 +190,7 @@ export function Wallet() {
           onClick={() => setSheet("history")}
         />
         <ListRow icon={<IconGear size={20} />} iconTone="muted" title={t("settings.title")} sub={t("settings.rowSub")} onClick={() => setSheet("settings")} />
+        <ListRow icon={<IconRules size={20} />} iconTone="muted" title={t("help.row")} sub={t("help.rowSub")} to="/help" />
         <ListRow icon={<IconSupport size={20} />} iconTone="muted" title={t("support.title")} sub={t("support.rowSub")} to="/support" />
       </List>
 
