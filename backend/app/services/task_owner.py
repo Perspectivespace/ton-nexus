@@ -1,4 +1,4 @@
-"""Управление любыми заданиями владельцем: отмена с возвратом, добавление выполнений, смена цены.
+"""Управление любыми заданиями владельцем: отмена с возвратом, снятие за нарушение, добавление выполнений, смена цены.
 
 Только владелец платформы (is_platform_owner). Всё в одной транзакции вызывающего (он делает commit,
 при ошибке — rollback), каждое действие пишется в task_owner_actions (кто, что, когда, суммы).
@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -28,6 +29,7 @@ from app.models.balance import BalanceHistory
 from app.models.task import Task, TaskOwnerAction, TaskSubmission
 from app.models.user import User
 from app.services import balance as balance_svc
+from app.services import gameday
 from app.services import task_tariff as tariff_svc
 from app.services.roles import is_platform_owner
 from app.services.tasks import (
@@ -50,6 +52,14 @@ UNPUBLISHED = ("draft", "pending_approval", "rejected")
 FINAL = ("cancelled", "closed")
 CHARGE_MODES = ("charge", "free")
 PRICE_MODES = ("creator", "absorb")
+
+# Снятие за нарушение. Числа — умолчания этого PR (не настройка экономики, кроме Δ «Честности»).
+VIOLATION_ACTION = "remove_for_violation"
+VIOLATION_EVENT = "author_task_violation"
+VIOLATION_WINDOW_DAYS = 90
+VIOLATION_STRIKES = 3
+VIOLATION_BLOCK_DAYS = 30
+VIOLATION_REASON_MAX = 500
 
 
 def to_nano(v) -> int:
@@ -245,6 +255,118 @@ async def refund_free(session: AsyncSession, task: Task, *, label: str) -> int:
     return p + c
 
 
+def _aware(dt: datetime) -> datetime:
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def _clean_reason(reason: str | None) -> str | None:
+    if reason is None:
+        return None
+    if not isinstance(reason, str):
+        raise TaskError("причина: текст")
+    text = reason.strip()
+    if len(text) > VIOLATION_REASON_MAX:
+        raise TaskError(f"причина: не длиннее {VIOLATION_REASON_MAX} символов")
+    return text or None
+
+
+async def seize_free(session: AsyncSession, task: Task) -> int:
+    """Свободные выплаты создателя остаются платформе. На баланс никого не пишем.
+
+    Та же граница, что у возврата при отмене: не выплачено и не зарезервировано под заявки.
+    Как «платформа оставляет себе» при снижении цены: creator_payout уменьшается, в журнале
+    platform_delta будет отрицательным. Комиссия сюда не входит — она уже доход платформы
+    с момента списания и просто не возвращается. Повтор, если свободных выплат нет, даёт 0.
+    """
+    await ensure_accounting(session, task)
+    paid = to_nano(await paid_out(session, task.id))
+    reserve = await pending_count(session, task.id) * to_nano(task.reward)
+    free_payout = max(0, (task.creator_payout_nano or 0) - paid - reserve)
+    if free_payout <= 0:
+        return 0
+    task.creator_payout_nano = int(task.creator_payout_nano or 0) - free_payout
+    return free_payout
+
+
+async def violation_marked(session: AsyncSession, task_id: int) -> bool:
+    """Задание снято за нарушение (не обычная отмена и не поздний отпуск резерва)."""
+    row = await session.scalar(
+        select(TaskOwnerAction.id)
+        .where(
+            TaskOwnerAction.task_id == task_id,
+            TaskOwnerAction.action == VIOLATION_ACTION,
+            TaskOwnerAction.mode.is_(None),
+        )
+        .limit(1)
+    )
+    return row is not None
+
+
+async def keep_released_reserve(session: AsyncSession, task: Task, actor: User | None) -> int:
+    """Отказ по заявке снятого задания: освободившийся резерв остаётся платформе, не автору."""
+    seized = await seize_free(session, task)
+    if seized:
+        await _log(
+            session, task, actor, VIOLATION_ACTION, mode="release", platform_delta=-seized,
+        )
+    return seized
+
+
+async def creation_block_until(session: AsyncSession, user_id: int, now: datetime | None = None) -> datetime | None:
+    """Конец запрета создавать задания или None.
+
+    Снятие считается, если в предыдущие VIOLATION_WINDOW_DAYS дней у автора уже
+    VIOLATION_STRIKES снятий (включая это). Блокировка длится VIOLATION_BLOCK_DAYS
+    с этого снятия. Новое снятие, которое снова набирает порог, сдвигает конец вперёд.
+    Считаются разные задания, не повторные строки журнала.
+    """
+    now = _aware(now or gameday.now_utc())
+    rows = await session.execute(
+        select(func.min(TaskOwnerAction.created_at))
+        .join(Task, Task.id == TaskOwnerAction.task_id)
+        .where(
+            Task.creator_id == user_id,
+            TaskOwnerAction.action == VIOLATION_ACTION,
+            TaskOwnerAction.mode.is_(None),
+        )
+        .group_by(TaskOwnerAction.task_id)
+        .order_by(func.min(TaskOwnerAction.created_at).asc())
+    )
+    times = [_aware(t) for (t,) in rows.all() if t is not None]
+    window = timedelta(days=VIOLATION_WINDOW_DAYS)
+    block = timedelta(days=VIOLATION_BLOCK_DAYS)
+    until: datetime | None = None
+    for i, t in enumerate(times):
+        start = t - window
+        count = sum(1 for x in times[: i + 1] if x >= start)
+        if count >= VIOLATION_STRIKES:
+            end = t + block
+            if until is None or end > until:
+                until = end
+    if until is not None and until > now:
+        return until
+    return None
+
+
+async def _record_violation(session: AsyncSession, task: Task, actor: User, reason: str | None) -> None:
+    """Событие «Честности» автору. Теневой режим: счёт копится, на создание заданий не влияет.
+
+    Выключенный журнал (enabled=false) ничего не пишет — снятие от этого не откатывается.
+    Повтор того же задания вернёт уже записанное событие.
+    """
+    from app.services import integrity as integrity_svc
+
+    await integrity_svc.record_event(
+        session,
+        user_id=task.creator_id,
+        event_type=VIOLATION_EVENT,
+        source_type="task",
+        source_id=task.id,
+        actor_id=actor.id,
+        reason=reason,
+    )
+
+
 # ── Действия владельца ────────────────────────────────────────────────────────
 
 
@@ -279,6 +401,51 @@ async def cancel_task(session: AsyncSession, *, task_id: int, actor: User) -> Ma
         note += f" Заявок на проверке: {pending}, их можно одобрить или отклонить."
     await session.flush()
     return ManageResult(_view(task), creator_delta_nano=-refunded, note=note)
+
+
+async def remove_for_violation(
+    session: AsyncSession, *, task_id: int, actor: User, reason: str | None = None
+) -> ManageResult:
+    """Снять задание за нарушение. Свободные выплаты создателя остаются платформе, автору не возвращаются.
+
+    Статус тот же, что у отмены: cancelled (у партнёрской услуги — closed). Пометка — эта строка
+    журнала, не отдельный статус. Заявки на проверке остаются: одобрение платит исполнителю,
+    отказ оставляет резерв платформе. Уже финальное задание второй раз не снимается.
+    """
+    _require_owner(actor)
+    reason = _clean_reason(reason)
+    task = await _locked(session, task_id)
+    if task.status in FINAL:
+        return ManageResult(_view(task), already=True)
+
+    prev = task.status
+    pending = await pending_count(session, task.id)
+    if task.task_type == PARTNER:
+        task.status = "closed"
+        seized = 0
+        note = "Продажи закрыты. Бюджета нет, возвращать нечего."
+    else:
+        task.status = "cancelled"
+        seized = await seize_free(session, task)
+        note = (
+            f"Платформа оставила себе {ton_str(seized)} TON. Автору не возвращено."
+            if seized
+            else "Автору не возвращено."
+        )
+        if pending:
+            note += f" Заявок на проверке: {pending}."
+    extra: dict = {
+        "prev_status": prev,
+        "pending": pending,
+        "filled": task.filled_slots,
+        "total_slots": task.total_slots,
+    }
+    if reason:
+        extra["reason"] = reason
+    await _log(session, task, actor, VIOLATION_ACTION, platform_delta=-seized, **extra)
+    await _record_violation(session, task, actor, reason)
+    await session.flush()
+    return ManageResult(_view(task), platform_delta_nano=-seized, note=note)
 
 
 async def add_slots(

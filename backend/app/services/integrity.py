@@ -6,6 +6,7 @@
 
 - record_event — идемпотентно по (пользователь, тип, источник); суточный лимит принятых заявок,
   недельный лимит «медленной проверки»; крупные падения → pending_review (ждут владельца).
+  Снятие задания владельцем (author_task_violation) сразу applied: решение уже есть.
 - recompute — score = start + floor(Σ delta × 0.5^(возраст / полураспад)) по applied-событиям, в 0…1000.
 - confirm_event / void_event — решения владельца; adjust — ручная корректировка и fraud.
 Затухание ленивое: пересчёт при новом событии и при чтении владельцем. Коммитит вызывающий.
@@ -32,7 +33,9 @@ from app.services.economy import get_setting
 
 log = logging.getLogger(__name__)
 
-MANUAL = ("manual_adjust", "fraud")
+# Сразу applied: ручная правка, fraud и снятие задания — владелец уже решил.
+# author_task_violation не уходит в pending_review, даже если Δ или сумма за сутки ниже порога.
+APPLIED_IMMEDIATELY = ("manual_adjust", "fraud", "author_task_violation")
 
 
 class IntegrityActionError(Exception):
@@ -128,7 +131,7 @@ async def record_event(
         delta = min(0, max(delta, caps["review_slow_per_week"] - got))
 
     status = "applied"
-    if event_type not in MANUAL and delta < 0:
+    if event_type not in APPLIED_IMMEDIATELY and delta < 0:
         th = rules["review_thresholds"]
         day_neg = await _day_negative(session, user_id, gameday.day_start_of(now))
         if event_type == "submission_rejected_forged" or delta <= th["event"] or day_neg + delta <= th["day"]:

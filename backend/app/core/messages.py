@@ -125,6 +125,7 @@ EN: dict[str, str] = {
     "Недостаточно TON на балансе создателя задания: нужно {amount} TON.": "The task creator doesn't have enough TON: {amount} TON needed.",
     "скриншот-подтверждение — только для «Перехода» и «Кампании»": "screenshot proof is for Visit and Campaign tasks only",
     "«{task_type}» создаёт только владелец": "Only the owner creates “{task_type}”",
+    "Создание заданий закрыто до {until} (МСК): три задания сняты за нарушение.": "You can't create new tasks until {until} (MSK): three of your tasks were removed for violations.",
     "цена: укажите сумму TON": "price: enter a TON amount",
     "число продаж: от 1 до {MAX_SLOTS}": "sales: 1 to {MAX_SLOTS}",
     "XP: от 0 до {MAX_XP}": "XP: 0 to {MAX_XP}",

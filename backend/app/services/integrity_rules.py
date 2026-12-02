@@ -36,6 +36,7 @@ CONNECTED = (
     "submission_rejected_forged",
     "author_task_approved",
     "author_task_rejected_bad",
+    "author_task_violation",
     "author_task_completed",
     "author_review_slow",
     "manual_adjust",
@@ -59,6 +60,9 @@ DEFAULT: dict[str, Any] = {
         "submission_rejected_forged": {"delta": -60, "half_life_days": 180},
         "author_task_approved": {"delta": 5, "half_life_days": 180},
         "author_task_rejected_bad": {"delta": -15, "half_life_days": 90},
+        # снятие владельцем: сильнее обычного отказа, но выше порога «на проверку» (−50).
+        # Статус всё равно сразу applied — решение уже принял владелец (см. integrity.APPLIED_IMMEDIATELY).
+        "author_task_violation": {"delta": -40, "half_life_days": 180},
         "author_task_completed": {"delta": 10, "half_life_days": 180},
         "author_review_slow": {"delta": -2, "half_life_days": 60},
         "appeal_upheld": {"delta": -20, "half_life_days": 120},
