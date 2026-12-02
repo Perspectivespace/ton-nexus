@@ -8,7 +8,7 @@ import { WorkArea } from "@/components/WorkArea";
 import { ProfileRanks } from "@/components/RatingLinks";
 import { AchievementsCard } from "@/components/achievements/AchievementsCard";
 import { api } from "@/api/client";
-import { IconGear, IconHistory, IconOut, IconRefresh, IconWallet } from "@/components/icons";
+import { IconGear, IconHistory, IconOut, IconRefresh, IconRules, IconWallet } from "@/components/icons";
 import { clearDone } from "@/components/onboardingFlag";
 import { useOnboardingUi } from "@/lib/onboarding";
 import { WalletConnectSheet } from "@/components/WalletConnectSheet";
@@ -189,6 +189,7 @@ export function Wallet() {
           onClick={() => setSheet("history")}
         />
         <ListRow icon={<IconGear size={20} />} iconTone="muted" title={t("settings.title")} sub={t("settings.rowSub")} onClick={() => setSheet("settings")} />
+        <ListRow icon={<IconRules size={20} />} iconTone="muted" title={t("help.row")} sub={t("help.rowSub")} to="/help" />
       </List>
 
       {recent.data && recent.data.pending.length + recent.data.items.length > 0 ? (

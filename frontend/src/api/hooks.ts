@@ -557,6 +557,24 @@ export function useMyWithdrawals() {
   });
 }
 
+export type HelpFacts = {
+  deposit: { enabled: boolean; min_ton: string; max_ton: string };
+  withdraw: { min_ton: string };
+  ads: { min_level: number; min_days: number; max_days: number; price_per_day: Record<string, string> };
+  arena: { commission_bp: number; commission_percent: string; stake_ton: string; fill_timeout_s: number };
+  visit: { reward_ton: string; commission_bp: number; commission_percent: string };
+};
+
+/** Числа для «Помощи». Ошибка не подменяется умолчаниями — экран тогда молчит про суммы. */
+export function useHelpFacts() {
+  return useQuery({
+    queryKey: ["help"],
+    queryFn: () => api<HelpFacts>("/api/v1/help"),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+}
+
 export type WithdrawLimits = { min_ton: string };
 
 /** Условия вывода (минимум). Старый сервер без адреса — null, форма тогда не знает минимума. */
