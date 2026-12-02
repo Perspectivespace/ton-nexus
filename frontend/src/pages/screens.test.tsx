@@ -122,6 +122,15 @@ describe("«Профиль»", () => {
     expect(t.indexOf("Помощь")).toBeGreaterThan(t.indexOf("Настройки"));
     expect(t.toLowerCase()).not.toContain("промокод");
   });
+  it("строка «Поддержка» после «Настроек» ведёт на /support", () => {
+    const html = render(<Wallet />, "/wallet", { me: player, "withdraw/mine": [], "withdraw/limits": { min_ton: "0.2" } });
+    const t = text(html);
+    expect(t.indexOf("Помощь")).toBeGreaterThan(t.indexOf("Настройки"));
+    expect(t.indexOf("Поддержка")).toBeGreaterThan(t.indexOf("Помощь"));
+    expect(html).toContain('href="/help"');
+    expect(html).toContain('href="/support"');
+    expect(routeKey("/support")).toBe("support");
+  });
   it("команда: «Управление» последним, с подписью о видимости", () => {
     const t = text(render(<Wallet />, "/wallet", { me: owner, "withdraw/mine": [], "withdraw/limits": { min_ton: "0.2" } }));
     const w = t.indexOf("Управление");

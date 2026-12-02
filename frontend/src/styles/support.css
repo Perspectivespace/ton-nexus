@@ -1,0 +1,81 @@
+/* ── «Поддержка» (pages/Support.tsx): тема 2×2, текст, скриншот, список обращений ──
+   Без размытия фона и анимированного свечения; движение — только opacity. */
+
+/* внутри плиты без .space-y-*: у колонки экрана на них вешается подложка щелей (--gap-plate) */
+.sp-form { display: grid; gap: 16px; }
+.sp-blk { display: grid; gap: 8px; min-width: 0; }
+.sp-blk .sp-k { margin-bottom: 0; }
+
+.sp-cats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sp-cat {
+  display: grid; grid-template-columns: 18px 1fr; align-items: center; gap: 10px; min-height: 48px; padding: 8px 10px;
+  border: 0; cursor: pointer; text-align: left; color: var(--text); background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--line-strong); font: 600 14px/18px var(--f-sans);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition: opacity var(--dur-fast) ease-out;
+}
+.sp-cat span { min-width: 0; overflow-wrap: anywhere; }
+.sp-cat .d { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--line-strong); }
+.sp-cat.on { box-shadow: inset 0 0 0 1px var(--neon), inset 3px 0 0 var(--neon); background: linear-gradient(90deg, var(--neon-soft), transparent 75%), var(--surface-1); }
+.sp-cat.on .d { box-shadow: inset 0 0 0 5px var(--neon); }
+.sp-cat:disabled { opacity: .5; cursor: default; }
+.sp-cat:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+
+.sp-ta { min-height: 120px; resize: none; }
+.ui-field:has(.sp-ta) { align-items: stretch; }
+.sp-count { display: flex; justify-content: space-between; gap: 12px; }
+.sp-count .ui-num { flex: none; font-size: 12px; line-height: 16px; color: var(--text-3); }
+
+/* выбор файла: вся плитка — <label>, сам input прозрачный поверх (работает и в WebView Telegram) */
+.sp-pick {
+  position: relative; display: grid; gap: 2px; min-height: 56px; padding: 9px 14px; cursor: pointer;
+  background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--line-strong);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+.sp-pick::after { content: "+"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font: 500 22px/1 var(--f-mono); color: var(--neon); }
+.sp-pick.err { box-shadow: inset 0 0 0 1px var(--magenta); }
+.sp-pick:focus-within { box-shadow: inset 0 0 0 1px var(--neon); }
+.sp-file { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.sp-pick-t { padding-right: 28px; font: 600 14px/20px var(--f-sans); color: var(--text); }
+.sp-pick-s { padding-right: 28px; font: 400 12px/16px var(--f-sans); color: var(--text-3); }
+
+.sp-shot {
+  display: grid; grid-template-columns: 48px 1fr 40px; align-items: center; gap: 12px; padding: 6px 6px 6px 6px;
+  background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--line-strong);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+.sp-thumb { width: 48px; height: 48px; object-fit: cover; display: block; background: var(--surface-3); }
+.sp-shot-m { min-width: 0; display: grid; gap: 2px; }
+.sp-shot-n { font: 500 14px/18px var(--f-sans); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-shot-s { font-size: 12px; line-height: 16px; color: var(--text-3); }
+.sp-x { width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: transparent; color: var(--text-2); cursor: pointer; }
+.sp-x:focus-visible { outline: 2px solid var(--neon); outline-offset: -2px; }
+
+.sp-err {
+  display: grid; grid-template-columns: 18px 1fr; gap: 10px; align-items: start; padding: 10px 12px;
+  font: 400 13px/18px var(--f-sans); color: var(--text); background: var(--magenta-soft); box-shadow: inset 2px 0 0 var(--magenta);
+}
+.sp-err .ui-icon { color: var(--magenta); margin-top: 1px; }
+.sp-err b { display: block; margin-bottom: 2px; font: 600 11px/14px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--magenta); }
+.sp-err.rate { background: var(--amber-soft); box-shadow: inset 2px 0 0 var(--amber); }
+.sp-err.rate .ui-icon, .sp-err.rate b { color: var(--amber); }
+
+/* список обращений: строки в одной панели с разделителями */
+.sp-list { margin: 0; padding: 0; list-style: none; }
+.sp-tk { padding: 14px 16px; display: grid; gap: 6px; }
+.sp-tk + .sp-tk { border-top: 1px solid var(--line); }
+.sp-tk-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.sp-tk-cat { min-width: 0; font: 600 15px/20px var(--f-sans); color: var(--text); overflow-wrap: anywhere; }
+.sp-tk-hd .ui-tag { flex: none; }
+.sp-tk-meta { margin: 0; font: 400 12px/16px var(--f-sans); color: var(--text-3); }
+.sp-tk-meta .ui-num { font-size: 12px; }
+.sp-tk-msg {
+  margin: 0; font: 400 14px/20px var(--f-sans); color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.sp-reply { margin-top: 4px; padding: 8px 10px 9px 12px; background: var(--ok-soft); box-shadow: inset 2px 0 0 var(--ok); }
+.sp-reply-k { margin: 0 0 2px; font: 600 11px/14px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ok); }
+.sp-reply-k span { font-weight: 400; letter-spacing: 0; text-transform: none; font-family: var(--f-sans); font-size: 12px; color: var(--text-3); }
+.sp-reply-t { margin: 0; font: 400 14px/20px var(--f-sans); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-theme="light"] .sp-reply-k { color: #0B6B42; }
+[data-theme="light"] .sp-err.rate b { color: #7A4600; }

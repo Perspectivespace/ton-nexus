@@ -20,6 +20,7 @@ export default function App() {
           <Route path="/tasks/:id" element={route("taskDetail")} />
           <Route path="/wallet" element={route("wallet")} />
           <Route path="/help" element={route("help")} />
+          <Route path="/support" element={route("support")} />
           <Route path="/achievements" element={route("achievements")} />
           <Route path="/achievements/wall" element={route("achWall")} />
           <Route path="/wheel" element={route("wheel")} />

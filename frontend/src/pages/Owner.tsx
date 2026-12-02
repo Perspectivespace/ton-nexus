@@ -14,6 +14,7 @@ import { CityAdsOwner } from "@/components/owner/CityAdsOwner";
 import { SecretPromosOwner } from "@/components/owner/SecretPromosOwner";
 import { ClientErrorsOwner } from "@/components/owner/ClientErrorsOwner";
 import { AchievementsOwner } from "@/components/owner/AchievementsOwner";
+import { SupportOwner } from "@/components/owner/SupportOwner";
 import {
   StatusPill,
   LoadingPanel,
@@ -314,6 +315,7 @@ export function Owner() {
       {tab === "overview" && (
         <div className="space-y-4">
           <OverviewTab />
+          <SupportOwner />
           <ClientErrorsOwner />
           <FpsToggle />
         </div>
