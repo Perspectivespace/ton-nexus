@@ -36,6 +36,9 @@ TILES = [(0, 180), (240, 180), (360, 180), (0, 500), (240, 500), (360, 500)]
 SIG = 3.0
 # x, y, w, h (720): места, где модель изменила форму — там остаётся картина
 NO_DETAIL = {1: [], 2: [], 3: [], 4: [(36, 380, 44, 70)]}  # T4: антенны шпиля слева изогнуты/двоятся
+# плотный поток по облику: у тёмного T1 фасады почти без текстуры — поток там шумит и гнёт сетку окон,
+# поэтому только аффинная подгонка куска
+FLOW = {1: False, 2: True, 3: True, 4: True}
 TRACK4 = {"crown_ring": (410, 300), "antenna_mid": (400, 225), "antenna_l": (383, 250), "antenna_r": (430, 255),
          "spine_top": (392, 380), "spine_mid": (390, 560), "spine_low": (388, 800), "tower_screen": (465, 832),
          "tower_l_edge": (330, 640), "tower_r_edge": (505, 700), "holo_left": (90, 660), "holo_right": (600, 745),
@@ -95,7 +98,7 @@ def assemble(t, tdir, out):
         except cv2.error:
             pass
         g = cv2.warpAffine(g, M, (g.shape[1], g.shape[0]), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT)
-        flow = cv2.GaussianBlur(dis.calc(gy(r), gy(g), None), (0, 0), 6)
+        flow = cv2.GaussianBlur(dis.calc(gy(r), gy(g), None), (0, 0), 6) if FLOW[t] else np.zeros(r.shape[:2] + (2,), np.float32)
         mag = np.hypot(flow[..., 0], flow[..., 1]) / S
         hh, ww = flow.shape[:2]
         gx, gyy = np.meshgrid(np.arange(ww, dtype=np.float32), np.arange(hh, dtype=np.float32))
