@@ -2,7 +2,7 @@
 Ночь T4 крупнее: тот же кадр, перерисованный в 2× (1440 × 2560) и уменьшенный до 720 × 1280.
 
 Как (пробный кадр, живой city-t4.webp не меняется):
-- образец — нынешний ночной кадр T4: та же башня, ракурс, места окон, рекламы, голограмм;
+- образец — ночной кадр T4 до #180 (`59df76c`, из git; `T4_SAMPLE_REF` — другой коммит): та же башня, ракурс, места окон, рекламы, голограмм;
 - `crops`: шесть кусков кадра 360 × 640 (с перекрытием, полоса города y 180–1140) увеличиваются ×2 —
   это образцы для модели изображений; каждый кусок перерисован моделью в 720 × 1280 «тот же кадр,
   чётче» (грани фасадов, окна, корона и антенны без лесенки); готовые куски — tile-X-Y.jpg;
@@ -26,7 +26,9 @@ cv2.setNumThreads(1)  # повторный запуск — те же байты
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-LIVE = os.path.join(HERE, "../../frontend/src/assets/city/v2/city-t4.webp")
+# образец — прежняя («мягкая») ночь T4 из git: после #180 живой city-t4.webp — уже перерисованный кадр
+SAMPLE_REF = os.environ.get("T4_SAMPLE_REF", "59df76c")
+REL = "frontend/src/assets/city/v2/city-t4.webp"
 W, H, S = 720, 1280, 2
 TILES = [(0, 180), (240, 180), (360, 180), (0, 500), (240, 500), (360, 500)]
 SIG = 3.0
@@ -40,7 +42,9 @@ TRACK = {"crown_ring": (410, 300), "antenna_mid": (400, 225), "antenna_l": (383,
 
 
 def live():
-    return Image.open(LIVE).convert("RGB")
+    import io, subprocess
+    raw = subprocess.check_output(["git", "-C", HERE, "show", f"{SAMPLE_REF}:{REL}"])
+    return Image.open(io.BytesIO(raw)).convert("RGB")
 
 
 def crops(out):
@@ -51,9 +55,9 @@ def crops(out):
 
 
 def sky_mask():
-    from t2_t4_light_frames import final_mask, load_night
-    a, L = load_night(4)
-    return final_mask(4, a, L)[0]
+    from t2_t4_light_frames import LUM, final_mask
+    a = np.asarray(live(), np.float32) / 255  # маска по образцу, а не по нынешнему city-t4.webp
+    return final_mask(4, a, a @ LUM)[0]
 
 
 def assemble(tdir, out):
