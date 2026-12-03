@@ -81,7 +81,8 @@ def sky_matte(L, up=4, thr=0.62, sig=3.0, lo=0.5, hi=0.86, soft=0.8):
 def screen(a, b): return 1 - (1 - a) * (1 - b)
 
 
-def grade(a, L, m, v):
+def grade_parts(a, L, m, v):
+    """Небо и здания фазы по отдельности (уже с насыщенностью) — для смешивания по маске m."""
     H, W, _ = a.shape
     m = m[..., None]
     sky = np.broadcast_to(ramp(H, v["sky"]), a.shape).copy()
@@ -109,15 +110,26 @@ def grade(a, L, m, v):
     refl = np.stack([np.interp(ys, [s[0] for s in v["sky"]], [s[1][c] for s in v["sky"]]) for c in range(3)], -1)[:, None, :] / 255
     st = np.clip((y - .78) / .03, 0, 1)
     bld = bld * (1 - st * v["refl"]) + screen(bld, refl * 0.9) * st * v["refl"]
-    out = sky * m + bld * (1 - m)
+    return saturate(sky, v), saturate(bld, v)
+
+
+def saturate(x, v):
     if v.get("sat", 1) != 1:
-        lum = (out @ np.array([.2126, .7152, .0722], dtype=np.float32))[..., None]
-        out = lum + (out - lum) * v["sat"]
+        lum = (x @ np.array([.2126, .7152, .0722], dtype=np.float32))[..., None]
+        x = lum + (x - lum) * v["sat"]
+    return x
+
+
+def grade(a, L, m, v):
+    sky, bld = grade_parts(a, L, m, v)
+    mm = m[..., None]
+    out = sky * mm + bld * (1 - mm)  # насыщенность линейна — порядок со смешиванием не важен
     return Image.fromarray((np.clip(out, 0, 1) * 255).round().astype(np.uint8))
 
 
-def tower_polygon(m, y0=281, y1=713, cx=407.0, margin=2.0, eps=0.5):
-    """Силуэт башни T1 по маске: края по строкам (субпиксель), запас margin px, упрощение Дугласа — Пекера."""
+def tower_polygon(m, y0=281, y1=713, cx=407.0, margin=2.0, eps=0.5, base=None):
+    """Силуэт башни по маске: края по строкам (субпиксель), запас margin px, упрощение Дугласа — Пекера.
+    base — низ силуэта (ниже y1, в дымке) по часовой: правый бок вниз, две точки низа кадра, левый бок вверх."""
     b = 1 - m
     left, right = [], []
     for y in range(y0, y1):
@@ -141,7 +153,7 @@ def tower_polygon(m, y0=281, y1=713, cx=407.0, margin=2.0, eps=0.5):
 
     ls, rs = rdp(left, eps), rdp(right, eps)
     # ниже 56 % башня в дымке: прежний низ силуэта (низ кадра — ровно две точки)
-    base = [(523, 742), (527, 1280), (302, 1280), (306, 742)]
+    base = base or [(523, 742), (527, 1280), (302, 1280), (306, 742)]
     pts = [tuple(ls[0])] + [tuple(p) for p in rs] + base + [tuple(p) for p in ls[::-1][:-1]]
     return "polygon(" + ", ".join(f"{x / 7.2:.2f}% {y / 12.8:.2f}%" for x, y in pts) + ")"
 
