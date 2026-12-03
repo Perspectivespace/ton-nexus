@@ -39,7 +39,19 @@ const box = (x: number, y: number, w: number, h: number): CSSProperties => ({
 // Грузится только текущий; следующий подкачивается за полторы минуты до смены фазы.
 const loaders = import.meta.glob<string>("../assets/city/v2/city-t*.webp", { query: "?url", import: "default" });
 const SUFFIX: Record<CityPhase, string> = { night: "", dawn: "-dawn", day: "-day", dusk: "-dusk" };
-const load = (t: number, p: CityPhase) => loaders[`../assets/city/v2/city-t${t}${SUFFIX[p]}.webp`]?.();
+// пробная ночь T4, перерисованная крупнее (scripts/city-art/t4_redraw.py): по умолчанию выключена,
+// посмотреть — ?t4redraw=1 в адресе. Живой кадр city-t4.webp не меняется; файл грузится только с флагом.
+const t4Redraw = (() => {
+  try {
+    return new URLSearchParams(location.search).has("t4redraw");
+  } catch {
+    return false;
+  }
+})();
+const load = (t: number, p: CityPhase) =>
+  t4Redraw && t === 4 && p === "night"
+    ? import("../assets/city/trial/city-t4-redraw.webp?url").then((m) => m.default)
+    : loaders[`../assets/city/v2/city-t${t}${SUFFIX[p]}.webp`]?.();
 /** адрес кадра города (облик × фаза) — и для превью рекламы на экране покупки */
 export const loadCityFrame = load;
 /** заранее скачать кадр (в кэш браузера), не показывая */
