@@ -25,6 +25,11 @@
   python3 scripts/city-art/t2_t4_light_frames.py              # перезаписать светлые кадры T2–T4 и dusk-sky-t2..t4
   python3 scripts/city-art/t2_t4_light_frames.py --poly 3     # только напечатать силуэт башни тира (CSS polygon)
   python3 scripts/city-art/t2_t4_light_frames.py --from REF   # другой коммит с прежними кадрами
+  python3 scripts/city-art/t2_t4_light_frames.py --only 4 --from 59df76c --prev-night 59df76c --keep-dusk-sky --quality 88
+      # T4 после замены ночи на перерисованную в 2× (#180): к прежним светлым кадрам добавляется только разница
+      # нового и прежнего ночного кадра (мелкая деталь), прогнанная через ту же перекраску фазы; цвет, небо и
+      # палитры — как в #178. --only N — только этот тир; --keep-dusk-sky — не переписывать dusk-sky-tN;
+      # --quality Q — качество webp (по умолчанию 92, как в #177/#178; для T4 после #180 — 88: вес закат 129 КБ вместо 164 при q92)
 """
 import io, os, subprocess, sys
 import numpy as np
@@ -148,9 +153,18 @@ def final_mask(t, a, L):
     return m, mo, E, air
 
 
-def build(t, name, a, L, m, mo, E, air, ref):
+def load_prev_night(t, ref):
+    raw = subprocess.check_output(["git", "-C", ROOT, "show", f"{ref}:{REL}/city-t{t}.webp"])
+    a = np.asarray(Image.open(io.BytesIO(raw)).convert("RGB")).astype(np.float32) / 255
+    return a, a @ LUM
+
+
+def build(t, name, a, L, m, mo, E, air, ref, prev_night=None):
     F = load_prev(t, name, ref)
     Gs, Gb = grade_parts(a, L, m, PHASES[name])
+    if prev_night is not None:  # деталь нового ночного кадра: прежний светлый кадр + (здания нового − здания прежнего)
+        a0, L0 = prev_night
+        F = np.clip(F + (Gb - grade_parts(a0, L0, m, PHASES[name])[1]), 0, 1)
     oksky = nd.binary_erosion(mo > 0.98, iterations=10, border_value=1)  # без ореола старой маски у края
     INP = cv2.inpaint((F * 255).astype(np.uint8), (~oksky).astype(np.uint8), 5, cv2.INPAINT_NS).astype(np.float32) / 255
     crz = np.zeros(m.shape, bool)
@@ -187,15 +201,21 @@ if __name__ == "__main__":
         t = int(sys.argv[sys.argv.index("--poly") + 1]); a, L = load_night(t)
         y0, base = POLY[t]
         print(tower_polygon(final_mask(t, a, L)[0], y0=y0, y1=688, cx=405.0, base=base)); sys.exit()
+    only = int(sys.argv[sys.argv.index("--only") + 1]) if "--only" in sys.argv else 0
+    q = int(sys.argv[sys.argv.index("--quality") + 1]) if "--quality" in sys.argv else QUALITY
+    pn = sys.argv[sys.argv.index("--prev-night") + 1] if "--prev-night" in sys.argv else None
     for t in (2, 3, 4):
+        if only and t != only: continue
         a, L = load_night(t)
+        prev = load_prev_night(t, pn) if pn else None
         m, mo, E, air = final_mask(t, a, L)
         # маска неба для заката (mask-image по альфе): та же маска, 180 × 320
         a8 = Image.fromarray((m * 255).round().astype(np.uint8)).resize((180, 320), Image.BOX)
         dst = os.path.join(SRC, f"dusk-sky-t{t}.webp")
-        Image.merge("RGBA", (a8, a8, a8, a8)).save(dst, "WEBP", lossless=True, method=6)
+        if "--keep-dusk-sky" not in sys.argv:
+            Image.merge("RGBA", (a8, a8, a8, a8)).save(dst, "WEBP", lossless=True, method=6)
         print(dst, os.path.getsize(dst))
         for name in PHASES:
             dst = os.path.join(SRC, f"city-t{t}-{name}.webp")
-            build(t, name, a, L, m, mo, E, air, ref).save(dst, "WEBP", quality=QUALITY, method=6)
+            build(t, name, a, L, m, mo, E, air, ref, prev).save(dst, "WEBP", quality=q, method=6)
             print(dst, os.path.getsize(dst))
