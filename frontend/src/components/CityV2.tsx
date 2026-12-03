@@ -4,7 +4,7 @@ import { CityLightning } from "./CityLightning";
 import { CityNeon } from "./CityNeon";
 import { CityRain } from "./CityRain";
 import { CityGlint, CitySky } from "./CityDaySky";
-import { CityDuskGlass, CityDuskLights, CityDuskSun, district, CityDuskStars, CityDuskWet } from "./CityDusk";
+import { CityDuskGlass, CityDuskLights, CityDuskRim, CityDuskSun, district, CityDuskStars, CityDuskWet } from "./CityDusk";
 import { CityClouds, CityCloudShade, CityMorningFog } from "./CityDayAir";
 import { CityAds, CityPuddles } from "./CityDayAds";
 import { isClearSky } from "@/lib/cityWeather";
@@ -65,6 +65,12 @@ const BEACONS: [number, number, number][] = [
 ];
 
 const TIER_KEY = "city:tier";
+// кромка света (towerRim, % ширины кадра): полоса начинается от нарисованного края башни (внутрь силуэта
+// на его запас ~2 px = 0.28 %) и шириной ~2 px — тонкий край света, а не отдельная обводка в стороне
+const RIM_IN = 0.28;
+const RIM_DAWN = 0.3;
+const RIM_DAY = 0.3;
+const RIM_DUSK = 0.3;
 const clampTier = (v: number) => (v >= 1 && v <= 4 ? Math.floor(v) : 0);
 
 /** последний известный облик: город рисуется сразу, не дожидаясь /me */
@@ -111,7 +117,7 @@ export function CityV2({ tier }: { tier: number }) {
   const occ = TOWER_SILHOUETTE[tier] ?? TOWER_SILHOUETTE[1];
   const light = phase === "dawn" || phase === "day"; // небо и блики — только при свете
   // кромка света — полоса у бока башни (рассвет: солнце слева, день: справа), не зависит от копии кадра
-  const rim = phase === "day" ? towerRim(tier, "r", 0.3) : towerRim(tier, "l", 0.45);
+  const rim = phase === "day" ? towerRim(tier, "r", RIM_DAY, RIM_IN) : towerRim(tier, "l", RIM_DAWN, RIM_IN);
   // ясный день (шаг 5): примерно каждый третий день по МСК на рассвете, днём и вечером (dusk, шаг 4) —
   // без дождя, блики в лужах. Ночь всегда дождливая.
   const clear = (light || phase === "dusk") && isClearSky();
@@ -170,13 +176,15 @@ export function CityV2({ tier }: { tier: number }) {
         {/* вечер (dusk, шаг 3): первые звёзды и серп луны — за облаками и копией башни */}
         {phase === "dusk" && <CityDuskStars />}
         {(light || phase === "dusk") && <CityClouds />}
-        <i className="rim" style={{ clipPath: rim }} />
         {/* вечер (dusk, шаг 1): низкое солнце за крышами и тёплая кромка — только вечером */}
-        <CityDuskSun tier={tier} clip={towerRim(tier, "r", 0.45)} />
+        <CityDuskSun tier={tier} />
       </div>
       {prev && prev !== src && <img className="cv2-img prev cv2-occ" src={prev} alt="" style={{ clipPath: occ }} />}
       {src && <img key={`o${src}`} className={`cv2-img cv2-occ${slow ? " slow" : ""}`} src={src} alt="" decoding="async" style={{ clipPath: occ }} />}
       <div className="cv2-tone" aria-hidden>
+        {/* кромка — над копией башни: прилегает к нарисованному краю, а не висит в 2 px от него */}
+        <i className="rim" style={{ clipPath: rim }} />
+        <CityDuskRim clip={towerRim(tier, "r", RIM_DUSK, RIM_IN)} />
         <i className="face" style={{ clipPath: occ }} />
         <i className="grade" />
         <CityDuskGlass clip={occ} />
