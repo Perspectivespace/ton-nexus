@@ -50,3 +50,25 @@ describe("TOWER_SILHOUETTE T1", () => {
     expect(p.filter(([, y]) => y >= 100).length).toBe(2);
   });
 });
+
+describe("TOWER_SILHOUETTE T2–T4", () => {
+  // верх силуэта — корона (без антенн и шпилей), снят по маске неба: scripts/city-art/t2_t4_light_frames.py --poly N
+  const crown: Record<number, number> = { 2: 270, 3: 278, 4: 282 };
+  for (const tier of [2, 3, 4]) {
+    it(`облик ${tier}: снят по маске — верх у короны, гладкий край, низ кадра — две точки`, () => {
+      const p = pts(TOWER_SILHOUETTE[tier]);
+      expect(p.length).toBeGreaterThan(60);
+      // запас 2 px над первой строкой короны (12.8 px кадра = 1 %)
+      expect(Math.min(...p.map(([, y]) => y))).toBeCloseTo(((crown[tier] - 2) / 1280) * 100, 1);
+      expect(p.filter(([, y]) => y >= 100).length).toBe(2);
+    });
+    it(`облик ${tier}: башня ~ в середине кадра и не шире прежнего силуэта с ореолом`, () => {
+      const xs = pts(TOWER_SILHOUETTE[tier])
+        .filter(([, y]) => y < 54)
+        .map(([x]) => x);
+      expect(Math.min(...xs)).toBeGreaterThan(42);
+      expect(Math.max(...xs)).toBeLessThan(73);
+    });
+  }
+});
+
