@@ -1,22 +1,24 @@
 """
-Ночь T4 крупнее: тот же кадр, перерисованный в 2× (1440 × 2560) и уменьшенный до 720 × 1280.
+Ночь облика крупнее: нынешний ночной кадр, перерисованный в 2× (1440 × 2560) и уменьшенный до 720 × 1280.
+Был t4_redraw.py (#179/#180, T4); теперь для любого облика: --tier N (1–4).
 
-Как (пробный кадр, живой city-t4.webp не меняется):
-- образец — ночной кадр T4 до #180 (`59df76c`, из git; `T4_SAMPLE_REF` — другой коммит): та же башня, ракурс, места окон, рекламы, голограмм;
+Как:
+- образец — ночной кадр облика из git (SAMPLE_REF: T4 — 59df76c, до #180; T1–T3 — 05aa017, до своей замены);
+  та же башня, ракурс, места окон, рекламы, голограмм;
 - `crops`: шесть кусков кадра 360 × 640 (с перекрытием, полоса города y 180–1140) увеличиваются ×2 —
-  это образцы для модели изображений; каждый кусок перерисован моделью в 720 × 1280 «тот же кадр,
-  чётче» (грани фасадов, окна, корона и антенны без лесенки); готовые куски — tile-X-Y.jpg;
+  образцы для модели изображений; каждый кусок перерисован моделью в 720 × 1280 «тот же кадр, чётче»
+  (ничего не двигать, только грани, окна, антенны без лесенки); готовые куски — tile-X-Y.jpg
+  (лежат у бота, в репозиторий не кладутся: модель каждый раз рисует чуть иначе);
 - `assemble`: каждый кусок подгоняется к ×2-кадру (аффинное ECC + плотный поток DIS, сдвиги в отчёте);
   от куска берутся только мелкие детали (высокие частоты, σ = 3 px при 1440), цвет, свет и настроение —
   нынешней картины; где кусок расходится с кадром или сдвинут > 3–6 px, деталь гасится; швы — плавно;
-  в открытом небе деталь не берётся (контур домов — по маске неба T4, расширенной на ~3 px),
-  на воде — 40 %; NO_DETAIL — места, где модель изменила форму (шпиль слева), там остаётся картина;
-- `check`: сдвиг ориентиров кадра (корона, антенны, шахта, экраны, шпили, кромка воды…) у пробного
-  кадра против живого, в px кадра 720 (поиск ±8 px).
+  в открытом небе деталь не берётся (контур домов — по маске неба облика, расширенной на ~3 px),
+  на воде — 40 %; NO_DETAIL[N] — места, где модель изменила форму (антенны, шпили), там остаётся картина;
+- `check`: сдвиг ориентиров (T4 — заданные; у всех — ещё до 40 углов кадра) против образца, px кадра 720.
 Внешних ассетов нет. Запуск (numpy, scipy, pillow, opencv-python):
-  python3 scripts/city-art/t4_redraw.py crops OUT
-  python3 scripts/city-art/t4_redraw.py assemble TILES OUT      # -> city-t4-redraw-1440.png/.webp, -q92/-q85.webp
-  python3 scripts/city-art/t4_redraw.py check TRIAL.png
+  python3 scripts/city-art/city_redraw.py crops N OUT
+  python3 scripts/city-art/city_redraw.py assemble N TILES OUT   # -> city-tN-redraw-1440.png/.webp, -720.png, -q92/-q85.webp
+  python3 scripts/city-art/city_redraw.py check N TRIAL.png
 """
 import json, os, sys
 import numpy as np, cv2
@@ -26,14 +28,18 @@ cv2.setNumThreads(1)  # повторный запуск — те же байты
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-# образец — прежняя («мягкая») ночь T4 из git: после #180 живой city-t4.webp — уже перерисованный кадр
-SAMPLE_REF = os.environ.get("T4_SAMPLE_REF", "59df76c")
-REL = "frontend/src/assets/city/v2/city-t4.webp"
+# образец — прежняя («мягкая») ночь облика из git: после замены живой city-tN.webp — уже перерисованный кадр
+SAMPLE_REF = {1: "05aa017", 2: "05aa017", 3: "05aa017", 4: "59df76c"}
+REL = "frontend/src/assets/city/v2/city-t{t}.webp"
 W, H, S = 720, 1280, 2
 TILES = [(0, 180), (240, 180), (360, 180), (0, 500), (240, 500), (360, 500)]
 SIG = 3.0
-NO_DETAIL = [(36, 380, 44, 70)]  # x, y, w, h (720): антенны шпиля слева у модели изогнуты/двоятся
-TRACK = {"crown_ring": (410, 300), "antenna_mid": (400, 225), "antenna_l": (383, 250), "antenna_r": (430, 255),
+# x, y, w, h (720): места, где модель изменила форму — там остаётся картина
+NO_DETAIL = {1: [], 2: [], 3: [], 4: [(36, 380, 44, 70)]}  # T4: антенны шпиля слева изогнуты/двоятся
+# плотный поток по облику: у тёмного T1 фасады почти без текстуры — поток там шумит и гнёт сетку окон,
+# поэтому только аффинная подгонка куска
+FLOW = {1: False, 2: True, 3: True, 4: True}
+TRACK4 = {"crown_ring": (410, 300), "antenna_mid": (400, 225), "antenna_l": (383, 250), "antenna_r": (430, 255),
          "spine_top": (392, 380), "spine_mid": (390, 560), "spine_low": (388, 800), "tower_screen": (465, 832),
          "tower_l_edge": (330, 640), "tower_r_edge": (505, 700), "holo_left": (90, 660), "holo_right": (600, 745),
          "left_spire1": (55, 440), "left_spire2": (130, 470), "left_bldg": (40, 700), "mid_far": (230, 660),
@@ -41,28 +47,42 @@ TRACK = {"crown_ring": (410, 300), "antenna_mid": (400, 225), "antenna_l": (383,
          "craft": (238, 485), "searchlight_x": (595, 505)}
 
 
-def live():
+def live(t):
     import io, subprocess
-    raw = subprocess.check_output(["git", "-C", HERE, "show", f"{SAMPLE_REF}:{REL}"])
+    ref = os.environ.get("SAMPLE_REF", SAMPLE_REF[t])
+    raw = subprocess.check_output(["git", "-C", HERE, "show", f"{ref}:{REL.format(t=t)}"])
     return Image.open(io.BytesIO(raw)).convert("RGB")
 
 
-def crops(out):
+def track(t):
+    """Ориентиры: T4 — заданные вручную; у всех обликов — до 40 углов кадра в полосе города."""
+    g = np.asarray(live(t).convert("L"))
+    m = np.zeros_like(g); m[200:1100, 40:680] = 255
+    pts = cv2.goodFeaturesToTrack(g, 40, 0.05, 40, mask=m)
+    out = {f"c{i}": (int(x), int(y)) for i, ((x, y),) in enumerate(pts if pts is not None else [])}
+    if t == 4: out.update(TRACK4)
+    return out
+
+
+def crops(t, out):
     os.makedirs(out, exist_ok=True)
-    im = live()
+    im = live(t)
     for x, y in TILES:
         im.crop((x, y, x + 360, y + 640)).resize((720, 1280), Image.LANCZOS).save(f"{out}/tile-{x}-{y}-ref.png")
 
 
-def sky_mask():
+def sky_mask(t):
+    a = np.asarray(live(t), np.float32) / 255  # маска по образцу, а не по нынешнему city-tN.webp
+    if t == 1:
+        from t1_light_frames import sky_matte
+        return sky_matte(a @ np.array([.2126, .7152, .0722], dtype=np.float32))
     from t2_t4_light_frames import LUM, final_mask
-    a = np.asarray(live(), np.float32) / 255  # маска по образцу, а не по нынешнему city-t4.webp
-    return final_mask(4, a, a @ LUM)[0]
+    return final_mask(t, a, a @ LUM)[0]
 
 
-def assemble(tdir, out):
+def assemble(t, tdir, out):
     os.makedirs(out, exist_ok=True)
-    ref = np.asarray(live().resize((W * S, H * S), Image.LANCZOS), np.float32) / 255
+    ref = np.asarray(live(t).resize((W * S, H * S), Image.LANCZOS), np.float32) / 255
     Hh, Wh = ref.shape[:2]
     acc = np.zeros_like(ref); wsum = np.zeros((Hh, Wh), np.float32)
     dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
@@ -78,7 +98,7 @@ def assemble(tdir, out):
         except cv2.error:
             pass
         g = cv2.warpAffine(g, M, (g.shape[1], g.shape[0]), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT)
-        flow = cv2.GaussianBlur(dis.calc(gy(r), gy(g), None), (0, 0), 6)
+        flow = cv2.GaussianBlur(dis.calc(gy(r), gy(g), None), (0, 0), 6) if FLOW[t] else np.zeros(r.shape[:2] + (2,), np.float32)
         mag = np.hypot(flow[..., 0], flow[..., 1]) / S
         hh, ww = flow.shape[:2]
         gx, gyy = np.meshgrid(np.arange(ww, dtype=np.float32), np.arange(hh, dtype=np.float32))
@@ -99,28 +119,28 @@ def assemble(tdir, out):
                              "flow_med_px720": round(float(np.median(mag)), 2), "flow_p95_px720": round(float(np.percentile(mag, 95)), 2),
                              "rejected_frac": round(float((conf < 0.5).mean()), 3)}
     detail = acc / np.maximum(wsum, 1e-3)[..., None] * np.clip(wsum, 0, 1)[..., None]
-    sky = cv2.resize(sky_mask().astype(np.float32), (Wh, Hh), interpolation=cv2.INTER_LINEAR)
+    sky = cv2.resize(sky_mask(t).astype(np.float32), (Wh, Hh), interpolation=cv2.INTER_LINEAR)
     bld = cv2.GaussianBlur(cv2.dilate((sky < 0.5).astype(np.uint8), np.ones((7, 7), np.uint8)).astype(np.float32), (0, 0), 2)
     water = np.clip((np.arange(Hh, dtype=np.float32)[:, None] / S - 1012) / 12, 0, 1)
     reg = bld * (1 - 0.6 * water)
     kill = np.zeros((Hh, Wh), np.float32)
-    for bx, by, bw, bh in NO_DETAIL: kill[by * S:(by + bh) * S, bx * S:(bx + bw) * S] = 1
+    for bx, by, bw, bh in NO_DETAIL[t]: kill[by * S:(by + bh) * S, bx * S:(bx + bw) * S] = 1
     reg *= 1 - cv2.GaussianBlur(kill, (0, 0), 4)
     hi = Image.fromarray((np.clip(ref + detail * reg[..., None], 0, 1) * 255 + 0.5).astype(np.uint8))
-    hi.save(f"{out}/city-t4-redraw-1440.png"); hi.save(f"{out}/city-t4-redraw-1440.webp", quality=92, method=6)
-    lo = hi.resize((W, H), Image.LANCZOS); lo.save(f"{out}/city-t4-redraw-720.png")
-    for q in (92, 85): lo.save(f"{out}/city-t4-redraw-q{q}.webp", quality=q, method=6)
+    hi.save(f"{out}/city-t{t}-redraw-1440.png"); hi.save(f"{out}/city-t{t}-redraw-1440.webp", quality=92, method=6)
+    lo = hi.resize((W, H), Image.LANCZOS); lo.save(f"{out}/city-t{t}-redraw-720.png")
+    for q in (92, 85): lo.save(f"{out}/city-t{t}-redraw-q{q}.webp", quality=q, method=6)
     sizes = {f: os.path.getsize(f"{out}/{f}") for f in sorted(os.listdir(out)) if f.endswith(".webp")}
     print(json.dumps({"tiles": stats, "sizes": sizes}, indent=1))
 
 
-def check(trial):
-    a = np.asarray(live().convert("L"), np.float32) / 255
-    t = Image.open(trial).convert("L")
-    if t.size != (W, H): t = t.resize((W, H), Image.LANCZOS)
-    b = np.asarray(t, np.float32) / 255
+def check(t, trial):
+    a = np.asarray(live(t).convert("L"), np.float32) / 255
+    im = Image.open(trial).convert("L")
+    if im.size != (W, H): im = im.resize((W, H), Image.LANCZOS)
+    b = np.asarray(im, np.float32) / 255
     res, r = {}, 24
-    for k, (x, y) in TRACK.items():
+    for k, (x, y) in track(t).items():
         pa = cv2.GaussianBlur(a[y - r:y + r, x - r:x + r], (0, 0), 1.0); best = (1e9, 0, 0)
         for dy in range(-8, 9):
             for dx in range(-8, 9):
@@ -133,6 +153,7 @@ def check(trial):
 
 if __name__ == "__main__":
     cmd = sys.argv[1]
-    if cmd == "crops": crops(sys.argv[2])
-    elif cmd == "assemble": assemble(sys.argv[2], sys.argv[3])
-    elif cmd == "check": check(sys.argv[2])
+    t = int(sys.argv[2])
+    if cmd == "crops": crops(t, sys.argv[3])
+    elif cmd == "assemble": assemble(t, sys.argv[3], sys.argv[4])
+    elif cmd == "check": check(t, sys.argv[3])

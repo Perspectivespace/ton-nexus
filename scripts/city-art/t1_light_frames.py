@@ -12,7 +12,11 @@
 Запуск (нужны numpy, scipy, pillow, opencv-python):
   python3 scripts/city-art/t1_light_frames.py            # перезаписать три светлых кадра T1 и dusk-sky-t1
   python3 scripts/city-art/t1_light_frames.py --poly     # только напечатать силуэт башни T1 (CSS polygon)
+  python3 scripts/city-art/t1_light_frames.py --mask-from 05aa017 --keep-dusk-sky --quality 88
+      # после перерисовки ночи T1 в 2× (#181): маска неба — по прежней ночи из git (контур тот же, что в #177),
+      # кадры — перекраска новой ночи; dusk-sky-t1 не переписывается; --quality — качество webp (по умолчанию 92)
 """
+import io, subprocess
 import os, sys
 import numpy as np
 import cv2
@@ -160,16 +164,24 @@ def tower_polygon(m, y0=281, y1=713, cx=407.0, margin=2.0, eps=0.5, base=None):
 
 if __name__ == "__main__":
     a, L = load_night()
-    m = sky_matte(L)
+    if "--mask-from" in sys.argv:  # маска по прежней ночи (из git), перекраска — новой
+        ref = sys.argv[sys.argv.index("--mask-from") + 1]
+        raw = subprocess.check_output(["git", "-C", ROOT, "show", f"{ref}:frontend/src/assets/city/v2/city-t1.webp"])
+        a0 = np.asarray(Image.open(io.BytesIO(raw)).convert("RGB")).astype(np.float32) / 255
+        m = sky_matte(a0 @ np.array([.2126, .7152, .0722], dtype=np.float32))
+    else:
+        m = sky_matte(L)
+    q = int(sys.argv[sys.argv.index("--quality") + 1]) if "--quality" in sys.argv else QUALITY
     if "--poly" in sys.argv:
         print(tower_polygon(m)); sys.exit()
     # маска неба для заката (CityDuskSun, mask-image по альфе): та же маска, 180 × 320
     a8 = Image.fromarray((m * 255).round().astype(np.uint8)).resize((180, 320), Image.BOX)
     sky = Image.merge("RGBA", (a8, a8, a8, a8))
     dst = os.path.join(SRC, "dusk-sky-t1.webp")
-    sky.save(dst, "WEBP", lossless=True, method=6)
+    if "--keep-dusk-sky" not in sys.argv:
+        sky.save(dst, "WEBP", lossless=True, method=6)
     print(dst, os.path.getsize(dst))
     for name, v in PHASES.items():
         dst = os.path.join(SRC, f"city-t1-{name}.webp")
-        grade(a, L, m, v).save(dst, "WEBP", quality=QUALITY, method=6)
+        grade(a, L, m, v).save(dst, "WEBP", quality=q, method=6)
         print(dst, os.path.getsize(dst))
