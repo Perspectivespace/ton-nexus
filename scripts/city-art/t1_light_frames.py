@@ -10,7 +10,7 @@
 и все координаты (720 × 1280) не меняются.
 
 Запуск (нужны numpy, scipy, pillow, opencv-python):
-  python3 scripts/city-art/t1_light_frames.py            # перезаписать три светлых кадра T1
+  python3 scripts/city-art/t1_light_frames.py            # перезаписать три светлых кадра T1 и dusk-sky-t1
   python3 scripts/city-art/t1_light_frames.py --poly     # только напечатать силуэт башни T1 (CSS polygon)
 """
 import os, sys
@@ -151,6 +151,12 @@ if __name__ == "__main__":
     m = sky_matte(L)
     if "--poly" in sys.argv:
         print(tower_polygon(m)); sys.exit()
+    # маска неба для заката (CityDuskSun, mask-image по альфе): та же маска, 180 × 320
+    a8 = Image.fromarray((m * 255).round().astype(np.uint8)).resize((180, 320), Image.BOX)
+    sky = Image.merge("RGBA", (a8, a8, a8, a8))
+    dst = os.path.join(SRC, "dusk-sky-t1.webp")
+    sky.save(dst, "WEBP", lossless=True, method=6)
+    print(dst, os.path.getsize(dst))
     for name, v in PHASES.items():
         dst = os.path.join(SRC, f"city-t1-{name}.webp")
         grade(a, L, m, v).save(dst, "WEBP", quality=QUALITY, method=6)
