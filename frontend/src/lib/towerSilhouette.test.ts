@@ -29,4 +29,24 @@ describe("towerRim", () => {
       }
     });
   }
+
+  it("inset: полоса начинается внутри силуэта на inset (от нарисованного края) и выходит наружу на d − inset", () => {
+    for (const tier of [1, 2, 3, 4]) {
+      const sx = pts(TOWER_SILHOUETTE[tier]).map(([x]) => x);
+      const l = pts(towerRim(tier, "l", 0.3, 0.28)).map(([x]) => x);
+      const r = pts(towerRim(tier, "r", 0.3, 0.28)).map(([x]) => x);
+      expect(Math.min(...l)).toBeCloseTo(Math.min(...sx) - 0.02, 1);
+      expect(Math.max(...r)).toBeCloseTo(Math.max(...sx) + 0.02, 1);
+      expect(area(towerRim(tier, "l", 0.3, 0.28))).toBeLessThan(area(TOWER_SILHOUETTE[tier]) * 0.05);
+    }
+  });
+});
+
+describe("TOWER_SILHOUETTE T1", () => {
+  it("снят по маске: корона ~21.8 %, достаточно точек для гладкой кромки, низ кадра — две точки", () => {
+    const p = pts(TOWER_SILHOUETTE[1]);
+    expect(p.length).toBeGreaterThan(60);
+    expect(Math.min(...p.map(([, y]) => y))).toBeCloseTo(21.8, 1);
+    expect(p.filter(([, y]) => y >= 100).length).toBe(2);
+  });
 });
