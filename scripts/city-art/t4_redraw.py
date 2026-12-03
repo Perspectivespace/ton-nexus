@@ -1,0 +1,134 @@
+"""
+Ночь T4 крупнее: тот же кадр, перерисованный в 2× (1440 × 2560) и уменьшенный до 720 × 1280.
+
+Как (пробный кадр, живой city-t4.webp не меняется):
+- образец — нынешний ночной кадр T4: та же башня, ракурс, места окон, рекламы, голограмм;
+- `crops`: шесть кусков кадра 360 × 640 (с перекрытием, полоса города y 180–1140) увеличиваются ×2 —
+  это образцы для модели изображений; каждый кусок перерисован моделью в 720 × 1280 «тот же кадр,
+  чётче» (грани фасадов, окна, корона и антенны без лесенки); готовые куски — tile-X-Y.jpg;
+- `assemble`: каждый кусок подгоняется к ×2-кадру (аффинное ECC + плотный поток DIS, сдвиги в отчёте);
+  от куска берутся только мелкие детали (высокие частоты, σ = 3 px при 1440), цвет, свет и настроение —
+  нынешней картины; где кусок расходится с кадром или сдвинут > 3–6 px, деталь гасится; швы — плавно;
+  в открытом небе деталь не берётся (контур домов — по маске неба T4, расширенной на ~3 px),
+  на воде — 40 %; NO_DETAIL — места, где модель изменила форму (шпиль слева), там остаётся картина;
+- `check`: сдвиг ориентиров кадра (корона, антенны, шахта, экраны, шпили, кромка воды…) у пробного
+  кадра против живого, в px кадра 720 (поиск ±8 px).
+Внешних ассетов нет. Запуск (numpy, scipy, pillow, opencv-python):
+  python3 scripts/city-art/t4_redraw.py crops OUT
+  python3 scripts/city-art/t4_redraw.py assemble TILES OUT      # -> city-t4-redraw-1440.png/.webp, -q92/-q85.webp
+  python3 scripts/city-art/t4_redraw.py check TRIAL.png
+"""
+import json, os, sys
+import numpy as np, cv2
+from PIL import Image
+
+cv2.setNumThreads(1)  # повторный запуск — те же байты
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+LIVE = os.path.join(HERE, "../../frontend/src/assets/city/v2/city-t4.webp")
+W, H, S = 720, 1280, 2
+TILES = [(0, 180), (240, 180), (360, 180), (0, 500), (240, 500), (360, 500)]
+SIG = 3.0
+NO_DETAIL = [(36, 380, 44, 70)]  # x, y, w, h (720): антенны шпиля слева у модели изогнуты/двоятся
+TRACK = {"crown_ring": (410, 300), "antenna_mid": (400, 225), "antenna_l": (383, 250), "antenna_r": (430, 255),
+         "spine_top": (392, 380), "spine_mid": (390, 560), "spine_low": (388, 800), "tower_screen": (465, 832),
+         "tower_l_edge": (330, 640), "tower_r_edge": (505, 700), "holo_left": (90, 660), "holo_right": (600, 745),
+         "left_spire1": (55, 440), "left_spire2": (130, 470), "left_bldg": (40, 700), "mid_far": (230, 660),
+         "right_bldg": (640, 640), "right_windows": (610, 860), "waterline_l": (120, 1015), "waterline_r": (600, 1015),
+         "craft": (238, 485), "searchlight_x": (595, 505)}
+
+
+def live():
+    return Image.open(LIVE).convert("RGB")
+
+
+def crops(out):
+    os.makedirs(out, exist_ok=True)
+    im = live()
+    for x, y in TILES:
+        im.crop((x, y, x + 360, y + 640)).resize((720, 1280), Image.LANCZOS).save(f"{out}/tile-{x}-{y}-ref.png")
+
+
+def sky_mask():
+    from t2_t4_light_frames import final_mask, load_night
+    a, L = load_night(4)
+    return final_mask(4, a, L)[0]
+
+
+def assemble(tdir, out):
+    os.makedirs(out, exist_ok=True)
+    ref = np.asarray(live().resize((W * S, H * S), Image.LANCZOS), np.float32) / 255
+    Hh, Wh = ref.shape[:2]
+    acc = np.zeros_like(ref); wsum = np.zeros((Hh, Wh), np.float32)
+    dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+    gy = lambda a: (cv2.GaussianBlur(cv2.cvtColor(a, cv2.COLOR_RGB2GRAY), (0, 0), 2) * 255).astype(np.uint8)
+    stats = {}
+    for x, y in TILES:
+        g = np.asarray(Image.open(f"{tdir}/tile-{x}-{y}.jpg").convert("RGB").resize((360 * S, 640 * S), Image.LANCZOS), np.float32) / 255
+        r = ref[y * S:(y + 640) * S, x * S:(x + 360) * S]
+        M = np.eye(2, 3, dtype=np.float32)
+        try:
+            _, M = cv2.findTransformECC(gy(r).astype(np.float32), gy(g).astype(np.float32), M, cv2.MOTION_AFFINE,
+                                        (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 200, 1e-5), None, 5)
+        except cv2.error:
+            pass
+        g = cv2.warpAffine(g, M, (g.shape[1], g.shape[0]), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT)
+        flow = cv2.GaussianBlur(dis.calc(gy(r), gy(g), None), (0, 0), 6)
+        mag = np.hypot(flow[..., 0], flow[..., 1]) / S
+        hh, ww = flow.shape[:2]
+        gx, gyy = np.meshgrid(np.arange(ww, dtype=np.float32), np.arange(hh, dtype=np.float32))
+        gw = cv2.remap(g, gx + flow[..., 0], gyy + flow[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+        hp = gw - cv2.GaussianBlur(gw, (0, 0), SIG)
+        de = cv2.GaussianBlur(np.abs(cv2.GaussianBlur(r, (0, 0), SIG) - cv2.GaussianBlur(gw, (0, 0), SIG)).mean(2), (0, 0), 6)
+        conf = np.clip(1 - (de - 0.06) / 0.08, 0, 1) * np.clip(1 - (mag - 3) / 3, 0, 1)
+        fy = np.ones(hh, np.float32); fx = np.ones(ww, np.float32); R = 60
+        ramp = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, R))
+        if x > 0: fx[:R] = ramp
+        if x + 360 < W: fx[-R:] = ramp[::-1]
+        fy[:R] = ramp; fy[-R:] = ramp[::-1]
+        w = conf * fy[:, None] * fx[None, :]
+        sl = (slice(y * S, (y + 640) * S), slice(x * S, (x + 360) * S))
+        acc[sl] += hp * w[..., None]; wsum[sl] += w
+        stats[f"{x},{y}"] = {"affine_scale": round(float(np.sqrt(abs(np.linalg.det(M[:, :2])))), 4),
+                             "affine_shift_px720": [round(float(M[0, 2]) / S, 2), round(float(M[1, 2]) / S, 2)],
+                             "flow_med_px720": round(float(np.median(mag)), 2), "flow_p95_px720": round(float(np.percentile(mag, 95)), 2),
+                             "rejected_frac": round(float((conf < 0.5).mean()), 3)}
+    detail = acc / np.maximum(wsum, 1e-3)[..., None] * np.clip(wsum, 0, 1)[..., None]
+    sky = cv2.resize(sky_mask().astype(np.float32), (Wh, Hh), interpolation=cv2.INTER_LINEAR)
+    bld = cv2.GaussianBlur(cv2.dilate((sky < 0.5).astype(np.uint8), np.ones((7, 7), np.uint8)).astype(np.float32), (0, 0), 2)
+    water = np.clip((np.arange(Hh, dtype=np.float32)[:, None] / S - 1012) / 12, 0, 1)
+    reg = bld * (1 - 0.6 * water)
+    kill = np.zeros((Hh, Wh), np.float32)
+    for bx, by, bw, bh in NO_DETAIL: kill[by * S:(by + bh) * S, bx * S:(bx + bw) * S] = 1
+    reg *= 1 - cv2.GaussianBlur(kill, (0, 0), 4)
+    hi = Image.fromarray((np.clip(ref + detail * reg[..., None], 0, 1) * 255 + 0.5).astype(np.uint8))
+    hi.save(f"{out}/city-t4-redraw-1440.png"); hi.save(f"{out}/city-t4-redraw-1440.webp", quality=92, method=6)
+    lo = hi.resize((W, H), Image.LANCZOS); lo.save(f"{out}/city-t4-redraw-720.png")
+    for q in (92, 85): lo.save(f"{out}/city-t4-redraw-q{q}.webp", quality=q, method=6)
+    sizes = {f: os.path.getsize(f"{out}/{f}") for f in sorted(os.listdir(out)) if f.endswith(".webp")}
+    print(json.dumps({"tiles": stats, "sizes": sizes}, indent=1))
+
+
+def check(trial):
+    a = np.asarray(live().convert("L"), np.float32) / 255
+    t = Image.open(trial).convert("L")
+    if t.size != (W, H): t = t.resize((W, H), Image.LANCZOS)
+    b = np.asarray(t, np.float32) / 255
+    res, r = {}, 24
+    for k, (x, y) in TRACK.items():
+        pa = cv2.GaussianBlur(a[y - r:y + r, x - r:x + r], (0, 0), 1.0); best = (1e9, 0, 0)
+        for dy in range(-8, 9):
+            for dx in range(-8, 9):
+                q = cv2.GaussianBlur(b[y - r + dy:y + r + dy, x - r + dx:x + r + dx], (0, 0), 1.0)
+                e = float(np.mean((pa - pa.mean() - (q - q.mean())) ** 2))
+                if e < best[0]: best = (e, dx, dy)
+        res[k] = [best[1], best[2]]
+    print(json.dumps({"shift_px720": res, "max": max(float(np.hypot(*v)) for v in res.values())}))
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1]
+    if cmd == "crops": crops(sys.argv[2])
+    elif cmd == "assemble": assemble(sys.argv[2], sys.argv[3])
+    elif cmd == "check": check(sys.argv[2])
