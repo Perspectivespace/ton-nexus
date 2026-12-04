@@ -4,6 +4,7 @@ import {
   useOwnerCancel,
   useOwnerPrice,
   useOwnerTaskSummary,
+  useOwnerViolation,
   useTaskUpdate,
   type ManageOut,
   type OwnerAction,
@@ -17,7 +18,18 @@ const ACTION_RU: Record<string, string> = {
   cancel: "Отмена",
   add_slots: "Добавлены выполнения",
   set_price: "Новая цена",
+  remove_for_violation: "Снято за нарушение",
 };
+
+function reasonOf(details: string | null): string | null {
+  if (!details) return null;
+  try {
+    const o = JSON.parse(details) as { reason?: unknown };
+    return typeof o.reason === "string" && o.reason.trim() ? o.reason.trim() : null;
+  } catch {
+    return null;
+  }
+}
 
 function ton(v: string | number) {
   return String(Number(v));
@@ -28,10 +40,13 @@ export function actionLine(a: OwnerAction): string {
   const parts = [ACTION_RU[a.action] ?? a.action];
   const c = Number(a.creator_delta);
   const p = Number(a.platform_delta);
+  if (a.action === "remove_for_violation" && a.mode === "release") parts[0] = "Резерв после снятия";
   if (c > 0) parts.push(`списано с создателя ${ton(c)} TON`);
   if (c < 0) parts.push(`возвращено создателю ${ton(-c)} TON`);
   if (p > 0) parts.push(`платформа добавила ${ton(p)} TON`);
   if (p < 0) parts.push(`платформа оставила себе ${ton(-p)} TON`);
+  const reason = a.action === "remove_for_violation" && !a.mode ? reasonOf(a.details) : null;
+  if (reason) parts.push(reason);
   return parts.join(" · ");
 }
 
@@ -44,10 +59,28 @@ export function cancelConfirmText(s: OwnerTaskSummary): string {
   return head + pend + " Отмену нельзя откатить.";
 }
 
+/** Подтверждение снятия: остаток автору не возвращается */
+export function violationConfirmText(s: OwnerTaskSummary): string {
+  if (s.task.task_type === "partner") {
+    return "Продажи закроются. Бюджета нет, возвращать нечего. Автору запишется нарушение. Снятие нельзя откатить.";
+  }
+  const refund = Number(s.refundable);
+  const head =
+    refund > 0
+      ? `Остаток ${ton(refund)} TON не вернётся автору и останется платформе.`
+      : "Автору ничего не вернётся.";
+  const pend =
+    s.pending > 0
+      ? ` Заявок на проверке: ${s.pending}. Одобрение выплатит исполнителю, отказ оставит резерв платформе.`
+      : "";
+  return head + pend + " Автору запишется нарушение. Снятие нельзя откатить.";
+}
+
 export function OwnerTaskPanelView({
   summary,
   busy,
   onCancel,
+  onRemove,
   onAddSlots,
   onPrice,
   onEdit,
@@ -55,6 +88,7 @@ export function OwnerTaskPanelView({
   summary: OwnerTaskSummary;
   busy?: boolean;
   onCancel: () => void;
+  onRemove: (reason: string) => void;
   onAddSlots: (count: number, mode: "charge" | "free") => void;
   onPrice: (reward: string, mode: "creator" | "absorb") => void;
   onEdit?: (patch: { title: string; description: string; target_url: string; xp_reward: number }) => void;
@@ -67,6 +101,8 @@ export function OwnerTaskPanelView({
   const [price, setPrice] = useState(ton(t.reward));
   const [priceMode, setPriceMode] = useState<"creator" | "absorb">("creator");
   const [confirm, setConfirm] = useState(false);
+  const [violate, setViolate] = useState(false);
+  const [reason, setReason] = useState("");
   const [title, setTitle] = useState(t.title);
   const [description, setDescription] = useState(t.description);
   const [url, setUrl] = useState(t.target_url ?? "");
@@ -76,6 +112,8 @@ export function OwnerTaskPanelView({
   const countN = Number(count);
   const countOk = Number.isInteger(countN) && countN >= 1 && countN <= 10000;
   const priceOk = Number(price.replace(",", ".")) > 0;
+  const removed = summary.log.some((a) => a.action === "remove_for_violation" && !a.mode);
+  const reasonLeft = 500 - reason.trim().length;
 
   return (
     <div className="ui-cut space-y-4 p-5" data-testid="owner-panel">
@@ -95,7 +133,7 @@ export function OwnerTaskPanelView({
 
       {final ? (
         <p className="text-[13px] text-[var(--text-dim)]">
-          Задание {t.status === "closed" ? "закрыто" : "отменено"}. Менять его больше нельзя.
+          Задание {removed ? "снято за нарушение" : t.status === "closed" ? "закрыто" : "отменено"}. Менять его больше нельзя.
         </p>
       ) : (
         <>
@@ -205,9 +243,23 @@ export function OwnerTaskPanelView({
             </form>
           )}
 
-          <Button kind="danger" block disabled={busy} onClick={() => setConfirm(true)}>
-            {isPartner ? "Закрыть продажи" : "Отменить задание"}
-          </Button>
+          <div className="space-y-2">
+            <Button kind="danger" block disabled={busy} onClick={() => setConfirm(true)}>
+              {isPartner ? "Закрыть продажи" : "Отменить задание"}
+            </Button>
+            <Button
+              kind="secondary"
+              block
+              disabled={busy}
+              data-testid="remove-violation"
+              onClick={() => {
+                setReason("");
+                setViolate(true);
+              }}
+            >
+              Снять за нарушение
+            </Button>
+          </div>
         </>
       )}
 
@@ -252,6 +304,46 @@ export function OwnerTaskPanelView({
           {cancelConfirmText(summary)}
         </p>
       </Sheet>
+
+      <Sheet
+        open={violate}
+        onClose={() => setViolate(false)}
+        title="Снять за нарушение?"
+        footer={
+          <div className="flex flex-col gap-2">
+            <Button
+              kind="danger"
+              block
+              disabled={busy || reasonLeft < 0}
+              onClick={() => {
+                setViolate(false);
+                onRemove(reason.trim());
+              }}
+            >
+              Снять за нарушение
+            </Button>
+            <Button kind="secondary" block onClick={() => setViolate(false)}>
+              Назад
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-3">
+          <p className="text-[14px] leading-relaxed" data-testid="violation-confirm">
+            {violationConfirmText(summary)}
+          </p>
+          <Field label="Причина" hint={reasonLeft < 0 ? "Не длиннее 500 символов" : "Необязательно, до 500 символов"}>
+            <textarea
+              className="ui-input"
+              aria-label="Причина снятия"
+              value={reason}
+              maxLength={500}
+              onChange={(e) => setReason(e.target.value)}
+              disabled={busy}
+            />
+          </Field>
+        </div>
+      </Sheet>
     </div>
   );
 }
@@ -260,11 +352,12 @@ export function OwnerTaskPanelView({
 export function OwnerTaskPanel({ taskId }: { taskId: number }) {
   const q = useOwnerTaskSummary(taskId, true);
   const cancel = useOwnerCancel(taskId);
+  const remove = useOwnerViolation(taskId);
   const add = useOwnerAddSlots(taskId);
   const price = useOwnerPrice(taskId);
   const edit = useTaskUpdate(taskId);
   const toast = useToast();
-  const busy = cancel.isPending || add.isPending || price.isPending || edit.isPending;
+  const busy = cancel.isPending || remove.isPending || add.isPending || price.isPending || edit.isPending;
 
   async function run(p: Promise<ManageOut>, title: string) {
     try {
@@ -282,6 +375,7 @@ export function OwnerTaskPanel({ taskId }: { taskId: number }) {
       summary={q.data}
       busy={busy}
       onCancel={() => run(cancel.mutateAsync(null), "Задание отменено")}
+      onRemove={(note) => run(remove.mutateAsync(note ? { reason: note } : {}), "Задание снято")}
       onAddSlots={(count, mode) => run(add.mutateAsync({ count, mode }), "Выполнения добавлены")}
       onPrice={(reward, mode) => run(price.mutateAsync({ reward, mode }), "Цена изменена")}
       onEdit={async (patch) => {

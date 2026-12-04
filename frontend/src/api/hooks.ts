@@ -1209,6 +1209,8 @@ function useOwnerTaskMutation<B>(taskId: number, path: string, method = "POST") 
 }
 
 export const useOwnerCancel = (taskId: number) => useOwnerTaskMutation<null>(taskId, "owner/cancel");
+export const useOwnerViolation = (taskId: number) =>
+  useOwnerTaskMutation<{ reason?: string }>(taskId, "owner/violation");
 export const useOwnerAddSlots = (taskId: number) =>
   useOwnerTaskMutation<{ count: number; mode: "charge" | "free" }>(taskId, "owner/add-slots");
 export const useOwnerPrice = (taskId: number) =>

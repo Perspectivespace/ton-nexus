@@ -233,6 +233,16 @@ async def create_task(
     elif not can_create_task(creator):
         raise TaskPermissionError("need ambassador, admin or owner role")
 
+    from app.services import gameday
+    from app.services import task_owner as owner_svc
+
+    blocked = await owner_svc.creation_block_until(session, creator.id)
+    if blocked is not None:
+        until = blocked.astimezone(gameday.MSK).strftime("%d.%m.%Y, %H:%M")
+        raise TaskPermissionError(
+            f"Создание заданий закрыто до {until} (МСК): три задания сняты за нарушение."
+        )
+
     if not title.strip() or not description.strip():
         raise TaskError("title and description required")
 
@@ -784,13 +794,16 @@ async def review_submission(
         sub.status = "rejected"
         sub.reject_reason = reject_reason
         if task.status == "cancelled":
-            # задание отменено: резерв под эту заявку освободился — вернуть создателю
+            # Обычная отмена — резерв создателю. Снятие за нарушение — тот же резерв платформе.
             from app.services import task_owner as owner_svc
 
             await session.flush()
-            await owner_svc.refund_free(
-                session, task, label=f"Возврат: заявка отклонена, задание #{task.id} отменено"
-            )
+            if await owner_svc.violation_marked(session, task.id):
+                await owner_svc.keep_released_reserve(session, task, actor)
+            else:
+                await owner_svc.refund_free(
+                    session, task, label=f"Возврат: заявка отклонена, задание #{task.id} отменено"
+                )
 
     # скриншот проверенной заявки — в очередь на удаление (не позже 24 ч)
     from app.services import task_proofs as proofs_svc

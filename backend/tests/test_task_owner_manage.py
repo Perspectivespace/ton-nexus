@@ -92,6 +92,7 @@ class Permissions(unittest.TestCase):
                 task = await s.get(Task, tid)
                 for call in (
                     lambda: ow.cancel_task(s, task_id=task.id, actor=u),
+                    lambda: ow.remove_for_violation(s, task_id=task.id, actor=u),
                     lambda: ow.add_slots(s, task_id=task.id, actor=u, count=1),
                     lambda: ow.set_price(s, task_id=task.id, actor=u, reward="0.2"),
                     lambda: ow.summary(s, task_id=task.id, actor=u),
@@ -101,6 +102,9 @@ class Permissions(unittest.TestCase):
                         await call()
                 with self.assertRaises(HTTPException) as cm:
                     await tasks_api.owner_cancel(task.id, user=u, db=s)
+                self.assertEqual(cm.exception.status_code, 403)
+                with self.assertRaises(HTTPException) as cm:
+                    await tasks_api.owner_violation(task.id, tasks_api.ViolationBody(), user=u, db=s)
                 self.assertEqual(cm.exception.status_code, 403)
             task = await s.get(Task, tid)
             self.assertEqual(task.status, "active")

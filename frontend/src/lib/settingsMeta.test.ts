@@ -220,6 +220,7 @@ describe("«Честность» (integrity_rules) в редакторе вла�
     });
     expect(fieldMeta("integrity_rules", "enabled", true, ["enabled"]).readOnly).toBeFalsy();
     expect(fieldMeta("integrity_rules", "submission_rejected_forged", {}).label).toBe("Отказ: поддельное доказательство");
+    expect(fieldMeta("integrity_rules", "author_task_violation", {}).label).toBe("Задание снято за нарушение");
     expect(fieldMeta("integrity_rules", "half_life_days", 90)).toMatchObject({ kind: "int", unit: "дн", min: 0 });
   });
 

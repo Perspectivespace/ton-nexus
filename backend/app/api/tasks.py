@@ -622,6 +622,23 @@ async def owner_cancel(task_id: int, user: User = Depends(get_current_user), db:
     return await _manage(db, lambda: owner_svc.cancel_task(db, task_id=task_id, actor=user))
 
 
+class ViolationBody(BaseModel):
+    reason: str | None = Field(default=None, max_length=500)
+
+
+@router.post("/{task_id}/owner/violation", response_model=ManageOut)
+async def owner_violation(
+    task_id: int,
+    body: ViolationBody,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Снять задание за нарушение: остаток автору не возвращается."""
+    return await _manage(
+        db, lambda: owner_svc.remove_for_violation(db, task_id=task_id, actor=user, reason=body.reason)
+    )
+
+
 @router.post("/{task_id}/owner/add-slots", response_model=ManageOut)
 async def owner_add_slots(task_id: int, body: AddSlotsBody,
                           user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):

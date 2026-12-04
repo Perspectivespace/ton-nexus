@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { OwnerTaskSummary } from "@/api/hooks";
-import { OwnerTaskPanelView, actionLine, cancelConfirmText } from "./OwnerTaskPanel";
+import { OwnerTaskPanelView, actionLine, cancelConfirmText, violationConfirmText } from "./OwnerTaskPanel";
 
 const task = {
   id: 7,
@@ -35,7 +35,9 @@ const S: OwnerTaskSummary = {
 };
 const noop = () => {};
 const view = (s: OwnerTaskSummary) =>
-  renderToStaticMarkup(<OwnerTaskPanelView summary={s} onCancel={noop} onAddSlots={noop} onPrice={noop} onEdit={noop} />);
+  renderToStaticMarkup(
+    <OwnerTaskPanelView summary={s} onCancel={noop} onRemove={noop} onAddSlots={noop} onPrice={noop} onEdit={noop} />,
+  );
 
 describe("OwnerTaskPanel", () => {
   it("сводка, режимы по умолчанию — с баланса создателя / создатель доплачивает", () => {
@@ -47,7 +49,16 @@ describe("OwnerTaskPanel", () => {
     expect(html).toContain("Создатель доплачивает разницу");
     expect(html).toContain("Платформа");
     expect(html).toContain("Отменить задание");
+    expect(html).toContain("Снять за нарушение");
     expect(html).not.toContain("Карточка услуги");
+  });
+
+  it("подтверждение снятия предупреждает, что остаток не вернётся автору", () => {
+    expect(violationConfirmText(S)).toBe(
+      "Остаток 0.55 TON не вернётся автору и останется платформе. Заявок на проверке: 2. Одобрение выплатит исполнителю, отказ оставит резерв платформе. Автору запишется нарушение. Снятие нельзя откатить.",
+    );
+    expect(violationConfirmText({ ...S, task: { ...task, task_type: "partner" } })).toContain("Бюджета нет");
+    expect(violationConfirmText({ ...S, refundable: "0", pending: 0 })).toContain("Автору ничего не вернётся");
   });
 
   it("подтверждение отмены называет сумму возврата и заявки на проверке", () => {
@@ -71,6 +82,37 @@ describe("OwnerTaskPanel", () => {
     const html = view({ ...S, task: { ...task, status: "cancelled" } });
     expect(html).toContain("отменено");
     expect(html).not.toContain("Добавить");
+    expect(html).not.toContain("Снять за нарушение");
+  });
+
+  it("снятое за нарушение подписано отдельно от обычной отмены", () => {
+    const html = view({
+      ...S,
+      task: { ...task, status: "cancelled" },
+      log: [
+        {
+          id: 3,
+          action: "remove_for_violation",
+          mode: null,
+          actor_id: 1,
+          creator_delta: "0",
+          platform_delta: "-0.5",
+          details: JSON.stringify({ reason: "накрутка" }),
+          created_at: null,
+        },
+      ],
+    });
+    expect(html).toContain("снято за нарушение");
+    expect(actionLine({
+      id: 3,
+      action: "remove_for_violation",
+      mode: null,
+      actor_id: 1,
+      creator_delta: "0",
+      platform_delta: "-0.5",
+      details: JSON.stringify({ reason: "накрутка" }),
+      created_at: null,
+    })).toBe("Снято за нарушение · платформа оставила себе 0.5 TON · накрутка");
   });
 
   it("строки журнала", () => {
