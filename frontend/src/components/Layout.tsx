@@ -82,7 +82,8 @@ export function Layout() {
       <div className="app-shell flex flex-col">
         <CityBackdrop />
         <AppHeader />
-        <main className={`app-stage mx-auto w-full max-w-lg flex-1 px-4 pt-4 ${dock ? "pb-32" : "pb-[calc(32px+var(--safe-b,0px))]"}`}>
+        {/* 8rem — как pb-32: последняя строка над кнопкой «Игры». safe-area поднимает кнопку, поэтому входит в отступ. */}
+        <main className={`app-stage mx-auto w-full max-w-lg flex-1 px-4 pt-4 ${dock ? "pb-[calc(8rem+var(--safe-b,0px))]" : "pb-[calc(32px+var(--safe-b,0px))]"}`}>
           <Outlet />
         </main>
         {dock && <Nav />}
