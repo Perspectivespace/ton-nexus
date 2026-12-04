@@ -134,6 +134,23 @@ describe("district street life", () => {
     expect(frames[0].length).toBeGreaterThan(4);
     life.stop();
   });
+
+  it("rows walker is drawn on the front layer; a car stays on the street", () => {
+    HTMLElement.prototype.animate = function () {
+      return { onfinish: null, oncancel: null } as unknown as Animation;
+    } as unknown as typeof HTMLElement.prototype.animate;
+    const front = document.createElement("div");
+    host.appendChild(front);
+    const life = startDistrictLife(host, LANES.rows, { first: 1e9, front: { el: front, kinds: ["walker"] } });
+    life.spawn(LANES.rows.findIndex((l) => l.kind === "walker"));
+    life.spawn(LANES.rows.findIndex((l) => l.kind === "car"));
+    expect(front.querySelector(".dz-mover.walker")).not.toBeNull();
+    expect(host.querySelector(":scope > .dz-mover.walker")).toBeNull();
+    expect(host.querySelector(":scope > .dz-mover.car")).not.toBeNull();
+    life.stop();
+    expect(front.querySelector(".dz-mover")).toBeNull();
+    expect(host.querySelector(".dz-mover")).toBeNull();
+  });
 });
 
 describe("district camera: neighbours (PR 3)", () => {

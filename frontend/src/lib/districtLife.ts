@@ -12,6 +12,7 @@ import spectatorUrl from "@/assets/districts/life/arena-spectator.webp";
  * Только разовые WAAPI-прогоны по JS-таймеру — бесконечных анимаций нет (бюджет экрана ≤ 19 петель).
  * Не больше двух событий сразу; в фоне вкладки — пропуск. Включает экран района только на сильных устройствах
  * без «меньше движения». Элементы живут внутри слоя улицы и едут вместе с ним (параллакс).
+ * Прохожий «Неон-рядов» — в переднем слое (opts.front): поверх прилавка, та же скорость, что у улицы.
  * Финальные районы — нарисованные спрайты: «Неон-ряды» — ховер-кар, дрон-курьер, прохожий под зонтом
  * (шаг — лёгкое покачивание в том же разовом прогоне); «Порт» — небо-трамвай по эстакаде, катер по каналу, дрон и ховер-кар;
  * «Арена» — ВИП-шаттл в верхнем небе и зритель по площади перед воротами.
@@ -49,10 +50,15 @@ export function moverFrames(a: number, b: number, dur: number, bob = 0, flip = f
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 export const MAX_ACTIVE = 2;
 
-export function startDistrictLife(host: HTMLElement, lanes: Lane[], opts: { first?: number } = {}) {
+export function startDistrictLife(
+  host: HTMLElement,
+  lanes: Lane[],
+  opts: { first?: number; front?: { el: HTMLElement; kinds: readonly Lane["kind"][] } } = {},
+) {
   let alive = true;
   let active = 0;
   let t = 0;
+  const home = (lane: Lane) => (opts.front && opts.front.kinds.includes(lane.kind) ? opts.front.el : host);
 
   const spawn = (lane: Lane) => {
     if (!alive || active >= MAX_ACTIVE || typeof host.animate !== "function") return;
@@ -64,11 +70,12 @@ export function startDistrictLife(host: HTMLElement, lanes: Lane[], opts: { firs
     el.style.top = `${(lane.y * 100).toFixed(2)}%`;
     el.style.width = `${(lane.w * 100).toFixed(2)}%`;
     el.style.height = `${(lane.h * 100).toFixed(2)}%`;
-    host.appendChild(el);
+    const box = home(lane);
+    box.appendChild(el);
     active++;
     // только transform и opacity — движение целиком на компоновщике
-    const W = host.clientWidth || 1;
-    const H = host.clientHeight || 1;
+    const W = box.clientWidth || 1;
+    const H = box.clientHeight || 1;
     const dur = rnd(lane.dur[0], lane.dur[1]);
     // вся улица — с запасом за краями; участок пути — от его начала до конца (левый край спрайта)
     const [x0, x1] = lane.x ? [lane.x[0] * W, (lane.x[1] - lane.w) * W] : [-0.1 * W, 1.1 * W];
@@ -98,7 +105,7 @@ export function startDistrictLife(host: HTMLElement, lanes: Lane[], opts: { firs
     stop: () => {
       alive = false;
       window.clearTimeout(t);
-      for (const el of host.querySelectorAll(".dz-mover")) el.remove();
+      for (const root of [host, opts.front?.el]) root?.querySelectorAll(".dz-mover").forEach((el) => el.remove());
     },
   };
 }
