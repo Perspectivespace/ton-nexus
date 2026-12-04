@@ -496,12 +496,10 @@ html.low-end .cv2 .ltn, html.in-bld .cv2 .ltn { display: none; }
 .cv2 .neon .hg { opacity: 0; will-change: transform, opacity; }
 .cv2 .holo-w { opacity: .8; mix-blend-mode: screen; } /* чёрный фон изображения исчезает, свет складывается с ночью */
 .ph-dusk.cv2 .neon .lt { opacity: .92; }
-/* вечер (dusk, шаг 2): светлая строка развёртки при «сборке» голограммы (ведёт CityNeon, разовая WAAPI) */
+/* вечер (dusk, шаг 2): тонкая светлая черта при «сборке» голограммы (ведёт CityNeon, разовая WAAPI).
+ * Без поля сканлайнов и широкой маски — не серый прямоугольник. Вывеска «РЕАКТОР» не здесь. */
 .cv2 .holo-w .hscan { position: absolute; inset: 0; opacity: 0; pointer-events: none; will-change: transform, opacity;
-  background:
-    linear-gradient(180deg, rgba(200,252,255,.95) 0, rgba(130,236,255,.55) .7%, rgba(90,220,255,.12) 2.4%, transparent 4%),
-    repeating-linear-gradient(180deg, rgba(140,240,255,.22) 0 1px, transparent 1px 4px);
-  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 3%, rgba(0,0,0,.4) 6%, transparent 14%); mask-image: linear-gradient(180deg, #000 0, #000 3%, rgba(0,0,0,.4) 6%, transparent 14%); }
+  background: linear-gradient(180deg, rgba(232,253,255,.95) 0, rgba(186,244,255,.8) .28%, transparent 1.1%); }
 /* Рассвет и день — свой город, не «ночь-лайт»: неон, стекло панелей и голограмма гаснут целиком.
  * Переход мягкий (2.5 с); после него слой скрыт (visibility) — не участвует в композиции. */
 .cv2 .neon { transition: opacity 2.5s ease, visibility 0s linear 0s; }
