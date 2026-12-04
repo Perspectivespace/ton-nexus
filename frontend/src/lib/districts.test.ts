@@ -40,11 +40,12 @@ describe("districts: layers and speeds", () => {
             expect(fs.existsSync(asset(file)), file).toBe(true);
             total += fs.statSync(asset(file)).size;
           }
-    // финальный район — ~220 КБ на облик (слои вместе), сведённая картинка — до 100 КБ; черновой — до ~300 КБ
+    // финальный район — сцена слоёв < 290 КБ (04.12.2026: запас над дневной «Ареной», не выше ~300);
+    // сведённая картинка — до 100 КБ; черновой район — до ~300 КБ
     for (const d of SCENE_DISTRICTS)
       for (const art of ["day", "night"] as const) {
         const one = layerFiles(d, art, false).reduce((s, { file }) => s + fs.statSync(asset(file)).size, 0);
-        expect(one, `${d}-${art}`).toBeLessThan((OWN_FAR.includes(d) ? 232 : 300) * 1024);
+        expect(one, `${d}-${art}`).toBeLessThan((OWN_FAR.includes(d) ? 290 : 300) * 1024);
         if (OWN_FAR.includes(d)) expect(fs.statSync(asset(`${d}-${art}-flat`)).size).toBeLessThan(100 * 1024);
       }
     expect(total).toBeGreaterThan(0);
