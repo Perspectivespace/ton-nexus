@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ARENA_GATES, ARENA_PANELS, ART_ASPECT, cameraXFor, restX, surfaceOnScreen, districtFromStart, isFinalArt, LANES, LAYERS, layerBoxWidth, layerFiles, layerX, lookFor, neighbours, OWN_FAR, panRange,
+  ARENA_GATES, ARENA_PANELS, ART_ASPECT, cameraXFor, restX, surfaceOnScreen, districtFromStart, isFinalArt, LANES, LAYERS, layerBoxWidth, layerFiles, layerX, layersFor, lookFor, neighbours, OWN_FAR, panRange,
   SCENE_DISTRICTS, SPRITE_ASPECT, SPRITE_FILE, streetScreens, streetWidth, SURFACES, surfaceBounds,
 } from "./districts";
 
@@ -82,6 +82,18 @@ describe("districts: street geometry", () => {
   it("far layers move slower than the street, near layer faster", () => {
     expect(layerX(0.25, 100)).toBe(25);
     expect(layerX(1.3, -100)).toBeCloseTo(-130);
+  });
+
+  it("rows near moves with the street; port and arena stay at 1.3", () => {
+    expect(layersFor("rows")).toEqual([
+      { id: "sky", k: 0.25 },
+      { id: "far", k: 0.55 },
+      { id: "mid", k: 1 },
+      { id: "near", k: 1 },
+    ]);
+    expect(layersFor("port")).toBe(LAYERS);
+    expect(layersFor("arena")).toBe(LAYERS);
+    expect(layersFor("port").find((l) => l.id === "near")?.k).toBe(1.3);
   });
 });
 

@@ -16,7 +16,7 @@ import { startDistrictLife } from "@/lib/districtLife";
 import { DistrictIdleAds } from "@/components/DistrictIdleAds";
 import { SecretSignal } from "@/components/SecretSignal";
 import {
-  cameraXFor, DISTRICT_RU, isFinalArt, isSceneDistrict, LANES, LAYERS, layerBoxWidth, lookFor, neighbours, panRange, restX, streetWidth,
+  cameraXFor, DISTRICT_RU, isFinalArt, isSceneDistrict, LANES, layerBoxWidth, layersFor, lookFor, neighbours, panRange, restX, streetWidth,
   SURFACES, surfaceOnScreen, type SceneDistrict,
 } from "@/lib/districts";
 import type { LayerUrls } from "@/lib/districtAssets";
@@ -79,6 +79,7 @@ export function DistrictScene({
   const [failed, setFailed] = useState(false);
   const hostRef = useRef<HTMLDivElement>(null);
   const midRef = useRef<HTMLDivElement>(null);
+  const frontRef = useRef<HTMLDivElement>(null);
   const camRef = useRef<DistrictCamera | null>(null);
   const hintsRef = useRef<EdgeHintsHandle>(null);
   const lastX = useRef<number | null>(null);
@@ -218,11 +219,16 @@ export function DistrictScene({
     camRef.current?.setRange(panRange(vw, vh));
   }, [vw, vh]);
 
-  // жизнь улицы — разовые события; не на слабых устройствах и не при «меньше движения»
+  // жизнь улицы — разовые события; не на слабых устройствах и не при «меньше движения».
+  // Прохожий «Неон-рядов» — в dz-front (поверх прилавка, скорость улицы). Остальные спрайты остаются в улице.
   useEffect(() => {
     const mid = midRef.current;
+    const front = frontRef.current;
     if (!mid || !urls || lite || !motionAllowed() || !LANES[district].length) return;
-    const life = startDistrictLife(mid, LANES[district]);
+    if (district === "rows" && !front) return;
+    const life = front
+      ? startDistrictLife(mid, LANES[district], { front: { el: front, kinds: ["walker"] } })
+      : startDistrictLife(mid, LANES[district]);
     if (import.meta.env.DEV) (window as unknown as { __districtSpawn?: unknown }).__districtSpawn = life.spawn;
     return life.stop;
   }, [urls, lite, district]);
@@ -269,7 +275,7 @@ export function DistrictScene({
   }, [pickedSpot, entry]);
 
   const sw = streetWidth(vw, vh);
-  const layers = lite ? [{ id: "flat" as const, k: 1 }] : LAYERS;
+  const layers = lite ? [{ id: "flat" as const, k: 1 }] : layersFor(district);
   return (
     <div
       ref={hostRef}
@@ -307,6 +313,15 @@ export function DistrictScene({
             </div>
           );
         })}
+      {urls && district === "rows" && !lite && (
+        <div
+          ref={frontRef}
+          className="dz-layer dz-front"
+          data-k={1}
+          aria-hidden="true"
+          style={{ width: sw, marginLeft: -sw / 2 }}
+        />
+      )}
       {look.tint && <div className={`dz-tint ${look.tint}`} aria-hidden="true" />}
       <div className="dz-ui">
         <div className="walk-top">

@@ -26,6 +26,7 @@ html.district-open, html.district-open body { overscroll-behavior: none; }
 .dz-tint.dawn { background: linear-gradient(180deg, rgba(120, 92, 170, .34) 0%, rgba(255, 150, 170, .26) 42%, rgba(255, 196, 150, .12) 64%, rgba(40, 30, 70, .16) 100%); }
 .dz-tint.dusk { background: linear-gradient(180deg, rgba(70, 30, 110, .16) 0%, rgba(255, 110, 70, .30) 38%, rgba(255, 170, 80, .22) 52%, rgba(20, 8, 30, .10) 100%); }
 
+/* прохожий «Неон-рядов» — пустой dz-front той же ширины и скорости, что улица, поверх ближнего плана */
 /* разовые события улицы: светящиеся силуэты, едут вместе со слоем улицы */
 .dz-mover { position: absolute; left: 0; z-index: 1; pointer-events: none; border-radius: 999px; opacity: 0; }
 .dz-mover.car { background: linear-gradient(90deg, rgba(43, 245, 255, 0) 0%, rgba(43, 245, 255, .55) 55%, #E6FDFF 100%);

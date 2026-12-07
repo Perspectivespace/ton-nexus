@@ -157,6 +157,24 @@ describe("district screen", () => {
     expect(el.querySelector(".dz-far img")?.getAttribute("src")).toBe("/far-night");
   });
 
+  it("rows: near moves with the street, the walker layer is above the stall", async () => {
+    await render("/district?d=rows");
+    const layers = [...el.querySelectorAll<HTMLElement>(".dz-layer")];
+    expect(layers.map((l) => [l.className, l.dataset.k])).toEqual([
+      ["dz-layer dz-sky", "0.25"],
+      ["dz-layer dz-far", "0.55"],
+      ["dz-layer dz-mid", "1"],
+      ["dz-layer dz-near", "1"],
+      ["dz-layer dz-front", "1"],
+    ]);
+    const near = el.querySelector(".dz-near")!;
+    const front = el.querySelector(".dz-front")!;
+    expect(near.compareDocumentPosition(front) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(m.life).toHaveBeenCalledWith(el.querySelector(".dz-mid"), expect.any(Array), {
+      front: { el: front, kinds: ["walker"] },
+    });
+  });
+
   it("renders 4 layers at their speeds, entered at the centre, and hides the app chrome", async () => {
     await render("/district?d=port");
     const layers = [...el.querySelectorAll<HTMLElement>(".dz-layer")];
