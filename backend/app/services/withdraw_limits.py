@@ -145,7 +145,7 @@ def normalize(value: Any, *, min_ton: Decimal | None = None) -> dict[str, Any]:
 
     if min_ton is not None:
         check_min(min_ton, out)
-    return out
+    return {k: out[k] for k in DEFAULT}  # порядок как в умолчаниях: по нему поля идут в кабинете
 
 
 def normalize_min(value: Any, limits: dict[str, Any] | None = None) -> dict[str, Any]:

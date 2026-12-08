@@ -67,6 +67,9 @@ class NormalizeTest(unittest.TestCase):
         self.assertEqual(out["max_per_request_ton"], "100")
         self.assertEqual(out["daily_per_user_ton"], "20")
 
+    def test_key_order_is_stable(self):
+        self.assertEqual(list(wl.normalize({"alert_threshold_ton": "5", "mode": "auto"})), list(wl.DEFAULT))
+
     def test_numbers_normalized_to_strings(self):
         out = wl.normalize({"max_per_request_ton": 50.5, "daily_per_user_ton": "20,0", "global_daily_ton": 0,
                             "review_threshold_ton": "10.500"})
