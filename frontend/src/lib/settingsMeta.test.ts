@@ -293,7 +293,7 @@ describe("«Лимиты вывода» (withdraw_limits) в редакторе 
   });
 
   it("сводка: режим и только включённые лимиты", () => {
-    expect(summarize("withdraw_limits", DEFAULT)).toBe("Вручную · макс. 50 TON · 20 TON/сутки · пауза 24 ч");
+    expect(summarize("withdraw_limits", DEFAULT)).toBe("Вручную · макс. 50 · 20/сут · 24 ч");
     expect(summarize("withdraw_limits", { ...DEFAULT, max_per_request_ton: "0", daily_per_user_ton: "0", cooldown_hours: 0 })).toBe("Вручную");
     expect(summarize("withdraw_limits", { ...DEFAULT, mode: "auto" })).toMatch(/^Авто \(пока вручную\)/);
   });

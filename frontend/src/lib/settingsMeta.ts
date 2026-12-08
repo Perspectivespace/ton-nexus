@@ -468,7 +468,7 @@ export const SETTINGS: Record<string, SettingMeta> = {
     title: "Лимиты вывода",
     short: "Потолки, пауза, ручная проверка, оповещения",
     about:
-      "Все значения меняет только владелец. ВАЖНО: сейчас они только сохраняются и проверяются, вывод по ним ещё не ограничивается; действовать они начнут в следующих шагах. Суммы в TON, 0 — «выключено». Минимум заявки живёт в отдельной настройке «Минимальный вывод». Сутки считаются по Москве (с 00:00 МСК). Потолок не может быть меньше минимума заявки, иначе вывод стал бы невозможен. Если «В сутки на игрока» ниже «Максимума за заявку» (по умолчанию 20 и 50), реально действует меньший.",
+      "Всё здесь настраивает владелец. Сейчас значения только сохраняются: вывод по ним ещё не ограничивается, это включится в следующих шагах. Суммы в TON, 0 — выключено, сутки по Москве. Минимум заявки — в «Минимальный вывод».",
     fields: {
       mode: {
         label: "Режим",
@@ -501,7 +501,7 @@ export const SETTINGS: Record<string, SettingMeta> = {
         unit: "TON",
         min: 0,
         max: 1000000,
-        hint: "Сумма заявок одного игрока за сутки по Москве. 0 — без ограничения",
+        hint: "Сумма заявок одного игрока за сутки по Москве. 0 — без ограничения. Если ниже «Максимума за заявку», действует меньший",
       },
       global_daily_ton: {
         label: "Общий потолок в сутки",
@@ -552,9 +552,9 @@ export const SETTINGS: Record<string, SettingMeta> = {
       const o = v as Record<string, unknown>;
       const num = (x: unknown) => Number(x ?? 0);
       const parts = [o.mode === "auto" ? "Авто (пока вручную)" : "Вручную"];
-      if (num(o.max_per_request_ton) > 0) parts.push(`макс. ${String(o.max_per_request_ton)} TON`);
-      if (num(o.daily_per_user_ton) > 0) parts.push(`${String(o.daily_per_user_ton)} TON/сутки`);
-      if (num(o.cooldown_hours) > 0) parts.push(`пауза ${String(o.cooldown_hours)} ч`);
+      if (num(o.max_per_request_ton) > 0) parts.push(`макс. ${String(o.max_per_request_ton)}`);
+      if (num(o.daily_per_user_ton) > 0) parts.push(`${String(o.daily_per_user_ton)}/сут`);
+      if (num(o.cooldown_hours) > 0) parts.push(`${String(o.cooldown_hours)} ч`);
       return parts.join(" · ");
     },
   },
