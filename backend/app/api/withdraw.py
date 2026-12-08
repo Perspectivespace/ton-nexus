@@ -17,6 +17,7 @@ from app.services.balance import InsufficientBalanceError
 from app.services.roles import is_admin, is_platform_owner
 from app.services.withdraw import (
     WithdrawError,
+    WithdrawLimitError,
     WithdrawPermissionError,
     WithdrawStateError,
 )
@@ -101,6 +102,8 @@ async def create_withdraw(
         raise HTTPException(status_code=402, detail=str(e)) from e
     except WithdrawStateError as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
+    except WithdrawLimitError as e:
+        raise HTTPException(status_code=e.status, detail=str(e)) from e
     except WithdrawError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 

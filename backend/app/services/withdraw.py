@@ -2,21 +2,27 @@
 
 pending -> sending (payload issued to the owner's payout wallet) -> paid (outgoing tx seen on chain,
 or verified by hash, or owner-only «без проверки») | rejected (hold refunded).
+
+Лимиты на игрока (настройка `withdraw_limits`, 0 — выключено): максимум за заявку, сумма за сутки по Москве
+и пауза между заявками. В суточную сумму и в паузу входят все заявки, кроме отклонённых (pending, sending,
+paid): отклонённая вернула деньги и паузу не запускает.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import re
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
 from app.models.withdraw import OPEN_STATUSES, WithdrawRequest
 from app.services import balance as balance_svc
+from app.services import gameday
+from app.services import withdraw_limits as limits_cfg
 from app.services.economy import dec, get_setting
 from app.services.roles import is_admin, is_platform_owner
 
@@ -31,6 +37,15 @@ class WithdrawPermissionError(WithdrawError):
 
 class WithdrawStateError(WithdrawError):
     pass
+
+
+class WithdrawLimitError(WithdrawError):
+    """Заявка не проходит лимит вывода. `code` стабилен (для тестов и будущего экрана), текст — для игрока."""
+
+    def __init__(self, code: str, message: str, status: int = 400):
+        self.code = code
+        self.status = status  # HTTP: 400 — сумма заявки, 429 — «подождите» (как у тикетов)
+        super().__init__(message)
 
 
 _TON_RE = re.compile(r"^(UQ|EQ)[A-Za-z0-9_-]{46}$")
@@ -85,8 +100,60 @@ def is_valid_wallet(addr: str) -> bool:
 def _validate_wallet(addr: str) -> str:
     addr = addr.strip()
     if not _TON_RE.match(addr):
-        raise WithdrawError("invalid TON wallet address format")
+        raise WithdrawError("Неверный адрес TON")
     return addr
+
+
+async def user_limits(session: AsyncSession) -> limits_cfg.UserLimits:
+    return limits_cfg.user_limits(await get_setting(session, limits_cfg.KEY))
+
+
+def _aware(dt: datetime) -> datetime:
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def _ton(d: Decimal) -> str:
+    return limits_cfg.fmt(Decimal(d))
+
+
+async def _check_user_limits(
+    session: AsyncSession, *, user_id: int, amount: Decimal, lim: limits_cfg.UserLimits, now: datetime
+) -> None:
+    """Пауза и сумма за сутки. Вызывать под блокировкой строки пользователя: две заявки не пройдут обе."""
+    if lim.cooldown_hours > 0:
+        last = await session.scalar(
+            select(func.max(WithdrawRequest.created_at)).where(
+                WithdrawRequest.user_id == user_id, WithdrawRequest.status != "rejected"
+            )
+        )
+        if last is not None:
+            wait = _aware(last) + timedelta(hours=lim.cooldown_hours) - now
+            if wait > timedelta(0):
+                mins = -(-int(wait.total_seconds()) // 60)  # вверх до минуты
+                h, m = divmod(mins, 60)
+                hours = lim.cooldown_hours
+                raise WithdrawLimitError(
+                    "cooldown",
+                    f"Между заявками на вывод нужна пауза {hours} ч. Новую можно создать через {h} ч {m} мин",
+                    429,
+                )
+    if lim.daily_per_user > 0:
+        used = await session.scalar(
+            select(func.coalesce(func.sum(WithdrawRequest.amount), 0)).where(
+                WithdrawRequest.user_id == user_id,
+                WithdrawRequest.status != "rejected",
+                WithdrawRequest.created_at >= gameday.day_start_of(now),
+            )
+        )
+        used = Decimal(used or 0)
+        if used + amount > lim.daily_per_user:
+            cap = _ton(lim.daily_per_user)
+            left = _ton(max(lim.daily_per_user - used, Decimal(0)))
+            raise WithdrawLimitError(
+                "daily_cap",
+                f"Лимит вывода в сутки — {cap} TON, сегодня можно ещё {left} TON. Сутки заканчиваются в 00:00 по Москве",
+                429,
+            )
 
 
 async def create_request(
@@ -95,15 +162,20 @@ async def create_request(
     user: User,
     amount: Decimal,
     wallet_address: str,
+    now: datetime | None = None,
 ) -> WithdrawView:
     if user.is_banned:
-        raise WithdrawError("banned")
+        raise WithdrawError("Аккаунт заблокирован")
     if amount <= 0:
-        raise WithdrawError("amount must be positive")
+        raise WithdrawError("Сумма должна быть больше 0")
 
     min_w = await min_withdraw(session)
     if amount < min_w:
-        raise WithdrawError(f"minimum withdraw is {min_w} TON")
+        raise WithdrawError(f"Минимальный вывод — {min_w} TON")
+    lim = await user_limits(session)
+    if lim.max_per_request > 0 and amount > lim.max_per_request:
+        max_ton = _ton(lim.max_per_request)
+        raise WithdrawLimitError("max_per_request", f"Максимум за одну заявку — {max_ton} TON")
 
     wallet = _validate_wallet(wallet_address)
 
@@ -116,7 +188,8 @@ async def create_request(
         )
     )
     if pending:
-        raise WithdrawStateError("you already have a pending withdraw")
+        raise WithdrawStateError("У вас уже есть открытая заявка на вывод")
+    await _check_user_limits(session, user_id=user.id, amount=amount, lim=lim, now=_aware(now) if now else gameday.now_utc())
 
     # сначала заявка, чтобы строка журнала ссылалась на неё (история баланса показывает статус вывода);
     # при нехватке средств debit бросает исключение и транзакция откатывается вместе с заявкой

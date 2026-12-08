@@ -169,6 +169,18 @@ EN: dict[str, str] = {
     "Неверный адрес TON": "Invalid TON address",
     "Нельзя отвязать кошелёк, пока заявка на вывод на проверке": "You can't unlink the wallet while a withdrawal is in review",
     "Кошелёк не привязан": "No wallet linked",
+    # ── заявка на вывод и её лимиты ──
+    "Аккаунт заблокирован": "Your account is blocked",
+    "Сумма должна быть больше 0": "The amount must be greater than 0",
+    "Минимальный вывод — {min_w} TON": "Minimum withdrawal is {min_w} TON",
+    "У вас уже есть открытая заявка на вывод": "You already have an open withdrawal request",
+    "Максимум за одну заявку — {max_ton} TON": "Maximum per withdrawal request is {max_ton} TON",
+    "Лимит вывода в сутки — {cap} TON, сегодня можно ещё {left} TON. Сутки заканчиваются в 00:00 по Москве": (
+        "Daily withdrawal limit is {cap} TON; you can withdraw {left} TON more today. The day ends at 00:00 Moscow time"
+    ),
+    "Между заявками на вывод нужна пауза {hours} ч. Новую можно создать через {h} ч {m} мин": (
+        "A pause of {hours} h is required between withdrawal requests. You can create a new one in {h} h {m} min"
+    ),
     "Этот кошелёк пока не поддерживается": "This wallet isn't supported yet",
     "Адрес не совпадает с данными кошелька": "The address doesn't match the wallet data",
     "Время подтверждения из будущего": "The proof time is in the future",

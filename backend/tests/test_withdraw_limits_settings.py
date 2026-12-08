@@ -1,12 +1,11 @@
 """Настройка «Лимиты вывода»: умолчания, проверка значений, перекрёстная проверка с min_withdraw_ton.
 
 Запуск из папки backend: python -m unittest discover -s tests
-Вывод в этом шаге не меняется: create_request настройку не читает (отдельный тест ниже).
+Применение лимитов в create_request — в test_withdraw_enforcement.py.
 """
 
 from __future__ import annotations
 
-import inspect
 import json
 import unittest
 from decimal import Decimal
@@ -16,7 +15,6 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.db.base import Base
 from app.models.economy import EconomySetting
-from app.services import withdraw as w_svc
 from app.services import withdraw_limits as wl
 from app.services.economy_admin import SETTING_CATALOG, EconomyAdminError, list_settings, set_setting
 from app.services.economy_seed import DEFAULTS
@@ -164,13 +162,6 @@ class MinTest(unittest.TestCase):
 
     def test_keeps_extra_keys(self):
         self.assertEqual(wl.normalize_min({"ton": "1", "note": "x"}), {"ton": "1", "note": "x"})
-
-
-class NoEnforcementYet(unittest.TestCase):
-    def test_create_request_does_not_read_limits(self):
-        src = inspect.getsource(w_svc)
-        self.assertNotIn("withdraw_limits", src)
-        self.assertNotIn("global_daily", src)
 
 
 class AdminFlowTest(unittest.IsolatedAsyncioTestCase):
