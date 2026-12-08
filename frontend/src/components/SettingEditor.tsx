@@ -117,7 +117,7 @@ function Group({ ctx, value, path }: { ctx: Ctx; value: Obj; path: Path }) {
         const m = fieldMeta(ctx.settingKey, k, v, [...path, k]);
         const p = [...path, k];
         if (asLeaf(m, v)) {
-          const single = entries.length === 1 || m.kind === "text" || m.kind === "int_list" || m.label.length > 18;
+          const single = entries.length === 1 || m.kind === "text" || m.kind === "int_list" || m.label.length > 18 || !!meta?.singleColumn;
           return (
             <div key={k} className={single ? "col-span-2" : ""}>
               <Field

@@ -230,3 +230,79 @@ describe("«Честность» (integrity_rules) в редакторе вла�
     expect(summarize("integrity_rules", { enabled: true, start: 500 })).toBe("копит события · старт 500 · теневой режим");
   });
 });
+
+describe("«Лимиты вывода» (withdraw_limits) в редакторе владельца", () => {
+  const DEFAULT = {
+    mode: "manual",
+    review_threshold_ton: "10",
+    max_per_request_ton: "50",
+    daily_per_user_ton: "20",
+    global_daily_ton: "0",
+    global_cap_action: "refuse",
+    cooldown_hours: 24,
+    linked_wallet_only: true,
+    alerts_enabled: true,
+    alert_threshold_ton: "10",
+  };
+
+  it("у каждого поля есть русская подпись и подсказка про 0 или про «пока только хранится»", () => {
+    for (const [k, v] of Object.entries(DEFAULT)) {
+      const m = fieldMeta("withdraw_limits", k, v);
+      expect(m.label).toMatch(/[А-Яа-я]/);
+      expect(m.hint, k).toBeTruthy();
+    }
+  });
+
+  it("типы: суммы — TON, режимы — списки, паузa — целые часы, флаги — булевы", () => {
+    expect(fieldMeta("withdraw_limits", "max_per_request_ton", "50")).toMatchObject({ kind: "ton", unit: "TON", min: 0 });
+    expect(fieldMeta("withdraw_limits", "mode", "manual").kind).toBe("select");
+    expect(fieldMeta("withdraw_limits", "global_cap_action", "refuse").kind).toBe("select");
+    expect(fieldMeta("withdraw_limits", "cooldown_hours", 24)).toMatchObject({ kind: "int", unit: "ч", min: 0, max: 720 });
+    expect(fieldMeta("withdraw_limits", "linked_wallet_only", true).kind).toBe("bool");
+    expect(fieldMeta("withdraw_limits", "alerts_enabled", true).kind).toBe("bool");
+  });
+
+  it("подсказка про автовыплату честная: нужен горячий кошелёк, которого нет", () => {
+    expect(fieldMeta("withdraw_limits", "mode", "manual").hint).toMatch(/горячий кошелёк/);
+    expect(SETTINGS.withdraw_limits.about).toMatch(/только сохраняются/);
+  });
+
+  it("суммы остаются строками, 0 допустим, отрицательные и лишние знаки — нет", () => {
+    const m = fieldMeta("withdraw_limits", "daily_per_user_ton", "20");
+    expect(fromInput(m, "35", "20")).toBe("35");
+    expect(fromInput(m, "0", "20")).toBe("0");
+    expect(fromInput(m, "0,5", "20")).toBe("0.5");
+    expect(() => fromInput(m, "-1", "20")).toThrow();
+    expect(() => fromInput(m, "abc", "20")).toThrow();
+    expect(() => fromInput(m, "1000001", "20")).toThrow(/не больше/);
+    expect(() => fromInput(m, "0.0000000001", "20")).toThrow(/9 знаков/);
+  });
+
+  it("пауза — целое 0–720 часов, флаги — булево, выбор — только из списка", () => {
+    const h = fieldMeta("withdraw_limits", "cooldown_hours", 24);
+    expect(fromInput(h, "12", 24)).toBe(12);
+    expect(fromInput(h, "0", 24)).toBe(0);
+    expect(() => fromInput(h, "721", 24)).toThrow();
+    expect(() => fromInput(h, "1.5", 24)).toThrow();
+    const b = fieldMeta("withdraw_limits", "alerts_enabled", true);
+    expect(fromInput(b, "0", true)).toBe(false);
+    expect(fromInput(b, "1", false)).toBe(true);
+    const mode = fieldMeta("withdraw_limits", "mode", "manual");
+    expect(fromInput(mode, "auto", "manual")).toBe("auto");
+    expect(() => fromInput(mode, "robot", "manual")).toThrow();
+  });
+
+  it("сводка: режим и только включённые лимиты", () => {
+    expect(summarize("withdraw_limits", DEFAULT)).toBe("Вручную · макс. 50 TON · 20 TON/сутки · пауза 24 ч");
+    expect(summarize("withdraw_limits", { ...DEFAULT, max_per_request_ton: "0", daily_per_user_ton: "0", cooldown_hours: 0 })).toBe("Вручную");
+    expect(summarize("withdraw_limits", { ...DEFAULT, mode: "auto" })).toMatch(/^Авто \(пока вручную\)/);
+  });
+
+  it("минимальный вывод: больше 0 и в той же группе", () => {
+    const m = fieldMeta("min_withdraw_ton", "ton", "0.2");
+    expect(m.min).toBeGreaterThan(0);
+    expect(() => fromInput(m, "0", "0.2")).toThrow();
+    expect(fromInput(m, "0.5", "0.2")).toBe("0.5");
+    expect(SETTINGS.min_withdraw_ton.about).toMatch(/Лимитов вывода/);
+  });
+});
