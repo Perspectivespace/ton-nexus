@@ -258,6 +258,21 @@ describe("districts: final «Неон-ряды» — ad surfaces and street life
     expect(walker.bob).toBeGreaterThan(0);
   });
 
+  it("rows walker keeps to the open pavement between the stalls, never over the front crates", () => {
+    // ящики ближнего плана «Неон-рядов» (замер по альфе rows-*-near): слева до 0,24 и справа от 0,81 ширины улицы
+    const CRATES_LEFT = 0.24;
+    const CRATES_RIGHT = 0.81;
+    const walker = LANES.rows.find((l) => l.sprite === "walker")!;
+    expect(walker.x).toBeDefined();
+    const [from, to] = walker.x!;
+    expect(from).toBeGreaterThan(CRATES_LEFT); // левый край спрайта (с плащом) правее левых ящиков
+    expect(to).toBeLessThan(CRATES_RIGHT); // правый край спрайта левее правых ящиков
+    expect(to - from).toBeGreaterThan(walker.w * 4); // путь остаётся прогулкой, а не топтанием на месте
+    // скорость шага прежняя (~0,05 ширины улицы в секунду), иначе прохожий «плывёт»
+    for (const ms of walker.dur) expect((to - from - walker.w) / (ms / 1000)).toBeGreaterThan(0.035);
+    for (const ms of walker.dur) expect((to - from - walker.w) / (ms / 1000)).toBeLessThan(0.065);
+  });
+
   it("Арена street life: VIP shuttle and plaza spectator, matching their proportions", () => {
     const arena = LANES.arena;
     expect(arena.every((l) => l.sprite)).toBe(true);
