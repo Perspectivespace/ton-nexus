@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import select
@@ -11,7 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.economy import EconomySetting
 from app.services.arena_config import DEFAULT_COMMISSION_BPS, MAX_COMMISSION_BPS, MIN_COMMISSION_BPS
-from app.services import achievement_rules, city_ads, integrity_rules, ratings, task_tariff, tower_prizes
+from app.services import achievement_rules, city_ads, integrity_rules, ratings, task_tariff, tower_prizes, withdraw_limits
+from app.services.economy import get_setting
 from app.services.economy_seed import DEFAULTS, seed_economy
 
 
@@ -40,6 +42,8 @@ def _fill_missing(key: str, value: Any) -> Any:
         return integrity_rules.merged(value)
     if key == achievement_rules.KEY:
         return achievement_rules.merged(value)
+    if key == withdraw_limits.KEY:
+        return withdraw_limits.merged(value)
     return value
 
 
@@ -86,6 +90,22 @@ def _validate_value(key: str, value: Any) -> None:
         )
 
 
+async def _stored_withdraw_limits(session: AsyncSession) -> dict[str, Any] | None:
+    """Сохранённые «Лимиты вывода» (или умолчания); битую запись не считаем — проверка пропускается."""
+    try:
+        return withdraw_limits.merged(await get_setting(session, withdraw_limits.KEY))
+    except (KeyError, ValueError):
+        return None
+
+
+async def _stored_min_withdraw(session: AsyncSession) -> Decimal | None:
+    """Действующий минимум вывода; нечитаемую запись не считаем — перекрёстная проверка пропускается."""
+    try:
+        return Decimal(str((await get_setting(session, withdraw_limits.MIN_KEY))["ton"]))
+    except (KeyError, TypeError, ValueError, ArithmeticError):
+        return None
+
+
 async def set_setting(
     session: AsyncSession,
     *,
@@ -126,6 +146,16 @@ async def set_setting(
         try:
             value = city_ads.normalize(value)
         except city_ads.CityAdError as e:
+            raise EconomyAdminError(str(e)) from e
+    elif key == withdraw_limits.KEY:
+        try:
+            value = withdraw_limits.normalize(value, min_ton=await _stored_min_withdraw(session))
+        except withdraw_limits.WithdrawLimitsError as e:
+            raise EconomyAdminError(str(e)) from e
+    elif key == withdraw_limits.MIN_KEY:
+        try:
+            value = withdraw_limits.normalize_min(value, await _stored_withdraw_limits(session))
+        except withdraw_limits.WithdrawLimitsError as e:
             raise EconomyAdminError(str(e)) from e
     elif key == integrity_rules.KEY:
         try:
@@ -292,6 +322,7 @@ SETTING_CATALOG: list[dict[str, str]] = [
     {"key": "integrity_rules", "group": "integrity", "label": "Честность (теневой режим)"},
     {"key": "achievements", "group": "achievements", "label": "Достижения: ступени и награды"},
     {"key": "min_withdraw_ton", "group": "withdraw", "label": "Мин. вывод TON"},
+    {"key": "withdraw_limits", "group": "withdraw", "label": "Лимиты вывода"},
     {"key": "referral_reward", "group": "growth", "label": "Реферальная награда"},
     {"key": "daily_rewards", "group": "daily", "label": "Награды daily/streak"},
     {"key": "xp_per_level", "group": "progression", "label": "Кривая XP"},

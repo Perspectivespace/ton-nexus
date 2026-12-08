@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.economy import EconomySetting
-from app.services import achievement_rules, integrity_rules
+from app.services import achievement_rules, integrity_rules, withdraw_limits
 
 _PRIZES_OFF: dict = {
     "enabled": False,
@@ -131,6 +131,11 @@ DEFAULTS: dict[str, tuple[object, str]] = {
         "Реклама в городе: цена за сутки по типу места и своя цена места (TON), продаётся ли место, районы, сроки 1–30 суток, длина текста, мин. уровень покупателя",
     ),
     "min_withdraw_ton": ({"ton": "0.2"}, "Минимальный вывод"),
+    withdraw_limits.KEY: (
+        dict(withdraw_limits.DEFAULT),
+        "Лимиты вывода: режим, порог ручной проверки, максимум за заявку, сутки на игрока и общий потолок, пауза, "
+        "оповещения",
+    ),
     "referral_reward": ({"ton": "0.04"}, "Реферальная награда"),
     "daily_rewards": (
         {
