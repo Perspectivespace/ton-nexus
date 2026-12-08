@@ -34,6 +34,8 @@ export type SettingMeta = {
   rowLabel?: (row: Record<string, unknown>) => string | undefined;
   /** Show live "шанс ≈ x%" under each top-level weight field. */
   chanceHints?: boolean;
+  /** Каждое поле на всю ширину: длинные подсказки не должны сжиматься в половину экрана. */
+  singleColumn?: boolean;
   summary?: (v: unknown) => string;
 };
 
@@ -458,8 +460,103 @@ export const SETTINGS: Record<string, SettingMeta> = {
   min_withdraw_ton: {
     title: "Минимальный вывод",
     short: "Наименьшая сумма заявки на вывод",
-    about: "Заявку на вывод TON меньше этой суммы создать нельзя.",
-    fields: { ton: { label: "Минимум", min: 0 } },
+    about:
+      "Заявку на вывод TON меньше этой суммы создать нельзя. Должна быть больше 0 и не выше включённых потолков из «Лимитов вывода» (максимум за заявку, сутки, общий потолок).",
+    fields: { ton: { label: "Минимум", min: 0.000000001, max: 1000000, hint: "Больше 0" } },
+  },
+  withdraw_limits: {
+    title: "Лимиты вывода",
+    short: "Потолки, пауза, ручная проверка, оповещения",
+    about:
+      "Всё здесь настраивает владелец. Сейчас значения только сохраняются: вывод по ним ещё не ограничивается, это включится в следующих шагах. Суммы в TON, 0 — выключено, сутки по Москве. Минимум заявки — в «Минимальный вывод».",
+    fields: {
+      mode: {
+        label: "Режим",
+        kind: "select",
+        options: [
+          { value: "manual", label: "Вручную (Касса)" },
+          { value: "auto", label: "Автоматически" },
+        ],
+        hint: "Автовыплате нужен горячий кошелёк с ключом на сервере. Его пока нет, поэтому «Автоматически» только запоминается, всё идёт вручную через Кассу",
+      },
+      review_threshold_ton: {
+        label: "Всегда вручную от",
+        kind: "ton",
+        unit: "TON",
+        min: 0,
+        max: 1000000,
+        hint: "Заявки от этой суммы всегда проверяет человек, даже при автоматическом режиме. 0 — порога нет",
+      },
+      max_per_request_ton: {
+        label: "Максимум за заявку",
+        kind: "ton",
+        unit: "TON",
+        min: 0,
+        max: 1000000,
+        hint: "0 — без ограничения. Не меньше минимума вывода",
+      },
+      daily_per_user_ton: {
+        label: "В сутки на игрока",
+        kind: "ton",
+        unit: "TON",
+        min: 0,
+        max: 1000000,
+        hint: "Сумма заявок одного игрока за сутки по Москве. 0 — без ограничения. Если ниже «Максимума за заявку», действует меньший",
+      },
+      global_daily_ton: {
+        label: "Общий потолок в сутки",
+        kind: "ton",
+        unit: "TON",
+        min: 0,
+        max: 1000000,
+        hint: "Сумма заявок всех игроков за сутки по Москве. 0 — выключен",
+      },
+      global_cap_action: {
+        label: "Когда общий потолок исчерпан",
+        kind: "select",
+        options: [
+          { value: "refuse", label: "Отказать с сообщением" },
+          { value: "hold", label: "Принять и придержать до завтра" },
+        ],
+        hint: "Нужно, только если потолок включён",
+      },
+      cooldown_hours: {
+        label: "Пауза между заявками",
+        kind: "int",
+        unit: "ч",
+        min: 0,
+        max: 720,
+        hint: "Считается от прошлой заявки игрока. 0 — без паузы, не больше 720",
+      },
+      linked_wallet_only: {
+        label: "Только на привязанный кошелёк",
+        kind: "bool",
+        hint: "Вывод только на кошелёк, привязанный через TON Connect. Пока только хранится: сейчас адрес вводится вручную",
+      },
+      alerts_enabled: {
+        label: "Оповещения владельцу",
+        kind: "bool",
+        hint: "Пока только хранится: закрытого чата для оповещений ещё нет",
+      },
+      alert_threshold_ton: {
+        label: "Оповещать от",
+        kind: "ton",
+        unit: "TON",
+        min: 0,
+        max: 1000000,
+        hint: "Заявки от этой суммы пойдут в оповещение. 0 — обо всех",
+      },
+    },
+    singleColumn: true,
+    summary: (v) => {
+      const o = v as Record<string, unknown>;
+      const num = (x: unknown) => Number(x ?? 0);
+      const parts = [o.mode === "auto" ? "Авто (пока вручную)" : "Вручную"];
+      if (num(o.max_per_request_ton) > 0) parts.push(`макс. ${String(o.max_per_request_ton)}`);
+      if (num(o.daily_per_user_ton) > 0) parts.push(`${String(o.daily_per_user_ton)}/сут`);
+      if (num(o.cooldown_hours) > 0) parts.push(`${String(o.cooldown_hours)} ч`);
+      return parts.join(" · ");
+    },
   },
   referral_reward: {
     title: "Реферальная награда",
