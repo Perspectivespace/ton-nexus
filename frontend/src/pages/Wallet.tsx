@@ -14,13 +14,11 @@ import { useOnboardingUi } from "@/lib/onboarding";
 import { WalletConnectSheet } from "@/components/WalletConnectSheet";
 import { TopUpSheet } from "@/components/TopUpSheet";
 import { BalanceHistorySheet, HistoryRow } from "@/components/BalanceHistory";
+import { withdrawAddress } from "@/lib/withdrawAddress";
 import { LazyTonConnectProvider } from "@/lib/tonconnect";
 import { prefersReducedMotion } from "@/components/ui/press";
 import { Button, Field, HoldButton, List, ListRow, Num, Panel, ScreenHeader, SectionLabel, Sheet, Tabs, Tag, useToast } from "@/components/ui";
 import { LANGS, LANG_NAMES, fmtDate, fmtNum, t, type Lang, useLangStore } from "@/i18n";
-
-/** Тот же формат, что проверяет сервер */
-const TON_ADDR = /^(UQ|EQ)[A-Za-z0-9_-]{46}$/;
 
 function shortAddr(a: string) {
   return a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-6)}` : a;
@@ -54,12 +52,14 @@ export function Wallet() {
   const { data: depositInfo } = useDepositInfo();
   const unlink = useWalletUnlink();
   const [typed, setAmount] = useState<string | null>(null);
-  const [wallet, setWallet] = useState("");
+  const [wallet, setWallet] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   // ?topup=1 — сразу открыть пополнение (ссылка «Пополнить» из «Арены» при нехватке на ставку)
   const [params, setParams] = useSearchParams();
   const [sheet, setSheet] = useState<Panel3>(() => (params.has("topup") ? "topup" : null));
   const [ask, setAsk] = useState(false);
+  // привязку открыли из формы вывода: после привязки возвращаем в форму
+  const [linkFromWithdraw, setLinkFromWithdraw] = useState(false);
   const toast = useToast();
   const recent = useRecentHistory(3);
 
@@ -75,8 +75,11 @@ export function Wallet() {
   const balance = me ? Number(me.balance) : null;
   const list = mine.data || [];
   const pending = list.find((w) => w.status === "pending" || w.status === "sending");
-  const addr = wallet.trim();
-  const addrOk = TON_ADDR.test(addr);
+  // «Только на привязанный кошелёк» (настройка владельца): адрес не вводится, берётся привязанный;
+  // выключено — поле свободное, но по умолчанию подставлен привязанный адрес
+  const linkedAddr = walletInfo?.wallet?.address ?? "";
+  const lockAddr = limits.data?.linked_wallet_only === true;
+  const { addr, problem } = withdrawAddress({ lock: lockAddr, linked: linkedAddr, typed: wallet, walletLoaded: !!walletInfo });
 
   // Кнопка отражает доступность (п. 14, правило 13): первая причина, почему вывести нельзя
   const why = !amount.trim() || !Number.isFinite(sum) || sum <= 0
@@ -85,14 +88,19 @@ export function Wallet() {
         ? t("wallet.minWithdraw", { v: min })
         : balance != null && sum > balance
           ? t("wallet.balanceLess", { balance: balance.toFixed(4) })
-          : !addr
-            ? t("wallet.enterAddress")
-            : !addrOk
-              ? t("wallet.addressFormat")
-              : null;
+          : problem === "loading"
+            ? t("ui.loadingDots")
+            : problem === "linkFirst"
+              ? t("wallet.linkFirst")
+              : problem === "enter"
+                ? t("wallet.enterAddress")
+                : problem === "format"
+                  ? t("wallet.addressFormat")
+                  : null;
   const ready = !why;
   const closeSheet = () => {
     setSheet(null);
+    setLinkFromWithdraw(false);
     setAsk(false);
     if (params.has("topup")) setParams((p) => { p.delete("topup"); return p; }, { replace: true });
   };
@@ -264,16 +272,35 @@ export function Wallet() {
             <Field label={t("topup.amount")} unit="TON">
               <input className="ui-input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </Field>
-            <Field label={t("wallet.tonAddress")}>
-              <input
-                className="ui-input"
-                value={wallet}
-                onChange={(e) => setWallet(e.target.value)}
-                placeholder="UQ… / EQ…"
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </Field>
+            {lockAddr ? (
+              <div>
+                <p className="ui-label">{t("wallet.toLinked")}</p>
+                {linkedAddr ? (
+                  <>
+                    <p className="mono mt-1 break-all text-[13px] leading-snug text-[var(--text)]" data-testid="withdraw-linked-addr">{linkedAddr}</p>
+                    <p className="ui-sec mt-2 !text-[12px] !leading-[16px]">{t("wallet.linkedOnlyNote")}</p>
+                  </>
+                ) : (
+                  <p className="ui-sec mt-1">{walletInfo ? t("wallet.linkedOnlyNone") : t("ui.loadingDots")}</p>
+                )}
+                {walletInfo && (
+                  <Button kind="secondary" size="sm" className="mt-3" onClick={() => { setLinkFromWithdraw(true); setSheet("wallet"); }}>
+                    {linkedAddr ? t("wallet.change") : t("wallet.link")}
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <Field label={t("wallet.tonAddress")}>
+                <input
+                  className="ui-input"
+                  value={wallet ?? linkedAddr}
+                  onChange={(e) => setWallet(e.target.value)}
+                  placeholder="UQ… / EQ…"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              </Field>
+            )}
             {why && (
               <p id="withdraw-why" className="ui-sec !text-[12px] !leading-[16px]">
                 {why}
@@ -290,7 +317,7 @@ export function Wallet() {
         <LazyTonConnectProvider>
           <WalletConnectSheet
             linked={walletInfo?.wallet ?? null}
-            onLinked={() => { qc.invalidateQueries({ queryKey: ["wallet"] }); setSheet(null); }}
+            onLinked={() => { qc.invalidateQueries({ queryKey: ["wallet"] }); setSheet(linkFromWithdraw ? "withdraw" : null); setLinkFromWithdraw(false); }}
             onUnlink={() => unlink.mutate(undefined, { onError: (e) => toast({ kind: "danger", title: e instanceof Error ? e.message : t("ui.error") }) })}
           />
         </LazyTonConnectProvider>
