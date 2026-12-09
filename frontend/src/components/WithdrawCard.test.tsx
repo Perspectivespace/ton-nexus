@@ -69,6 +69,14 @@ describe("Касса → Вывод: карточка заявки", () => {
     expect(t).toContain("отправляется");
     expect(t).toContain("Перевод выдан");
   });
+  it("крупная заявка: метка ручной проверки с порогом", () => {
+    const t = text({ ...item, amount: "12.000000000", needs_review: true, review_threshold_ton: "10" } as WithdrawOut, cfg);
+    expect(t).toContain("Крупная · проверь вручную · от 10 TON");
+  });
+  it("обычная заявка и старый сервер без метки: метки нет", () => {
+    expect(text({ ...item, needs_review: false } as WithdrawOut, cfg)).not.toContain("проверь вручную");
+    expect(text(item, cfg)).not.toContain("проверь вручную");
+  });
   it("форматы", () => {
     expect(tonAmount("2.000000000")).toBe("2");
     expect(tonAmount("0.250000000")).toBe("0.25");

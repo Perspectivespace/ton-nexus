@@ -4,6 +4,7 @@ import { useMe, usePayoutConfig, usePendingWithdrawals } from "@/api/hooks";
 import { ScreenHeader, StatusPill, LoadingPanel, ErrorPanel, EmptyPanel, Tabs } from "@/components/ui";
 import { WithdrawCard } from "@/components/WithdrawCard";
 import { useScreenBack } from "@/lib/backButton";
+import { reviewCount } from "@/lib/kassaReview";
 import { BackLink } from "@/components/BackLink";
 import { TowerPrizesAdmin } from "@/components/TowerPrizesAdmin";
 import { DepositsAdmin } from "@/components/DepositsAdmin";
@@ -16,6 +17,7 @@ export function WithdrawQueue() {
   const { data: me, isLoading: meLoading } = useMe();
   const q = usePendingWithdrawals();
   const [tab, setTab] = useState<"withdraw" | "deposits">("withdraw");
+  const [onlyLarge, setOnlyLarge] = useState(false);
 
   const allowed = me?.is_owner || me?.is_admin;
   const cfg = usePayoutConfig(!!allowed);
@@ -39,6 +41,9 @@ export function WithdrawQueue() {
   }
 
   const list = q.data || [];
+  const large = reviewCount(list);
+  // фильтр «Крупные» есть, только пока в очереди есть помеченные; порядок всегда по времени заявки
+  const shown = onlyLarge && large > 0 ? list.filter((x) => x.needs_review) : list;
   const payoutReady = !!cfg.data?.enabled && !!cfg.data.payout_wallet_raw;
   const withSession = (children: ReactNode) =>
     payoutReady && cfg.data ? (
@@ -90,10 +95,22 @@ export function WithdrawQueue() {
             />
           )}
 
-          {list.length > 0 && (
+          {large > 0 && (
+            <Tabs
+              label="Какие заявки показать"
+              items={[
+                { value: "all", label: `Все · ${list.length}` },
+                { value: "large", label: `Крупные · ${large}` },
+              ]}
+              value={onlyLarge ? "large" : "all"}
+              onChange={(v) => setOnlyLarge(v === "large")}
+            />
+          )}
+
+          {shown.length > 0 && (
             withSession(
               <AnimatePresence mode="popLayout">
-                {list.map((item) => (
+                {shown.map((item) => (
                   <WithdrawCard
                     key={item.id}
                     item={item}

@@ -5,8 +5,11 @@ import {
   useReviewWithdraw,
   useVerifyPayoutHash,
   type PayoutConfig,
+  type StaffWithdrawOut,
   type WithdrawOut,
 } from "@/api/hooks";
+import { KassaReviewInfo } from "@/components/KassaReviewInfo";
+import { reviewBadgeText } from "@/lib/kassaReview";
 import { Button, Field, HoldButton, Readout, Sheet, StatusPill, useToast } from "@/components/ui";
 
 const PayoutButton = lazy(() => import("./PayoutButton"));
@@ -47,7 +50,7 @@ export function WithdrawCard({
   isOwner,
   onDone,
 }: {
-  item: WithdrawOut;
+  item: StaffWithdrawOut;
   /** undefined — настройка ещё грузится */
   config: PayoutConfig | undefined;
   isOwner: boolean;
@@ -163,6 +166,17 @@ export function WithdrawCard({
 
       <Readout label="К выплате" value={tonAmount(item.amount)} unit="TON" />
 
+      {item.needs_review ? (
+        <p
+          role="note"
+          data-testid={`review-badge-${item.id}`}
+          className="flex items-center gap-2 border border-[var(--amber)] bg-[var(--amber-soft)] px-3 py-2 text-[13px] font-medium leading-snug text-[var(--amber)]"
+        >
+          <span aria-hidden className="h-2 w-2 flex-none rotate-45 bg-[var(--amber)]" />
+          <span>{reviewBadgeText(item)}</span>
+        </p>
+      ) : null}
+
       <div>
         <p className="ui-label">Куда</p>
         <button
@@ -201,6 +215,7 @@ export function WithdrawCard({
               sending={sending}
               disabled={busy}
               onChanged={onDone}
+              review={item.needs_review ? <KassaReviewInfo item={item} /> : undefined}
               onSent={() => {
                 onDone();
                 window.clearTimeout(timer.current);

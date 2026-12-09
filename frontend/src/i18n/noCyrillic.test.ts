@@ -32,6 +32,8 @@ const STAFF = [
   "lib/fpsMeter.ts", // диагностическая плашка FPS для команды
   "components/WorkArea.tsx", // «Управление» в Профиле — только команде
   "components/WithdrawCard.tsx", // Касса
+  "components/KassaReviewInfo.tsx", // Касса: сведения для ручной проверки
+  "lib/kassaReview.ts", // Касса: тексты метки ручной проверки
   "components/PayoutButton.tsx",
   "components/PayoutSession.tsx",
   "components/PayoutWalletBar.tsx",

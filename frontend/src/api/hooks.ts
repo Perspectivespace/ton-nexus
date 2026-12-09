@@ -475,6 +475,21 @@ export type WithdrawOut = {
   first_name?: string | null;
 };
 
+export type RecentWithdraw = { id: number; amount: string; status: string; created_at: string };
+
+/** Очередь Кассы (`GET /withdraw/pending`): заявка плюс метка ручной проверки и сведения для неё. Игроку не отдаётся */
+export type StaffWithdrawOut = WithdrawOut & {
+  needs_review?: boolean;
+  review_threshold_ton?: string;
+  linked_wallet_address?: string | null;
+  linked_wallet_linked_at?: string | null;
+  /** null — кошелёк сейчас не привязан */
+  linked_wallet_matches?: boolean | null;
+  wallet_changes?: number;
+  user_created_at?: string | null;
+  recent_withdrawals?: RecentWithdraw[];
+};
+
 export type PayoutConfig = {
   enabled: boolean;
   payout_wallet: string;
@@ -517,11 +532,11 @@ export function useVerifyPayoutHash() {
 }
 
 export function usePendingWithdrawals(enabled = true, refetchInterval?: number) {
-  return useQuery({
+  return useQuery<StaffWithdrawOut[]>({
     refetchInterval,
     queryKey: ["withdraw", "pending"],
     enabled,
-    queryFn: () => api<WithdrawOut[]>("/api/v1/withdraw/pending"),
+    queryFn: () => api<StaffWithdrawOut[]>("/api/v1/withdraw/pending"),
   });
 }
 
