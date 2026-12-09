@@ -2,6 +2,17 @@ import type { StaffWithdrawOut } from "@/api/hooks";
 import { ton as tonAmount } from "@/lib/kassaReview";
 import { dateRu, recentLine, walletChangesText, walletCheck } from "@/lib/kassaReview";
 
+/** Адрес переносится только между кусками по 6 знаков, чтобы в конце строки не оставался один символ */
+function chunked(addr: string | null | undefined) {
+  const parts = String(addr ?? "").match(/.{1,6}/g) ?? [];
+  return parts.map((c, i) => (
+    <span key={i}>
+      {i > 0 ? <wbr /> : null}
+      {c}
+    </span>
+  ));
+}
+
 function when(iso: string) {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
@@ -23,7 +34,7 @@ export function KassaReviewInfo({ item }: { item: StaffWithdrawOut }) {
       </div>
       <div>
         <p className="ui-label">Адрес заявки</p>
-        <p className="mono mt-0.5 break-all text-[12px] text-[var(--text)]">{item.wallet_address}</p>
+        <p className="mono mt-0.5 break-all text-[12px] text-[var(--text)]">{chunked(item.wallet_address)}</p>
       </div>
       <div
         className={`border p-3 ${
@@ -34,7 +45,7 @@ export function KassaReviewInfo({ item }: { item: StaffWithdrawOut }) {
       >
         <p>{check.text}</p>
         {item.linked_wallet_matches === false && item.linked_wallet_address ? (
-          <p className="mono mt-1 break-all text-[12px]">{item.linked_wallet_address}</p>
+          <p className="mono mt-1 break-all text-[12px]">{chunked(item.linked_wallet_address)}</p>
         ) : null}
         {changes ? <p className="mt-1">{changes}</p> : null}
       </div>
