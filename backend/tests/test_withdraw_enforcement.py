@@ -3,6 +3,8 @@
 Какие заявки считаются: все, кроме отклонённых (pending, sending, paid). Отклонённая вернула деньги
 и ни в сутки, ни в паузу не входит. 0 у любого лимита — выключен.
 
+«Только на привязанный кошелёк» здесь выключен (см. test_withdraw_linked_wallet.py): эти тесты — про суммы и паузы.
+
 Запуск из папки backend: python -m unittest discover -s tests
 """
 
@@ -53,11 +55,16 @@ class Base_(unittest.IsolatedAsyncioTestCase):
         """Сохранить настройку: умолчания поверх патча (без проверки сервера — как будто записана раньше)."""
         async with self.S() as s:
             row = await s.scalar(select(EconomySetting).where(EconomySetting.key == wl.KEY))
-            val = json.dumps({**wl.DEFAULT, **patch})
+            val = json.dumps({**wl.DEFAULT, "linked_wallet_only": False, **patch})
             if row:
                 row.value_json = val
             else:
                 s.add(EconomySetting(key=wl.KEY, value_json=val))
+            await s.commit()
+
+    async def only_linked_off(self):
+        async with self.S() as s:
+            s.add(EconomySetting(key=wl.KEY, value_json=json.dumps({"linked_wallet_only": False})))
             await s.commit()
 
     async def history(self, amount, status, created_at):
@@ -241,13 +248,15 @@ class Interaction(Base_):
         await self.ask("999")
 
     async def test_defaults_when_setting_not_stored(self):
-        # настройка не сохранена вовсе: действуют умолчания (50 / 20 / 24 ч)
+        # сохранено только «привязанный кошелёк — выкл»; остальное не записано: действуют умолчания (50 / 20 / 24 ч)
+        await self.only_linked_off()
         await self.refused("21", "daily_cap")
         await self.ask("20")
         await self.history("0.2", "rejected", NOON)
         self.assertEqual(await self.count(), 2)
 
     async def test_default_cooldown_blocks_second_request_after_paid(self):
+        await self.only_linked_off()
         await self.history("1", "paid", NOON - timedelta(hours=2))
         await self.refused("1", "cooldown")
 
@@ -344,8 +353,8 @@ class HttpMapping(Base_):
 
 
 class Untouched(unittest.TestCase):
-    def test_limits_endpoint_still_only_min(self):
-        self.assertEqual(list(api.LimitsOut.model_fields), ["min_ton"])
+    def test_limits_endpoint_fields(self):
+        self.assertEqual(list(api.LimitsOut.model_fields), ["min_ton", "linked_wallet_only"])
 
 
 if __name__ == "__main__":

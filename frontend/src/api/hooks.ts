@@ -575,7 +575,8 @@ export function useHelpFacts() {
   });
 }
 
-export type WithdrawLimits = { min_ton: string };
+/** `linked_wallet_only` — владелец включил «только на привязанный кошелёк»; старый сервер поля не шлёт (тогда форма адрес не запирает) */
+export type WithdrawLimits = { min_ton: string; linked_wallet_only?: boolean };
 
 /** Условия вывода (минимум). Старый сервер без адреса — null, форма тогда не знает минимума. */
 export function useWithdrawLimits() {

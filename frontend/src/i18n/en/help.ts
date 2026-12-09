@@ -33,7 +33,7 @@ export const help: Record<keyof typeof ru, string> = {
   "help.withdrawFeeV": "none",
   "help.withdrawReviewK": "Review",
   "help.withdrawReviewV": "manual, usually within 24 hours",
-  "help.withdrawStep1": "Enter a TON address — the withdrawal goes there.",
+  "help.withdrawStep1": "Link a TON wallet in Profile — the withdrawal goes there.",
   "help.withdrawStep2": "The amount is frozen on your balance right away.",
   "help.withdrawStep3": "You can't open a second request while one is pending.",
   "help.withdrawStep4": "If a request is declined, the amount comes back.",

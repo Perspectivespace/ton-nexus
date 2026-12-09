@@ -1,8 +1,8 @@
 """Лимиты вывода — настройка `withdraw_limits`: значения по умолчанию, проверка, чтение для применения.
 
-Сейчас действуют только три лимита на игрока (`withdraw.create_request`): максимум за заявку,
-сумма за сутки по Москве и пауза между заявками. Остальные поля (общий потолок, режим, порог ручной
-проверки, привязанный кошелёк, оповещения) пока только хранятся — их применят следующие PR.
+Сейчас действуют три лимита на игрока (`withdraw.create_request`): максимум за заявку, сумма за сутки
+по Москве и пауза между заявками — и «только на привязанный кошелёк». Остальные поля (общий потолок,
+режим, порог ручной проверки, оповещения) пока только хранятся — их применят следующие PR.
 Минимум живёт в своей старой настройке `min_withdraw_ton`, здесь — перекрёстная проверка с ним.
 
 Суммы хранятся строками TON («50», «0.5»), 0 = выключено. Без зависимостей от БД
@@ -170,6 +170,7 @@ class UserLimits:
     max_per_request: Decimal
     daily_per_user: Decimal
     cooldown_hours: int
+    linked_wallet_only: bool = True
 
 
 def user_limits(value: Any) -> UserLimits:
@@ -189,4 +190,6 @@ def user_limits(value: Any) -> UserLimits:
             raise ValueError
     except ValueError:
         hours = DEFAULT["cooldown_hours"]
-    return UserLimits(ton("max_per_request_ton"), ton("daily_per_user_ton"), hours)
+    # выключить можно только явным false; нечитаемое значение — безопасное умолчание (вкл)
+    linked_only = v["linked_wallet_only"] is not False
+    return UserLimits(ton("max_per_request_ton"), ton("daily_per_user_ton"), hours, linked_only)

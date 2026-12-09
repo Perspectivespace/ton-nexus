@@ -119,6 +119,7 @@ class HistoryTests(Base_):
         await self.credit(self.u1, "10", "ton_deposit")
         async with self.S() as s:
             s.add(EconomySetting(key="withdraw", value_json=json.dumps({"min_ton": "1"})))
+            s.add(EconomySetting(key="withdraw_limits", value_json=json.dumps({"linked_wallet_only": False})))
             await s.commit()
         async with self.S() as s:
             user = await s.get(User, self.u1)

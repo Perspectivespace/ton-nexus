@@ -45,6 +45,8 @@ async def _seed(s, *, balance="0"):
     s.add(Miner(user_id=u.id, status="running",
                 session_started_at=now - timedelta(hours=13), session_ends_at=now - timedelta(hours=1)))
     s.add(EconomySetting(key="prize_wheel", value_json=json.dumps(WHEEL_CFG)))
+    # адрес вывода в этих тестах произвольный: проверка «только привязанный кошелёк» выключена
+    s.add(EconomySetting(key="withdraw_limits", value_json=json.dumps({"linked_wallet_only": False})))
     await s.flush()
     return admin.id, u.id
 
