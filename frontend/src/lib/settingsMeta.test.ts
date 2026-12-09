@@ -264,7 +264,7 @@ describe("«Лимиты вывода» (withdraw_limits) в редакторе 
 
   it("подсказка про автовыплату честная: нужен горячий кошелёк, которого нет", () => {
     expect(fieldMeta("withdraw_limits", "mode", "manual").hint).toMatch(/горячий кошелёк/);
-    expect(SETTINGS.withdraw_limits.about).toMatch(/пока только сохраняется/);
+    expect(SETTINGS.withdraw_limits.about).toMatch(/пока только сохраняются/);
     expect(SETTINGS.withdraw_limits.about).toMatch(/привязанный кошелёк/);
   });
 

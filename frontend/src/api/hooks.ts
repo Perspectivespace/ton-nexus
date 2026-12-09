@@ -1,3 +1,4 @@
+import type { WithdrawLimitsData } from "@/lib/withdrawLimitsHint";
 import { useEffect, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, apiBlob, apiUpload } from "./client";
@@ -571,12 +572,14 @@ export function useHelpFacts() {
     queryKey: ["help"],
     queryFn: () => api<HelpFacts>("/api/v1/help"),
     retry: false,
-    staleTime: 5 * 60_000,
+    // коротко: остаток на сегодня и пауза меняются после каждой заявки; форма ещё и перечитывает их при открытии
+    staleTime: 15_000,
+    refetchOnMount: "always",
   });
 }
 
 /** `linked_wallet_only` — владелец включил «только на привязанный кошелёк»; старый сервер поля не шлёт (тогда форма адрес не запирает) */
-export type WithdrawLimits = { min_ton: string; linked_wallet_only?: boolean };
+export type WithdrawLimits = WithdrawLimitsData;
 
 /** Условия вывода (минимум). Старый сервер без адреса — null, форма тогда не знает минимума. */
 export function useWithdrawLimits() {

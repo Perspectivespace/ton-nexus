@@ -95,4 +95,13 @@ export const wallet = {
   "wallet.tonAddress": "Адрес TON",
   "wallet.topUpTitle": "Пополнение",
   "wallet.allInTon": "Все суммы в TON",
+  "wallet.limitsMin": "Минимум {v} TON",
+  "wallet.limitsMax": "максимум {v} TON за заявку",
+  "wallet.limitsTodayNone": "Сегодня лимит {cap} TON уже использован",
+  "wallet.limitsToday": "Сегодня доступно {left} из {cap} TON",
+  "wallet.limitsNext": "Следующая заявка: {when}",
+  "wallet.limitsOverMax": "Сейчас можно вывести не больше {v} TON.",
+  "wallet.whenToday": "сегодня в {time} МСК",
+  "wallet.whenTomorrow": "завтра в {time} МСК",
+  "wallet.whenDate": "{date} в {time} МСК",
 };

@@ -354,7 +354,20 @@ class HttpMapping(Base_):
 
 class Untouched(unittest.TestCase):
     def test_limits_endpoint_fields(self):
-        self.assertEqual(list(api.LimitsOut.model_fields), ["min_ton", "linked_wallet_only"])
+        # старые поля на месте, новые добавлены в конец (форма вывода, issue #202)
+        self.assertEqual(
+            list(api.LimitsOut.model_fields),
+            [
+                "min_ton",
+                "linked_wallet_only",
+                "max_per_request_ton",
+                "daily_per_user_ton",
+                "remaining_today_ton",
+                "cooldown_until",
+                "day_reset_at",
+                "server_now",
+            ],
+        )
 
 
 if __name__ == "__main__":

@@ -27,3 +27,31 @@ describe("SettingEditor: вложенные объекты", () => {
     expect(html).toContain("строка 8.75 TON");
   });
 });
+
+describe("SettingEditor: «Лимиты вывода»", () => {
+  it("общий потолок в сутки и его действие скрыты, остальные поля на месте", () => {
+    const html = renderToStaticMarkup(
+      <SettingEditor
+        settingKey="withdraw_limits"
+        formId="f"
+        onSave={noop}
+        value={{
+          mode: "manual",
+          review_threshold_ton: "10",
+          max_per_request_ton: "50",
+          daily_per_user_ton: "20",
+          global_daily_ton: "0",
+          global_cap_action: "refuse",
+          cooldown_hours: 24,
+          linked_wallet_only: true,
+          alerts_enabled: true,
+          alert_threshold_ton: "10",
+        }}
+      />,
+    );
+    expect(html).not.toContain("Общий потолок");
+    expect(html).not.toContain("Когда общий потолок исчерпан");
+    expect(html).toContain("В сутки на игрока");
+    expect(html).toContain("Максимум за заявку");
+  });
+});

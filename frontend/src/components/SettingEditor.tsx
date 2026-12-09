@@ -3,7 +3,7 @@ import { Field as UiField } from "@/components/ui/Field";
 import { cx } from "@/components/ui/press";
 import { friendJoinHint, friendRuleText } from "@/lib/friendRule";
 import {
-  HIDDEN_KEYS,
+  isHiddenKey,
   PRIZE_KEYS,
   SETTINGS,
   fieldMeta,
@@ -107,7 +107,7 @@ function ReadOnlyValue({ label, value }: { label: string; value: unknown }) {
 
 function Group({ ctx, value, path }: { ctx: Ctx; value: Obj; path: Path }) {
   const meta = SETTINGS[ctx.settingKey];
-  const entries = Object.entries(value).filter(([k]) => !HIDDEN_KEYS.has(k));
+  const entries = Object.entries(value).filter(([k]) => !isHiddenKey(ctx.settingKey, k));
   const total = meta?.chanceHints
     ? entries.reduce((s, [k]) => s + (Number(ctx.draft[pkey([...path, k])]) || 0), 0)
     : 0;
@@ -174,7 +174,7 @@ function Rows({
       {rows.map((row, i) => {
         const title = meta?.rowLabel?.(row) ?? String(row[titleKey ?? "label"] ?? row.label ?? `#${i + 1}`);
         const fields = Object.entries(row).filter(
-          ([k]) => !HIDDEN_KEYS.has(k) && k !== titleKey,
+          ([k]) => !isHiddenKey(ctx.settingKey, k) && k !== titleKey,
         );
         return (
           <div key={i} className="se-sub">
@@ -204,7 +204,7 @@ function collect(settingKey: string, v: unknown, path: Path, out: Map<string, [P
   const walk = (x: unknown, p: Path, depth: number, row?: Obj) => {
     if (isObj(x)) {
       for (const [k, y] of Object.entries(x)) {
-        if (HIDDEN_KEYS.has(k)) continue;
+        if (isHiddenKey(settingKey, k)) continue;
         const m = fieldMeta(settingKey, k, y, [...p, k]);
         if (asLeaf(m, y)) {
           const locked = m.readOnly || (row && meta?.lockField?.(row, k)) || (row && k === meta?.rowTitle);

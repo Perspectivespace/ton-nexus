@@ -97,4 +97,13 @@ export const wallet: Record<keyof typeof ru, string> = {
   "wallet.tonAddress": "TON address",
   "wallet.topUpTitle": "Top-up",
   "wallet.allInTon": "All amounts in TON",
+  "wallet.limitsMin": "Minimum {v} TON",
+  "wallet.limitsMax": "maximum {v} TON per request",
+  "wallet.limitsTodayNone": "Today's limit of {cap} TON is used up",
+  "wallet.limitsToday": "Available today: {left} of {cap} TON",
+  "wallet.limitsNext": "Next request: {when}",
+  "wallet.limitsOverMax": "You can withdraw up to {v} TON right now.",
+  "wallet.whenToday": "today at {time} MSK",
+  "wallet.whenTomorrow": "tomorrow at {time} MSK",
+  "wallet.whenDate": "{date} at {time} MSK",
 };

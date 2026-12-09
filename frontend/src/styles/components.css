@@ -1078,3 +1078,14 @@ button.ui-stat.scan:disabled { opacity: 1; }
 /* ошибки приложения в кабинете владельца */
 .ce-msg { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; font-family: var(--f-mono); font-size: 12px; }
 .ce-stack { margin: 0; max-height: 220px; overflow: auto; padding: 10px; background: var(--bg-sunken); border: 1px solid var(--line, rgba(255,255,255,.08)); font: 400 11px/1.45 var(--f-mono); color: var(--text-2); white-space: pre-wrap; word-break: break-all; }
+
+/* Подсказка с лимитами вывода в форме игрока (issue #202): тихая плашка, без свечения и анимаций */
+.wl-limits { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2);
+  font: 400 13px/18px var(--f-sans); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.wl-limits p { margin: 0; }
+.wl-limits p + p { margin-top: 2px; }
+.wl-limits .wl-limits-next { color: var(--amber); font-weight: 500; }
+
+/* Светлая тема: светлая «подложка в щелях» героя (.ui-lift::after) торчала полосой над верхом шторки и в её срезах.
+   Пока открыта нижняя шторка, подложка прозрачна: за ней фон, затемнённый подложкой шторки, как по бокам. Тёмную тему не трогаем. */
+[data-theme="light"]:has(.ui-sheet-root[data-open]) .ui-lift::after { background: transparent; }

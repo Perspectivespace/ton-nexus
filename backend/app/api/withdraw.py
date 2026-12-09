@@ -112,6 +112,17 @@ class LimitsOut(BaseModel):
     min_ton: Decimal
     # владелец включил «только на привязанный кошелёк»: форма не даёт вводить чужой адрес
     linked_wallet_only: bool = True
+    # 0 — лимит выключен (форма эту часть не показывает)
+    max_per_request_ton: Decimal = Decimal(0)
+    daily_per_user_ton: Decimal = Decimal(0)
+    # сколько ещё можно вывести сегодня из суточного лимита; null — суточный лимит выключен
+    remaining_today_ton: Decimal | None = None
+    # конец паузы, если она ещё идёт; иначе null
+    cooldown_until: datetime | None = None
+    # ближайшие 00:00 МСК — сброс суточного лимита
+    day_reset_at: datetime | None = None
+    # время сервера: форма считает «сегодня / завтра» по нему, а не по часам телефона
+    server_now: datetime | None = None
 
 
 @router.get("/limits", response_model=LimitsOut)
@@ -119,9 +130,18 @@ async def withdraw_limits(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Условия вывода для формы: кнопка неактивна, пока сумма ниже минимума."""
-    lim = await w_svc.user_limits(db)
-    return LimitsOut(min_ton=await w_svc.min_withdraw(db), linked_wallet_only=lim.linked_wallet_only)
+    """Условия вывода для формы: минимум и лимиты, рассчитанные для этого игрока (как их проверит create_request)."""
+    p = await w_svc.player_limits(db, user_id=user.id)
+    return LimitsOut(
+        min_ton=p.min_ton,
+        linked_wallet_only=p.linked_wallet_only,
+        max_per_request_ton=p.max_per_request,
+        daily_per_user_ton=p.daily_per_user,
+        remaining_today_ton=p.remaining_today,
+        cooldown_until=p.cooldown_until,
+        day_reset_at=p.day_reset_at,
+        server_now=p.now,
+    )
 
 
 @router.get("/mine", response_model=list[WithdrawOut])
