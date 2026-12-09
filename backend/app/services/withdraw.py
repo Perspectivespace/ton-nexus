@@ -12,6 +12,10 @@ paid): отклонённая вернула деньги и паузу не з�
 кошелька — один и тот же адрес. В заявку пишется адрес привязанного кошелька в его каноническом виде.
 Адрес записан в заявке при создании: если игрок перепривязал кошелёк, пока заявка открыта,
 заявка идёт на прежний адрес (его и подтвердил игрок, выплата подписывается по адресу заявки).
+
+Метка ручной проверки (`list_pending`, только для Кассы): открытая заявка от порога `review_threshold_ton`
+включительно. Считается при показе очереди по текущему порогу, в заявке ничего не хранится: владелец поменял
+порог — метки в очереди сразу пересчитались. 0 — метка выключена.
 """
 
 from __future__ import annotations
@@ -25,6 +29,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
+from app.models.wallet import UserWallet
 from app.models.withdraw import OPEN_STATUSES, WithdrawRequest
 from app.services import balance as balance_svc
 from app.services import gameday
@@ -58,6 +63,34 @@ class WithdrawLimitError(WithdrawError):
 _TON_RE = re.compile(r"^(UQ|EQ)[A-Za-z0-9_-]{46}$")
 
 
+RECENT_LIMIT = 5  # прошлых заявок игрока в подтверждении крупной выплаты
+
+
+@dataclass
+class RecentWithdraw:
+    """Прошлая заявка того же игрока — для подтверждения крупной выплаты в Кассе."""
+
+    id: int
+    amount: Decimal
+    status: str
+    created_at: datetime
+
+
+@dataclass
+class ReviewInfo:
+    """Сведения для ручной проверки (только Касса, игроку не отдаются)."""
+
+    needs_review: bool = False
+    review_threshold: Decimal = Decimal(0)
+    # кошелёк, привязанный у игрока сейчас (может отличаться от адреса заявки, если игрок перепривязал)
+    linked_wallet_address: str | None = None
+    linked_wallet_linked_at: datetime | None = None
+    linked_wallet_matches: bool | None = None  # None — кошелёк не привязан
+    wallet_changes: int = 0  # сколько раз игрок отвязывал или менял кошелёк
+    user_created_at: datetime | None = None
+    recent: list[RecentWithdraw] | None = None
+
+
 @dataclass
 class WithdrawView:
     id: int
@@ -74,6 +107,7 @@ class WithdrawView:
     user_telegram_id: int | None = None
     username: str | None = None
     first_name: str | None = None
+    review: ReviewInfo | None = None
 
 
 def _view(w: WithdrawRequest, user: User | None = None) -> WithdrawView:
@@ -310,18 +344,89 @@ async def list_mine(
     return [_view(w) for w in result.scalars().all()]
 
 
+async def review_threshold(session: AsyncSession) -> Decimal:
+    """Текущий порог ручной проверки. Настройки нет — умолчание."""
+    try:
+        value = await get_setting(session, limits_cfg.KEY)
+    except (KeyError, ValueError):
+        value = None
+    return limits_cfg.review_threshold(value)
+
+
+def _raw_or_none(addr: str | None) -> str | None:
+    if not addr:
+        return None
+    try:
+        return normalize_address(addr)[0]
+    except WalletError:
+        return None
+
+
+async def _review_infos(
+    session: AsyncSession, rows: list[tuple[WithdrawRequest, User]]
+) -> dict[int, ReviewInfo]:
+    """Метка и сведения для проверки по каждой открытой заявке. Три запроса на всю очередь, без N+1."""
+    threshold = await review_threshold(session)
+    user_ids = sorted({w.user_id for w, _ in rows})
+    if not user_ids:
+        return {}
+
+    # все привязки кошелька игроков очереди: активная и закрытые (сколько раз меняли)
+    wallets: dict[int, list[UserWallet]] = {}
+    for uw in (await session.scalars(select(UserWallet).where(UserWallet.user_id.in_(user_ids)))).all():
+        wallets.setdefault(uw.user_id, []).append(uw)
+
+    open_ids = {w.id for w, _ in rows}
+    history: dict[int, list[WithdrawRequest]] = {}
+    for r in (await session.scalars(
+        select(WithdrawRequest)
+        .where(WithdrawRequest.user_id.in_(user_ids), WithdrawRequest.id.not_in(open_ids))
+        .order_by(WithdrawRequest.created_at.desc(), WithdrawRequest.id.desc())
+    )).all():
+        bucket = history.setdefault(r.user_id, [])
+        if len(bucket) < RECENT_LIMIT:
+            bucket.append(r)
+
+    out: dict[int, ReviewInfo] = {}
+    for w, u in rows:
+        links = wallets.get(w.user_id, [])
+        active = next((x for x in links if x.unlinked_at is None), None)
+        req_raw = _raw_or_none(w.wallet_address)
+        matches = None if active is None else (req_raw is not None and active.address_raw == req_raw)
+        out[w.id] = ReviewInfo(
+            needs_review=limits_cfg.needs_review(Decimal(w.amount), threshold),
+            review_threshold=threshold,
+            linked_wallet_address=active.address if active else None,
+            linked_wallet_linked_at=active.linked_at if active else None,
+            linked_wallet_matches=matches,
+            wallet_changes=sum(1 for x in links if x.unlinked_at is not None),
+            user_created_at=u.created_at,
+            recent=[
+                RecentWithdraw(id=r.id, amount=Decimal(r.amount), status=r.status, created_at=r.created_at)
+                for r in history.get(w.user_id, [])
+            ],
+        )
+    return out
+
+
 async def list_pending(
     session: AsyncSession, *, limit: int = 100
 ) -> list[WithdrawView]:
-    """Открытые заявки (ждут выплаты или отправляются) с пользователем — для Кассы."""
-    result = await session.execute(
+    """Открытые заявки (ждут выплаты или отправляются) с пользователем и сведениями для ручной проверки — для Кассы."""
+    rows = (await session.execute(
         select(WithdrawRequest, User)
         .join(User, User.id == WithdrawRequest.user_id)
         .where(WithdrawRequest.status.in_(OPEN_STATUSES))
         .order_by(WithdrawRequest.created_at.asc())
         .limit(min(limit, 200))
-    )
-    return [_view(w, u) for w, u in result.all()]
+    )).all()
+    infos = await _review_infos(session, rows)
+    views = []
+    for w, u in rows:
+        v = _view(w, u)
+        v.review = infos.get(w.id)
+        views.append(v)
+    return views
 
 
 async def get_view(session: AsyncSession, request_id: int) -> WithdrawView | None:
