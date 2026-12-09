@@ -1,8 +1,9 @@
-"""Лимиты вывода — настройка `withdraw_limits` (только хранение и проверка значений).
+"""Лимиты вывода — настройка `withdraw_limits`: значения по умолчанию, проверка, чтение для применения.
 
-В этом шаге вывод НЕ меняется: `withdraw.create_request` настройку не читает. Лимиты начнут действовать
-в следующих PR (максимум, сутки, кулдаун, общий потолок), поэтому здесь — значения по умолчанию,
-нормализация и перекрёстная проверка с `min_withdraw_ton` (минимум живёт в своей старой настройке).
+Сейчас действуют только три лимита на игрока (`withdraw.create_request`): максимум за заявку,
+сумма за сутки по Москве и пауза между заявками. Остальные поля (общий потолок, режим, порог ручной
+проверки, привязанный кошелёк, оповещения) пока только хранятся — их применят следующие PR.
+Минимум живёт в своей старой настройке `min_withdraw_ton`, здесь — перекрёстная проверка с ним.
 
 Суммы хранятся строками TON («50», «0.5»), 0 = выключено. Без зависимостей от БД
 (импортируется из economy_seed и economy_admin).
@@ -10,6 +11,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -159,3 +161,32 @@ def normalize_min(value: Any, limits: dict[str, Any] | None = None) -> dict[str,
     if limits is not None:
         check_min(d, merged(limits))
     return {**value, "ton": fmt(d)}
+
+
+@dataclass(frozen=True)
+class UserLimits:
+    """Лимиты на игрока в том виде, в каком их применяет `create_request`. 0 — выключено."""
+
+    max_per_request: Decimal
+    daily_per_user: Decimal
+    cooldown_hours: int
+
+
+def user_limits(value: Any) -> UserLimits:
+    """Читает сохранённую настройку для применения. Значение проверено при сохранении, но запись в базе
+    могли поправить руками: нечитаемое поле берём из умолчаний, а не роняем вывод."""
+    v = merged(value)
+
+    def ton(field: str) -> Decimal:
+        try:
+            return parse_ton(v[field], field)
+        except WithdrawLimitsError:
+            return Decimal(DEFAULT[field])
+
+    try:
+        hours = int(str(v["cooldown_hours"]).strip())
+        if isinstance(v["cooldown_hours"], bool) or not 0 <= hours <= MAX_COOLDOWN_HOURS:
+            raise ValueError
+    except ValueError:
+        hours = DEFAULT["cooldown_hours"]
+    return UserLimits(ton("max_per_request_ton"), ton("daily_per_user_ton"), hours)
