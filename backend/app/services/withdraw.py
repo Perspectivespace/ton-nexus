@@ -6,6 +6,12 @@ or verified by hash, or owner-only «без проверки») | rejected (hold
 Лимиты на игрока (настройка `withdraw_limits`, 0 — выключено): максимум за заявку, сумма за сутки по Москве
 и пауза между заявками. В суточную сумму и в паузу входят все заявки, кроме отклонённых (pending, sending,
 paid): отклонённая вернула деньги и паузу не запускает.
+
+«Только на привязанный кошелёк» (та же настройка, по умолчанию вкл): адрес заявки должен быть адресом кошелька,
+привязанного через TON Connect. Адреса сравниваются по сырой форме (`0:hex`), так что UQ, EQ и сырой вид одного
+кошелька — один и тот же адрес. В заявку пишется адрес привязанного кошелька в его каноническом виде.
+Адрес записан в заявке при создании: если игрок перепривязал кошелёк, пока заявка открыта,
+заявка идёт на прежний адрес (его и подтвердил игрок, выплата подписывается по адресу заявки).
 """
 
 from __future__ import annotations
@@ -25,6 +31,7 @@ from app.services import gameday
 from app.services import withdraw_limits as limits_cfg
 from app.services.economy import dec, get_setting
 from app.services.roles import is_admin, is_platform_owner
+from app.services.ton_wallet import WalletError, active_wallet, normalize_address
 
 
 class WithdrawError(Exception):
@@ -104,6 +111,24 @@ def _validate_wallet(addr: str) -> str:
     return addr
 
 
+def _linked_only_address(addr: str) -> str:
+    """Адрес из заявки в режиме «только привязанный»: любая форма TON (UQ, EQ, сырая) → сырой вид для сравнения."""
+    try:
+        return normalize_address(addr)[0]
+    except WalletError:
+        raise WithdrawError("Неверный адрес TON") from None
+
+
+async def _linked_wallet_address(session: AsyncSession, *, user_id: int, typed_raw: str) -> str:
+    """Адрес привязанного кошелька игрока; ошибка, если кошелька нет или заявка идёт на другой адрес."""
+    linked = await active_wallet(session, user_id)
+    if linked is None:
+        raise WithdrawLimitError("no_linked_wallet", "Чтобы вывести TON, сначала привяжите кошелёк в Профиле")
+    if linked.address_raw != typed_raw:
+        raise WithdrawLimitError("wallet_mismatch", "Вывод возможен только на привязанный кошелёк")
+    return linked.address
+
+
 async def user_limits(session: AsyncSession) -> limits_cfg.UserLimits:
     return limits_cfg.user_limits(await get_setting(session, limits_cfg.KEY))
 
@@ -177,10 +202,14 @@ async def create_request(
         max_ton = _ton(lim.max_per_request)
         raise WithdrawLimitError("max_per_request", f"Максимум за одну заявку — {max_ton} TON")
 
-    wallet = _validate_wallet(wallet_address)
+    # режим «только привязанный»: формат любой (UQ, EQ, сырой), сравнение — после блокировки игрока
+    typed_raw = _linked_only_address(wallet_address) if lim.linked_wallet_only else None
+    wallet = "" if lim.linked_wallet_only else _validate_wallet(wallet_address)
 
     # Блокируем пользователя до проверки «уже есть заявка»: две параллельные заявки не пройдут обе.
     await balance_svc.get_user_for_update(session, user.id)
+    if typed_raw is not None:
+        wallet = await _linked_wallet_address(session, user_id=user.id, typed_raw=typed_raw)
     pending = await session.scalar(
         select(WithdrawRequest.id).where(
             WithdrawRequest.user_id == user.id,

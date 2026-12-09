@@ -79,6 +79,8 @@ class Base_(unittest.IsolatedAsyncioTestCase):
             s.add(EconomySetting(key="ton_payouts", value_json=json.dumps({"enabled": True, "payout_wallet": PAYOUT_UQ})))
             s.add(EconomySetting(key="ton_wallet", value_json=json.dumps({"network": "testnet"})))
             s.add(EconomySetting(key="min_withdraw_ton", value_json=json.dumps({"ton": "0.1"})))
+            # здесь проверяется выплата на адрес заявки, а не привязка кошелька
+            s.add(EconomySetting(key="withdraw_limits", value_json=json.dumps({"linked_wallet_only": False})))
             s.add_all([
                 User(telegram_id=OWNER_TG, balance=D("0")),
                 User(telegram_id=ADMIN_TG, balance=D("0"), is_admin=True),

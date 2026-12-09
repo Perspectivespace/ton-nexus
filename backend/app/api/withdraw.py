@@ -110,6 +110,8 @@ async def create_withdraw(
 
 class LimitsOut(BaseModel):
     min_ton: Decimal
+    # владелец включил «только на привязанный кошелёк»: форма не даёт вводить чужой адрес
+    linked_wallet_only: bool = True
 
 
 @router.get("/limits", response_model=LimitsOut)
@@ -118,7 +120,8 @@ async def withdraw_limits(
     db: AsyncSession = Depends(get_db),
 ):
     """Условия вывода для формы: кнопка неактивна, пока сумма ниже минимума."""
-    return LimitsOut(min_ton=await w_svc.min_withdraw(db))
+    lim = await w_svc.user_limits(db)
+    return LimitsOut(min_ton=await w_svc.min_withdraw(db), linked_wallet_only=lim.linked_wallet_only)
 
 
 @router.get("/mine", response_model=list[WithdrawOut])

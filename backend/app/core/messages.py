@@ -181,6 +181,8 @@ EN: dict[str, str] = {
     "Между заявками на вывод нужна пауза {hours} ч. Новую можно создать через {h} ч {m} мин": (
         "A pause of {hours} h is required between withdrawal requests. You can create a new one in {h} h {m} min"
     ),
+    "Чтобы вывести TON, сначала привяжите кошелёк в Профиле": "To withdraw TON, first link a wallet in Profile",
+    "Вывод возможен только на привязанный кошелёк": "Withdrawals are only possible to your linked wallet",
     "Этот кошелёк пока не поддерживается": "This wallet isn't supported yet",
     "Адрес не совпадает с данными кошелька": "The address doesn't match the wallet data",
     "Время подтверждения из будущего": "The proof time is in the future",
