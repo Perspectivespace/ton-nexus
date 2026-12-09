@@ -93,7 +93,7 @@ export const wallet: Record<keyof typeof ru, string> = {
   "wallet.linkFirst": "Link a wallet first.",
   "wallet.toLinked": "To your linked wallet",
   "wallet.linkedOnlyNote": "Withdrawals go only to this wallet. For another address, use “Change wallet”.",
-  "wallet.linkedOnlyNone": "Withdrawals go only to a linked wallet, and you haven't linked one yet. Link it with TON Connect.",
+  "wallet.linkedOnlyNone": "Withdrawals go only to a linked wallet. Link one with TON Connect.",
   "wallet.tonAddress": "TON address",
   "wallet.topUpTitle": "Top-up",
   "wallet.allInTon": "All amounts in TON",

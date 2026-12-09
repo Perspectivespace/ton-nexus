@@ -277,7 +277,11 @@ export function Wallet() {
                 <p className="ui-label">{t("wallet.toLinked")}</p>
                 {linkedAddr ? (
                   <>
-                    <p className="mono mt-1 break-all text-[13px] leading-snug text-[var(--text)]" data-testid="withdraw-linked-addr">{linkedAddr}</p>
+                    <p className="mono mt-1 text-[13px] leading-snug text-[var(--text)]" data-testid="withdraw-linked-addr">
+                      {/* две ровные строки: без «хвоста» из одного символа при переносе */}
+                      <span className="block">{linkedAddr.slice(0, 24)}</span>
+                      <span className="block">{linkedAddr.slice(24)}</span>
+                    </p>
                     <p className="ui-sec mt-2 !text-[12px] !leading-[16px]">{t("wallet.linkedOnlyNote")}</p>
                   </>
                 ) : (

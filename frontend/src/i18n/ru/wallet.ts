@@ -91,7 +91,7 @@ export const wallet = {
   "wallet.linkFirst": "Сначала привяжите кошелёк.",
   "wallet.toLinked": "На привязанный кошелёк",
   "wallet.linkedOnlyNote": "Вывод идёт только на этот кошелёк. Другой адрес — через «Сменить кошелёк».",
-  "wallet.linkedOnlyNone": "Вывод идёт только на привязанный кошелёк, а он ещё не привязан. Привяжите его через TON Connect.",
+  "wallet.linkedOnlyNone": "Вывод идёт только на привязанный кошелёк. Привяжите его через TON Connect.",
   "wallet.tonAddress": "Адрес TON",
   "wallet.topUpTitle": "Пополнение",
   "wallet.allInTon": "Все суммы в TON",

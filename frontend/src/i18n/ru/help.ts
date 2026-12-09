@@ -34,7 +34,7 @@ export const help = {
   "help.withdrawFeeV": "нет",
   "help.withdrawReviewK": "Проверка",
   "help.withdrawReviewV": "вручную, обычно в течение 24 часов",
-  "help.withdrawStep1": "Укажи адрес TON — вывод уйдёт на него.",
+  "help.withdrawStep1": "Привяжи кошелёк TON в Профиле — вывод уйдёт на него.",
   "help.withdrawStep2": "Сумма сразу замораживается на балансе.",
   "help.withdrawStep3": "Пока одна заявка открыта, вторую не создать.",
   "help.withdrawStep4": "Если заявку отклонят, сумма вернётся.",
