@@ -170,7 +170,7 @@ export function WithdrawCard({
         <p
           role="note"
           data-testid={`review-badge-${item.id}`}
-          className="flex items-center gap-2 border border-[var(--amber)] bg-[var(--amber-soft)] px-3 py-2 text-[13px] font-medium leading-snug text-[var(--amber)]"
+          className="flex items-center gap-2 border border-[var(--amber)] bg-[var(--amber-soft)] px-3 py-2 text-[13px] font-medium leading-snug text-[var(--amber)] kr-amber"
         >
           <span aria-hidden className="h-2 w-2 flex-none rotate-45 bg-[var(--amber)]" />
           <span>{reviewBadgeText(item)}</span>

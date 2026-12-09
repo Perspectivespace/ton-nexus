@@ -34,18 +34,18 @@ export function KassaReviewInfo({ item }: { item: StaffWithdrawOut }) {
       </div>
       <div>
         <p className="ui-label">Адрес заявки</p>
-        <p className="mono mt-0.5 break-all text-[12px] text-[var(--text)]">{chunked(item.wallet_address)}</p>
+        <p className="mono mt-0.5 text-[12px] text-[var(--text)]">{chunked(item.wallet_address)}</p>
       </div>
       <div
         className={`border p-3 ${
           check.tone === "ok"
             ? "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
-            : "border-[var(--amber)] bg-[var(--amber-soft)] text-[var(--amber)]"
+            : "border-[var(--amber)] bg-[var(--amber-soft)] text-[var(--amber)] kr-amber"
         }`}
       >
         <p>{check.text}</p>
         {item.linked_wallet_matches === false && item.linked_wallet_address ? (
-          <p className="mono mt-1 break-all text-[12px]">{chunked(item.linked_wallet_address)}</p>
+          <p className="mono mt-1 text-[12px]">{chunked(item.linked_wallet_address)}</p>
         ) : null}
         {changes ? <p className="mt-1">{changes}</p> : null}
       </div>
