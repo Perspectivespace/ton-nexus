@@ -15,6 +15,7 @@ import { WalletConnectSheet } from "@/components/WalletConnectSheet";
 import { TopUpSheet } from "@/components/TopUpSheet";
 import { BalanceHistorySheet, HistoryRow } from "@/components/BalanceHistory";
 import { withdrawAddress } from "@/lib/withdrawAddress";
+import { fmtTon, withdrawLimitsView } from "@/lib/withdrawLimitsHint";
 import { LazyTonConnectProvider } from "@/lib/tonconnect";
 import { prefersReducedMotion } from "@/components/ui/press";
 import { Button, Field, HoldButton, List, ListRow, Num, Panel, ScreenHeader, SectionLabel, Sheet, Tabs, Tag, useToast } from "@/components/ui";
@@ -62,12 +63,18 @@ export function Wallet() {
   const [linkFromWithdraw, setLinkFromWithdraw] = useState(false);
   const toast = useToast();
   const recent = useRecentHistory(3);
+  const limitsRefetch = limits.refetch;
 
   // баланс изменился (зачисление пополнения, сбор, вывод) — история тоже устарела
   const balanceKey = me?.balance;
   useEffect(() => {
     if (balanceKey != null) qc.invalidateQueries({ queryKey: ["balance"] });
   }, [balanceKey, qc]);
+
+  // форма открыта — перечитать лимиты: пауза могла закончиться, сутки смениться
+  useEffect(() => {
+    if (sheet === "withdraw") void limitsRefetch();
+  }, [sheet, limitsRefetch]);
 
   const min = limits.data ? Number(limits.data.min_ton) : null;
   const amount = typed ?? (limits.data?.min_ton ? String(Number(limits.data.min_ton)) : "");
@@ -82,10 +89,16 @@ export function Wallet() {
   const { addr, problem } = withdrawAddress({ lock: lockAddr, linked: linkedAddr, typed: wallet, walletLoaded: !!walletInfo });
 
   // Кнопка отражает доступность (п. 14, правило 13): первая причина, почему вывести нельзя
-  const why = !amount.trim() || !Number.isFinite(sum) || sum <= 0
+  const lv = withdrawLimitsView(limits.data);
+  // пауза или на сегодня ничего не осталось (сервер всё равно откажет) — первой причиной
+  const why = lv.blocked
+      ? lv.blocked
+      : !amount.trim() || !Number.isFinite(sum) || sum <= 0
       ? t("wallet.enterAmount")
       : min != null && sum < min
         ? t("wallet.minWithdraw", { v: min })
+        : lv.effectiveMax != null && sum > lv.effectiveMax
+          ? t("wallet.limitsOverMax", { v: fmtTon(lv.effectiveMax) })
         : balance != null && sum > balance
           ? t("wallet.balanceLess", { balance: balance.toFixed(4) })
           : problem === "loading"
@@ -117,7 +130,10 @@ export function Wallet() {
       refetch();
       mine.refetch();
       qc.invalidateQueries({ queryKey: ["balance"] });
+      qc.invalidateQueries({ queryKey: ["withdraw", "limits"] });
     } catch (e) {
+      // отказ по лимиту: цифры в подсказке могли устареть
+      qc.invalidateQueries({ queryKey: ["withdraw", "limits"] });
       setAsk(false);
       toast({ kind: "danger", title: t("wallet.requestFailed"), sub: e instanceof Error ? e.message : t("ui.error") });
     } finally {
@@ -237,7 +253,7 @@ export function Wallet() {
             </div>
           ) : (
             <span className="ui-spill">
-              <Button kind="primary" size="lg" block icon={<IconOut size={20} />} disabled={loading || !ready} aria-describedby={why ? "withdraw-why" : undefined} onClick={() => setAsk(true)}>
+              <Button kind="primary" size="lg" block icon={<IconOut size={20} />} disabled={loading || !ready} aria-describedby={why ? (why === lv.blocked ? "withdraw-limits" : "withdraw-why") : undefined} onClick={() => setAsk(true)}>
                 {t("wallet.requestWithdraw")}</Button>
             </span>
           )
@@ -267,8 +283,18 @@ export function Wallet() {
         ) : (
           <div className="space-y-4">
             <p className="ui-sec">
-              {t("wallet.freezeNote")}{min != null && t("wallet.minNote", { v: min })}
+              {/* минимум теперь в подсказке с лимитами; без неё (старый сервер) — как раньше */}
+              {t("wallet.freezeNote")}{min != null && lv.lines.length === 0 && t("wallet.minNote", { v: min })}
             </p>
+            {lv.lines.length > 0 && (
+              <div id="withdraw-limits" className={lv.blocked ? "wl-limits wl-limits--blocked" : "wl-limits"} data-testid="withdraw-limits">
+                {lv.lines.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+                {/* сейчас подать нельзя: причина здесь, а не второй раз под кнопкой */}
+                {lv.blocked && <p className="wl-limits-next">{lv.blocked}</p>}
+              </div>
+            )}
             <Field label={t("topup.amount")} unit="TON">
               <input className="ui-input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </Field>
@@ -305,7 +331,7 @@ export function Wallet() {
                 />
               </Field>
             )}
-            {why && (
+            {why && why !== lv.blocked && (
               <p id="withdraw-why" className="ui-sec !text-[12px] !leading-[16px]">
                 {why}
               </p>

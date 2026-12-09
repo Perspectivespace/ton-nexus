@@ -36,11 +36,18 @@ export type SettingMeta = {
   chanceHints?: boolean;
   /** Каждое поле на всю ширину: длинные подсказки не должны сжиматься в половину экрана. */
   singleColumn?: boolean;
+  /** Поля, которые не показываются в кабинете, но хранятся и сохраняются как есть (например, решено не использовать). */
+  hiddenFields?: readonly string[];
   summary?: (v: unknown) => string;
 };
 
 /** Technical keys the backend/frontend logic relies on — never editable, not shown. */
 export const HIDDEN_KEYS = new Set(["id", "key", "code", "type", "payout_mode"]);
+
+/** Ключ скрыт: технический для всех настроек или спрятан у этой настройки (`hiddenFields`). */
+export function isHiddenKey(settingKey: string, k: string): boolean {
+  return HIDDEN_KEYS.has(k) || !!SETTINGS[settingKey]?.hiddenFields?.includes(k);
+}
 
 export const STAT_RU: Record<string, string> = {
   power: "Мощность",
@@ -461,14 +468,15 @@ export const SETTINGS: Record<string, SettingMeta> = {
     title: "Минимальный вывод",
     short: "Наименьшая сумма заявки на вывод",
     about:
-      "Заявку на вывод TON меньше этой суммы создать нельзя. Должна быть больше 0 и не выше включённых потолков из «Лимитов вывода» (максимум за заявку, сутки, общий потолок).",
+      "Заявку на вывод TON меньше этой суммы создать нельзя. Должна быть больше 0 и не выше включённых потолков из «Лимитов вывода» (максимум за заявку, сутки на игрока).",
     fields: { ton: { label: "Минимум", min: 0.000000001, max: 1000000, hint: "Больше 0" } },
   },
   withdraw_limits: {
     title: "Лимиты вывода",
     short: "Потолки, пауза, ручная проверка, оповещения",
     about:
-      "Всё здесь настраивает владелец. Уже действуют максимум за заявку, сутки на игрока, пауза и «Только на привязанный кошелёк»; остальное пока только сохраняется и включится в следующих шагах. Суммы в TON, 0 — выключено, сутки по Москве. Минимум заявки — в «Минимальный вывод».",
+      "Всё здесь настраивает владелец. Уже действуют максимум за заявку, сутки на игрока, пауза и «Только на привязанный кошелёк»; игрок видит эти лимиты в форме вывода. Режим, порог ручной проверки и оповещения пока только сохраняются и включатся в следующих шагах. Общий потолок в сутки на всех игроков не нужен (решение 09.12.2026) и в кабинете не показывается. Суммы в TON, 0 — выключено, сутки по Москве. Минимум заявки — в «Минимальный вывод».",
+    hiddenFields: ["global_daily_ton", "global_cap_action"],
     fields: {
       mode: {
         label: "Режим",
@@ -843,7 +851,7 @@ export function summarize(key: string, v: unknown): string {
   if (v == null) return "—";
   if (typeof v !== "object") return String(v);
   if (Array.isArray(v)) return `${v.length} шт.`;
-  const entries = Object.entries(v as Record<string, unknown>).filter(([k]) => !HIDDEN_KEYS.has(k));
+  const entries = Object.entries(v as Record<string, unknown>).filter(([k]) => !isHiddenKey(key, k));
   if (!entries.length) return "—";
   return entries
     .map(([k, x]) => {
