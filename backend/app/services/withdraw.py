@@ -146,13 +146,9 @@ async def _check_user_limits(
 ) -> None:
     """Пауза и сумма за сутки. Вызывать под блокировкой строки пользователя: две заявки не пройдут обе."""
     if lim.cooldown_hours > 0:
-        last = await session.scalar(
-            select(func.max(WithdrawRequest.created_at)).where(
-                WithdrawRequest.user_id == user_id, WithdrawRequest.status != "rejected"
-            )
-        )
-        if last is not None:
-            wait = _aware(last) + timedelta(hours=lim.cooldown_hours) - now
+        until = cooldown_until(await last_counted_at(session, user_id), lim.cooldown_hours)
+        if until is not None:
+            wait = until - now
             if wait > timedelta(0):
                 mins = -(-int(wait.total_seconds()) // 60)  # вверх до минуты
                 h, m = divmod(mins, 60)
@@ -163,14 +159,7 @@ async def _check_user_limits(
                     429,
                 )
     if lim.daily_per_user > 0:
-        used = await session.scalar(
-            select(func.coalesce(func.sum(WithdrawRequest.amount), 0)).where(
-                WithdrawRequest.user_id == user_id,
-                WithdrawRequest.status != "rejected",
-                WithdrawRequest.created_at >= gameday.day_start_of(now),
-            )
-        )
-        used = Decimal(used or 0)
+        used = await used_today(session, user_id, now)
         if used + amount > lim.daily_per_user:
             cap = _ton(lim.daily_per_user)
             left = _ton(max(lim.daily_per_user - used, Decimal(0)))
@@ -179,6 +168,72 @@ async def _check_user_limits(
                 f"Лимит вывода в сутки — {cap} TON, сегодня можно ещё {left} TON. Сутки заканчиваются в 00:00 по Москве",
                 429,
             )
+
+
+async def last_counted_at(session: AsyncSession, user_id: int) -> datetime | None:
+    """Время последней заявки игрока, которая считается в лимитах (все, кроме отклонённых)."""
+    last = await session.scalar(
+        select(func.max(WithdrawRequest.created_at)).where(
+            WithdrawRequest.user_id == user_id, WithdrawRequest.status != "rejected"
+        )
+    )
+    return _aware(last) if last is not None else None
+
+
+def cooldown_until(last: datetime | None, cooldown_hours: int) -> datetime | None:
+    """Когда закончится пауза после последней засчитанной заявки; None — паузы нет (выключена или заявок не было)."""
+    if cooldown_hours <= 0 or last is None:
+        return None
+    return _aware(last) + timedelta(hours=cooldown_hours)
+
+
+async def used_today(session: AsyncSession, user_id: int, now: datetime) -> Decimal:
+    """Сумма засчитанных заявок игрока за текущие сутки по Москве (МСК)."""
+    used = await session.scalar(
+        select(func.coalesce(func.sum(WithdrawRequest.amount), 0)).where(
+            WithdrawRequest.user_id == user_id,
+            WithdrawRequest.status != "rejected",
+            WithdrawRequest.created_at >= gameday.day_start_of(now),
+        )
+    )
+    return Decimal(used or 0)
+
+
+@dataclass
+class PlayerLimits:
+    """Условия вывода для формы игрока: настройки владельца плюс рассчитанное для этого игрока."""
+
+    min_ton: Decimal
+    linked_wallet_only: bool
+    max_per_request: Decimal  # 0 — без ограничения
+    daily_per_user: Decimal  # 0 — без ограничения
+    remaining_today: Decimal | None  # None — суточный лимит выключен
+    cooldown_until: datetime | None  # конец паузы, если она ещё идёт
+    day_reset_at: datetime  # ближайшие 00:00 МСК
+    now: datetime
+
+
+async def player_limits(session: AsyncSession, *, user_id: int, now: datetime | None = None) -> PlayerLimits:
+    """Те же лимиты и тот же подсчёт заявок, что в `create_request`: форма показывает то, что проверит сервер."""
+    now = _aware(now) if now else gameday.now_utc()
+    lim = await user_limits(session)
+    remaining = None
+    if lim.daily_per_user > 0:
+        remaining = max(lim.daily_per_user - await used_today(session, user_id, now), Decimal(0))
+    until = cooldown_until(await last_counted_at(session, user_id), lim.cooldown_hours)
+    if until is not None and until <= now:
+        until = None
+    return PlayerLimits(
+        min_ton=await min_withdraw(session),
+        linked_wallet_only=lim.linked_wallet_only,
+        max_per_request=lim.max_per_request,
+        daily_per_user=lim.daily_per_user,
+        remaining_today=remaining,
+        cooldown_until=until,
+        day_reset_at=gameday.next_reset(now),
+        now=now,
+    )
+
 
 
 async def create_request(

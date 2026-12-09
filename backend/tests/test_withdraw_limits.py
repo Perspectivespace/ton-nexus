@@ -4,6 +4,7 @@
 """
 
 import asyncio
+from datetime import datetime, timezone
 import unittest
 from decimal import Decimal
 from types import SimpleNamespace
@@ -23,9 +24,21 @@ class LimitsTest(unittest.TestCase):
 
     def test_endpoint_returns_min(self):
         from app.api import withdraw as api
-        with _setting("0.2"):
+        # рассчитанные для игрока поля (остаток, пауза) проверяются в test_withdraw_limits_form.py
+        pl = w_svc.PlayerLimits(
+            min_ton=Decimal("0.2"),
+            linked_wallet_only=True,
+            max_per_request=Decimal("50"),
+            daily_per_user=Decimal("20"),
+            remaining_today=Decimal("20"),
+            cooldown_until=None,
+            day_reset_at=datetime(2026, 12, 9, tzinfo=timezone.utc),
+            now=datetime(2026, 12, 8, tzinfo=timezone.utc),
+        )
+        with mock.patch.object(w_svc, "player_limits", mock.AsyncMock(return_value=pl)):
             out = asyncio.run(api.withdraw_limits(user=SimpleNamespace(id=1), db=object()))
         self.assertEqual(out.min_ton, Decimal("0.2"))
+        self.assertEqual(out.remaining_today_ton, Decimal("20"))
 
     def test_request_below_min_rejected_with_same_value(self):
         user = SimpleNamespace(id=1, is_banned=False)
