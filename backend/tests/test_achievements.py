@@ -28,12 +28,31 @@ _TG = itertools.count(71000)
 NOW = datetime(2026, 11, 19, 12, 0, tzinfo=timezone.utc)
 
 
+def _legacy_default() -> dict:
+    """Умолчания до миграции 034 (суммы до 20 TON, майнер до 120): на них написаны тесты механики ниже."""
+    import copy
+    import importlib.util
+    import pathlib
+
+    path = pathlib.Path(__file__).resolve().parents[1] / "alembic" / "versions" / "034_achievements_variant_a.py"
+    spec = importlib.util.spec_from_file_location("m034_for_legacy", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    d = copy.deepcopy(rules.DEFAULT)
+    for name, (old, _new) in mod.BRANCHES.items():
+        d["branches"][name]["tiers"] = [{"at": at, "ton": ton, "xp": xp, "enabled": True} for at, ton, xp in old]
+    return d
+
+
+LEGACY = _legacy_default()
+
+
 class RulesTest(unittest.TestCase):
     def test_defaults_are_valid_and_match_spec(self):
         d = rules.normalize(rules.defaults())
         self.assertEqual([t["at"] for t in d["branches"]["tasks"]["tiers"]], [10, 25, 50, 100, 250, 500, 1000, 2500, 5000])
-        self.assertEqual([t["ton"] for t in d["branches"]["tasks"]["tiers"]][-1], "20")
-        self.assertEqual([t["at"] for t in d["branches"]["miner"]["tiers"]], [5, 10, 25, 50, 75, 100, 120])
+        self.assertEqual([t["ton"] for t in d["branches"]["tasks"]["tiers"]][-1], "1")
+        self.assertEqual([t["at"] for t in d["branches"]["miner"]["tiers"]], [5, 8, 14, 22, 35, 55, 76])
         self.assertEqual(len(d["branches"]["games"]["tiers"]), 10)
         self.assertEqual([t["at"] for t in d["branches"]["level"]["tiers"]][-1], 300)
         self.assertEqual([t["at"] for t in d["branches"]["ambassador"]["tiers"]], [1, 10, 50, 100, 300])
@@ -78,6 +97,15 @@ class RulesTest(unittest.TestCase):
 
 class Base_(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
+        # механика проверяется на прежних умолчаниях (суммы и пороги в ассертах ниже); новые — в RulesTest и VariantATest
+        from app.services import economy_seed
+
+        for patcher in (
+            mock.patch.object(rules, "DEFAULT", LEGACY),
+            mock.patch.dict(economy_seed.DEFAULTS, {rules.KEY: (LEGACY, economy_seed.DEFAULTS[rules.KEY][1])}),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
         self.engine = create_async_engine("sqlite+aiosqlite:///:memory:", poolclass=StaticPool)
         async with self.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
