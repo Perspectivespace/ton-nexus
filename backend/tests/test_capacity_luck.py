@@ -46,9 +46,9 @@ def _acc(m, now):
 class CapacityTest(unittest.TestCase):
     t0 = datetime(2026, 10, 26, 0, 0, tzinfo=UTC)
 
-    def test_cap_factor_6pct_per_level(self):
+    def test_cap_factor_per_level(self):
         self.assertEqual(miner_svc._cap_factor(_m(capacity=1), C_MULT), D("1"))
-        self.assertEqual(miner_svc._cap_factor(_m(capacity=6), C_MULT), D("1.30"))
+        self.assertEqual(miner_svc._cap_factor(_m(capacity=6), C_MULT), D("1.50"))
 
     def test_full_cycle_fills_storage_100pct(self):
         for cap_lvl in (1, 2, 6, 11):
@@ -57,13 +57,13 @@ class CapacityTest(unittest.TestCase):
             self.assertEqual(_acc(m, self.t0 + timedelta(hours=HOURS)), cap, cap_lvl)
             self.assertEqual(_acc(m, self.t0 + timedelta(hours=HOURS * 3)), cap)   # дальше не растёт
             half = _acc(m, self.t0 + timedelta(hours=HOURS / 2))
-            self.assertAlmostEqual(float(half / cap), 0.5, places=6)
+            self.assertAlmostEqual(float(half / cap), 0.5, places=4)  # суммы округляются до 8 знаков
 
     def test_capacity_increases_earnings(self):
         end = self.t0 + timedelta(hours=HOURS)
         base = _acc(_m(capacity=1, started=self.t0, ends=end), end)
         more = _acc(_m(capacity=6, started=self.t0, ends=end), end)
-        self.assertEqual(more, (base * D("1.30")).quantize(D("0.00000001")))
+        self.assertEqual(more, (base * D("1.50")).quantize(D("0.00000001")))
 
     def test_ready_without_frozen_value_is_full(self):
         m = _m(capacity=3, status="ready", started=self.t0, ends=self.t0 + timedelta(hours=HOURS))
@@ -129,7 +129,7 @@ class ClaimFlowTest(unittest.TestCase):
         view, amount, calls, bal = self._run(capacity=6, luck=26, roll="max")
         self.assertEqual(view.status, "ready")
         self.assertEqual(view.accrued_now, view.storage_cap)                     # хранилище заполнено
-        self.assertAlmostEqual(view.capacity_bonus_pct, 30.0)
+        self.assertAlmostEqual(view.capacity_bonus_pct, 50.0)
         self.assertEqual((view.luck_min_pct, view.luck_max_pct), (-1.0, 5.0))
         self.assertEqual(calls, [(-100, 500)])
         self.assertEqual(amount, (view.storage_cap * D("1.05")).quantize(D("0.00000001")))
