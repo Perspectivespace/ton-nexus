@@ -166,6 +166,9 @@ async def check(session: AsyncSession, user: User, now: datetime | None = None) 
             select(AchievementAward.branch, AchievementAward.tier).where(AchievementAward.user_id == user.id)
         )).all()
     }
+    top: dict[str, int] = {}  # высший уже полученный порог в ветке (любой статус)
+    for b, t in have:
+        top[b] = max(top.get(b, 0), int(t))
     new: list[AchievementAward] = []
     for _ in range(5):  # XP награды может поднять уровень → ещё ступени ветки «уровень аккаунта»
         values = await progress(session, user, cfg)
@@ -177,6 +180,16 @@ async def check(session: AsyncSession, user: User, now: datetime | None = None) 
             for t in b["tiers"]:
                 if not t["enabled"] or values[branch] < t["at"] or (branch, t["at"]) in have:
                     continue
+                if t["at"] < top.get(branch, 0):
+                    # Порог ниже уже полученной ступени (владелец сменил пороги, например майнер 10 → 8):
+                    # за этот путь игрок уже получил награду. Отмечаем пройденной без TON и XP, без праздника.
+                    session.add(AchievementAward(
+                        user_id=user.id, branch=branch, tier=t["at"], ton=Decimal("0"), xp=0, status="baseline",
+                        created_at=now, notified_at=now, seen_at=now,
+                    ))
+                    await session.flush()
+                    have.add((branch, t["at"]))
+                    continue
                 ton = Decimal(t["ton"])
                 award = AchievementAward(
                     user_id=user.id, branch=branch, tier=t["at"], ton=ton, xp=int(t["xp"]),
@@ -187,6 +200,7 @@ async def check(session: AsyncSession, user: User, now: datetime | None = None) 
                 if award.status == "paid":
                     user = await _pay(session, user, award)
                 have.add((branch, t["at"]))
+                top[branch] = max(top.get(branch, 0), int(t["at"]))
                 new.append(award)
                 added += 1
         if not added:
@@ -296,11 +310,21 @@ async def player_view(session: AsyncSession, user: User) -> dict[str, Any]:
             "next": {"at": nxt["at"], "left": max(0, nxt["at"] - values[key])} if nxt else None,
         })
     earned = sum((Decimal(a.ton or 0) for a in awards.values() if a.status == "paid"), Decimal("0"))
+    counted = _current_tiers(cfg)  # «сколько из скольких» — только по нынешним ступеням (без снятых порогов)
     return {
         "enabled": cfg["enabled"], "branches": branches, "pin": pin_view(cfg, user, awards),
         "earned_ton": ton_str(earned),
-        "done": sum(1 for a in awards.values() if a.status in DONE),
-        "total": sum(len([t for t in cfg["branches"][k]["tiers"] if t["enabled"]]) for k in rules_mod.BRANCHES if cfg["branches"][k]["enabled"]),
+        "done": sum(1 for k, a in awards.items() if a.status in DONE and k in counted),
+        "total": len(counted),
+    }
+
+
+def _current_tiers(cfg: dict[str, Any]) -> set[tuple[str, int]]:
+    """Включённые ступени включённых веток по текущей настройке."""
+    return {
+        (k, int(t["at"]))
+        for k in rules_mod.BRANCHES if cfg["branches"][k]["enabled"]
+        for t in cfg["branches"][k]["tiers"] if t["enabled"]
     }
 
 
@@ -387,11 +411,16 @@ async def wall(session: AsyncSession, user_id: int, limit: int = WALL_MAX) -> di
     Считается в памяти по всем выданным ступеням: одна строка на ступень игрока, при нынешних объёмах это дёшево.
     """
     cfg = await load_rules(session)
-    rows = (await session.execute(
-        select(AchievementAward.user_id, AchievementAward.branch, AchievementAward.tier, AchievementAward.created_at)
-        .join(User, User.id == AchievementAward.user_id)
-        .where(AchievementAward.status.in_(WALL), User.is_banned.is_(False))
-    )).all()
+    # только ступени, которые есть в настройке сейчас: снятые пороги (например, майнер 10 → 8) не считаются дважды
+    configured = {(k, int(t["at"])) for k in rules_mod.BRANCHES for t in cfg["branches"][k]["tiers"]}
+    rows = [
+        r for r in (await session.execute(
+            select(AchievementAward.user_id, AchievementAward.branch, AchievementAward.tier, AchievementAward.created_at)
+            .join(User, User.id == AchievementAward.user_id)
+            .where(AchievementAward.status.in_(WALL), User.is_banned.is_(False))
+        )).all()
+        if (r[1], int(r[2])) in configured
+    ]
     holders: dict[tuple[str, int], set[int]] = {}
     for uid, branch, tier, _ in rows:
         holders.setdefault((branch, int(tier)), set()).add(uid)
