@@ -28,17 +28,17 @@ _PRIZES_OFF: dict = {
 
 DEFAULTS: dict[str, tuple[object, str]] = {
     "upgrade_base_cost": (
-        {"ton": "0.05"},
+        {"ton": "0.02"},
         "Базовая стоимость попытки усиления (TON)",
     ),
     "upgrade_cost_scale": (
-        {"per_total_levels": "0.01"},
+        {"per_total_levels": "0.015"},
         "Надбавка к стоимости за сумму уровней статов",
     ),
     "upgrade_type_weights": (
         {
-            "power": 25,
-            "capacity": 25,
+            "power": 475,
+            "capacity": 475,
             "acceleration": 20,
             "luck": 15,
             "stability": 15,
@@ -46,19 +46,19 @@ DEFAULTS: dict[str, tuple[object, str]] = {
         "Веса колеса типа усиления",
     ),
     "upgrade_success_base_bp": (
-        {"base": 5500, "min": 1500},
-        "Базовый шанс успеха (bp), 5500=55%, min=15%",
+        {"base": 7500, "min": 1500},
+        "Базовый шанс успеха (bp), 7500=75%, min=15%",
     ),
     "upgrade_success_decay_per_level_bp": (
         {"decay": 200},
         "Снижение шанса на уровень стата (−2%)",
     ),
     "soft_caps": (
-        {"power": 25, "acceleration": 20, "luck": 20, "capacity": 30, "stability": 25},
+        {"power": 5, "acceleration": 20, "luck": 20, "capacity": 6, "stability": 25},
         "Мягкие потолки статов",
     ),
     "miner_session_hours": ({"hours": 12}, "Длительность сессии (часы)"),
-    "miner_base_rate": ({"ton_per_hour": "0.00035"}, "Базовая ставка TON/час"),
+    "miner_base_rate": ({"ton_per_hour": "0.00013889"}, "Базовая ставка TON/час"),
     "ton_wallet": ({"enabled": True, "network": "mainnet", "unique_address": True, "proof_ttl_minutes": 15}, "Настройки кошелька TON"),
     "ton_deposits": ({"enabled": False, "project_address": "", "min_ton": "0.1", "poll_seconds": 15}, "Пополнение TON"),
     "arena": (
@@ -66,8 +66,8 @@ DEFAULTS: dict[str, tuple[object, str]] = {
         "«Арена»: вход в комнаты со ставкой (выключено — API комнат закрыт для игроков) и комиссия платформы, bp",
     ),
     "ton_payouts": ({"enabled": False, "payout_wallet": ""}, "Выплаты TON: кошелёк, с которого владелец платит заявки на вывод"),
-    "miner_power_mult": ({"per_level": "0.08"}, "Множитель за Мощность"),
-    "miner_capacity_mult": ({"per_level": "0.06"}, "Ёмкость: +доля добычи за цикл за уровень выше 1"),
+    "miner_power_mult": ({"per_level": "0.30"}, "Множитель за Мощность"),
+    "miner_capacity_mult": ({"per_level": "0.10"}, "Ёмкость: +доля добычи за цикл за уровень выше 1"),
     "miner_luck_roll_bp": (
         {"min_bp": -100, "max_bp": 500},
         "Удача: границы броска при сборе (bp), −100..500 = −1%..+5%; полный диапазон с 26-го уровня",
@@ -139,13 +139,13 @@ DEFAULTS: dict[str, tuple[object, str]] = {
     "referral_reward": ({"ton": "0.04"}, "Реферальная награда"),
     "daily_rewards": (
         {
-            "day_1": {"ton": "0.001", "xp": 5},
-            "day_2": {"ton": "0.0015", "xp": 8},
-            "day_3": {"ton": "0.002", "xp": 10},
-            "day_4": {"ton": "0.0025", "xp": 12},
-            "day_5": {"ton": "0.003", "xp": 15},
-            "day_6": {"ton": "0.0035", "xp": 18},
-            "day_7": {"ton": "0.005", "xp": 25, "focus": 1},
+            "day_1": {"ton": "0.0003", "xp": 5},
+            "day_2": {"ton": "0.00045", "xp": 8},
+            "day_3": {"ton": "0.0006", "xp": 10},
+            "day_4": {"ton": "0.00075", "xp": 12},
+            "day_5": {"ton": "0.0009", "xp": 15},
+            "day_6": {"ton": "0.00105", "xp": 18},
+            "day_7": {"ton": "0.0015", "xp": 25, "focus": 1},
         },
         "Ежедневная награда: 7 дней по кругу",
     ),
