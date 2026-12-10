@@ -155,16 +155,55 @@ async def my_withdrawals(
     return [_out(i) for i in items]
 
 
-@router.get("/pending", response_model=list[WithdrawOut])
+class RecentWithdrawOut(BaseModel):
+    id: int
+    amount: Decimal
+    status: str
+    created_at: datetime
+
+
+class StaffWithdrawOut(WithdrawOut):
+    """Заявка в очереди Кассы: плюс метка ручной проверки и сведения для неё. Игроку (`/mine`, создание) не отдаётся."""
+
+    # сумма от порога «Всегда вручную от» включительно; считается при показе по текущему порогу
+    needs_review: bool = False
+    review_threshold_ton: Decimal = Decimal(0)
+    linked_wallet_address: str | None = None
+    linked_wallet_linked_at: datetime | None = None
+    # null — кошелёк сейчас не привязан
+    linked_wallet_matches: bool | None = None
+    wallet_changes: int = 0
+    user_created_at: datetime | None = None
+    recent_withdrawals: list[RecentWithdrawOut] = []
+
+
+def _staff_out(v: w_svc.WithdrawView) -> StaffWithdrawOut:
+    base = _out(v).model_dump()
+    r = v.review or w_svc.ReviewInfo()
+    return StaffWithdrawOut(
+        **base,
+        needs_review=r.needs_review,
+        review_threshold_ton=r.review_threshold,
+        linked_wallet_address=r.linked_wallet_address,
+        linked_wallet_linked_at=r.linked_wallet_linked_at,
+        linked_wallet_matches=r.linked_wallet_matches,
+        wallet_changes=r.wallet_changes,
+        user_created_at=r.user_created_at,
+        recent_withdrawals=[
+            RecentWithdrawOut(id=x.id, amount=x.amount, status=x.status, created_at=x.created_at) for x in (r.recent or [])
+        ],
+    )
+
+
+@router.get("/pending", response_model=list[StaffWithdrawOut])
 async def pending_withdrawals(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    if not is_platform_owner(user) and not is_admin(user):
-        raise HTTPException(status_code=403, detail="owner or admin required")
+    _staff(user)
     items = await w_svc.list_pending(db)
     await db.commit()
-    return [_out(i) for i in items]
+    return [_staff_out(i) for i in items]
 
 
 @router.get("/payout-config")

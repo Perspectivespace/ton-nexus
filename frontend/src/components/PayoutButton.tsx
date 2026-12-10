@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button, HoldButton, Sheet, useToast } from "@/components/ui";
 import { api, ApiError } from "@/api/client";
 import type { PayoutConfig } from "@/api/hooks";
@@ -17,6 +17,7 @@ export default function PayoutButton({
   disabled,
   onSent,
   onChanged,
+  review,
 }: {
   id: number;
   config: PayoutConfig;
@@ -27,6 +28,11 @@ export default function PayoutButton({
   onSent: (tx: PayoutTx) => void;
   /** сервер мог поменять заявку (409: перевод уже нашёлся в сети) — перечитать очередь */
   onChanged: () => void;
+  /**
+   * Крупная заявка (метка ручной проверки): перед первым переводом — шторка подтверждения со сведениями для проверки.
+   * Выплату не запрещает. Пока перевод «отправляется», подтверждение не нужно: там свой путь «Отправить ещё раз».
+   */
+  review?: ReactNode;
 }) {
   const { ui, address } = usePayoutSession();
   const toast = useToast();
@@ -34,6 +40,7 @@ export default function PayoutButton({
   const [wrong, setWrong] = useState<string | null>(null);
   const [blocked, setBlocked] = useState<string | null>(null);
   const [askForce, setAskForce] = useState(false);
+  const [askReview, setAskReview] = useState(false);
 
   // кошелёк в сессии выплат сменили — старое «не тот кошелёк» больше не актуально
   useEffect(() => setWrong(null), [address]);
@@ -72,7 +79,7 @@ export default function PayoutButton({
 
   return (
     <div className="grid gap-2">
-      <Button kind={sending ? "secondary" : "primary"} block size={sending ? "md" : "lg"} disabled={disabled || loading} onClick={() => pay(false)}>
+      <Button kind={sending ? "secondary" : "primary"} block size={sending ? "md" : "lg"} disabled={disabled || loading} onClick={() => (review && !sending ? setAskReview(true) : pay(false))}>
         {loading ? "Ожидание кошелька…" : sending ? "Отправить ещё раз" : "Выплатить"}
       </Button>
 
@@ -91,6 +98,31 @@ export default function PayoutButton({
             </Button>
           ) : null}
         </div>
+      ) : null}
+
+      {review ? (
+        <Sheet open={askReview} onClose={() => setAskReview(false)} title="Крупная заявка: проверь вручную">
+          <p className="ui-sec text-[15px]">
+            Заявка #{id} от порога ручной проверки. Перед выплатой сверь сумму, адрес и прошлые заявки игрока. Метка выплату не запрещает.
+          </p>
+          <div className="mt-4">{review}</div>
+          <div className="mt-5 grid gap-2">
+            <Button
+              block
+              size="lg"
+              disabled={loading}
+              onClick={() => {
+                setAskReview(false);
+                void pay(false);
+              }}
+            >
+              Проверил, выплатить
+            </Button>
+            <Button kind="ghost" block onClick={() => setAskReview(false)}>
+              Отмена
+            </Button>
+          </div>
+        </Sheet>
       ) : null}
 
       <Sheet open={askForce} onClose={() => setAskForce(false)} title="Второй перевод по заявке?">

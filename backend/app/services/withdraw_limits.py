@@ -1,8 +1,9 @@
 """Лимиты вывода — настройка `withdraw_limits`: значения по умолчанию, проверка, чтение для применения.
 
 Сейчас действуют три лимита на игрока (`withdraw.create_request`): максимум за заявку, сумма за сутки
-по Москве и пауза между заявками — и «только на привязанный кошелёк». Остальные поля (общий потолок,
-режим, порог ручной проверки, оповещения) пока только хранятся — их применят следующие PR.
+по Москве и пауза между заявками — и «только на привязанный кошелёк». Порог ручной проверки применяется
+в Кассе: открытая заявка от порога получает метку «Крупная · проверь вручную» (`withdraw.list_pending`).
+Остальные поля (общий потолок — не нужен, режим, оповещения) пока только хранятся.
 Минимум живёт в своей старой настройке `min_withdraw_ton`, здесь — перекрёстная проверка с ним.
 
 Суммы хранятся строками TON («50», «0.5»), 0 = выключено. Без зависимостей от БД
@@ -193,3 +194,17 @@ def user_limits(value: Any) -> UserLimits:
     # выключить можно только явным false; нечитаемое значение — безопасное умолчание (вкл)
     linked_only = v["linked_wallet_only"] is not False
     return UserLimits(ton("max_per_request_ton"), ton("daily_per_user_ton"), hours, linked_only)
+
+
+def review_threshold(value: Any) -> Decimal:
+    """Порог ручной проверки для Кассы (`review_threshold_ton`). 0 — метка выключена.
+    Нечитаемое значение в базе — умолчание (10 TON): лучше лишняя метка, чем пропущенная крупная заявка."""
+    try:
+        return parse_ton(merged(value)["review_threshold_ton"], "review_threshold_ton")
+    except WithdrawLimitsError:
+        return Decimal(DEFAULT["review_threshold_ton"])
+
+
+def needs_review(amount: Decimal, threshold: Decimal) -> bool:
+    """Заявка от порога включительно. Порог 0 — метка выключена."""
+    return threshold > 0 and Decimal(amount) >= threshold

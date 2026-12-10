@@ -971,6 +971,8 @@ button.ui-stat.scan:disabled { opacity: 1; }
 [data-theme="light"] .dw-day.today .dw-p,
 [data-theme="light"] .dw-day.today .dw-ic { color: #5C3200; text-shadow: none; }
 [data-theme="light"] .ui-cut .ui-tag.amber { color: #5C3200; }
+/* Касса: метка и сведения ручной проверки — в светлой теме янтарь на янтарной подложке давал 4.2:1, берём тёмный янтарь метки */
+[data-theme="light"] .kr-amber { color: #5C3200; }
 /* шапка всегда на тёмном скриме города — светлый янтарь, не чернила панели */
 [data-theme="light"] .on-city .ui-tag.amber,
 [data-theme="light"] .scr-head .ui-tag.amber { color: #FFE7C2; }
