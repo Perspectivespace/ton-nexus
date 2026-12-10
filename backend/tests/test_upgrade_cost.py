@@ -46,7 +46,7 @@ class UpgradeCostSettingsTest(unittest.TestCase):
 
     def test_uses_default_settings(self):
         settings = {k: v[0] for k, v in DEFAULTS.items()}
-        self.assertEqual(self._run(settings, _miner((3, 2, 2, 1, 2))), Decimal("0.10000000"))
+        self.assertEqual(self._run(settings, _miner((3, 2, 2, 1, 2))), Decimal("0.09500000"))
 
     def test_follows_owner_settings(self):
         settings = {"upgrade_base_cost": {"ton": "0.2"}, "upgrade_cost_scale": {"per_total_levels": "0.05"}}

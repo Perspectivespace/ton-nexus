@@ -31,10 +31,10 @@ class CycleTest(unittest.TestCase):
 
     def test_defaults_have_7_days(self):
         self.assertEqual(sorted(WEEK), [f"day_{d}" for d in range(1, 8)])
-        self.assertEqual(WEEK["day_4"], {"ton": "0.0025", "xp": 12})
-        self.assertEqual(WEEK["day_5"], {"ton": "0.003", "xp": 15})
-        self.assertEqual(WEEK["day_6"], {"ton": "0.0035", "xp": 18})
-        self.assertEqual(WEEK["day_7"], {"ton": "0.005", "xp": 25, "focus": 1})
+        self.assertEqual(WEEK["day_4"], {"ton": "0.00075", "xp": 12})
+        self.assertEqual(WEEK["day_5"], {"ton": "0.0009", "xp": 15})
+        self.assertEqual(WEEK["day_6"], {"ton": "0.00105", "xp": 18})
+        self.assertEqual(WEEK["day_7"], {"ton": "0.0015", "xp": 25, "focus": 1})
 
     def test_old_settings_without_days_4_6_use_defaults(self):
         old = {"day_1": {"ton": "0.001", "xp": 5}, "day_2": {"ton": "0.0015", "xp": 8},
@@ -42,7 +42,7 @@ class CycleTest(unittest.TestCase):
         self.assertEqual(daily._reward_for_streak(old, 5), WEEK["day_5"])
         week = daily.week_rewards(old)
         self.assertEqual([w["day"] for w in week], list(range(1, 8)))
-        self.assertEqual(week[3], {"day": 4, "ton": "0.0025", "xp": 12, "focus": 0})
+        self.assertEqual(week[3], {"day": 4, "ton": "0.00075", "xp": 12, "focus": 0})
 
     def test_owner_value_wins(self):
         cfg = {**WEEK, "day_4": {"ton": "0.1", "xp": 1}}
