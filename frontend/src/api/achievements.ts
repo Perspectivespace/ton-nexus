@@ -38,6 +38,8 @@ export type AchOwnerSummary = {
   counts: Record<AchStatus, number>;
   pending: (AchAward & { user_id: number; user: string; telegram_id: number | null; integrity_tier: string | null })[];
   holders: { branch: AchBranch; tier: number; count: number }[];
+  /** максимум «уровня майнера»: сумма потолков статов (soft_caps) */
+  miner_level_max?: number;
 };
 
 export const ACH_BRANCHES: readonly AchBranch[] = ["tasks", "miner", "games", "level", "ambassador"];
@@ -105,6 +107,8 @@ export type AchView = {
   earned_ton: string;
   done: number;
   total: number;
+  /** максимум «уровня майнера»: сумма потолков статов (soft_caps); нет в старом ответе */
+  miner_level_max?: number;
 };
 
 export function useAchievements(enabled = true) {

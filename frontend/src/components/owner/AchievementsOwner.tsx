@@ -10,6 +10,7 @@ import {
 } from "@/api/achievements";
 import { INTEGRITY_TIER_RU } from "@/lib/settingsMeta";
 import { Button, EmptyPanel, ErrorPanel, Field, List, ListRow, LoadingPanel, Panel, SectionLabel, StatTile, StatusPill, useToast } from "@/components/ui";
+import { MINER_LEVEL_MAX_FALLBACK } from "@/components/achievements/text";
 
 /**
  * Кабинет → «Достижения»: сколько выплачено, награды на подтверждение, все ступени веток (порог, TON, XP, вкл.)
@@ -24,7 +25,7 @@ export const BRANCH_RU: Record<AchBranch, string> = {
 };
 const UNIT_RU: Record<AchBranch, string> = {
   tasks: "принятых заданий",
-  miner: "сумма параметров майнера, максимум 120",
+  miner: "сумма параметров майнера",
   games: "боёв арены, забегов башни со счётом и вращений колеса",
   level: "уровень аккаунта",
   ambassador: "размещённых заданий",
@@ -117,11 +118,13 @@ function BranchEditor({
   draft,
   setDraft,
   holders,
+  minerLevelMax,
 }: {
   branch: AchBranch;
   draft: Draft;
   setDraft: (d: Draft) => void;
   holders: Map<string, number>;
+  minerLevelMax?: number;
 }) {
   const b = draft.branches[branch];
   const badgeOnly = branch === "ambassador";
@@ -132,7 +135,7 @@ function BranchEditor({
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="ach-ow-title">{BRANCH_RU[branch]}</p>
-          <p className="ui-sys">порог — {UNIT_RU[branch]}</p>
+          <p className="ui-sys">порог — {UNIT_RU[branch]}{branch === "miner" ? `, максимум ${minerLevelMax ?? MINER_LEVEL_MAX_FALLBACK}` : ""}</p>
         </div>
         <select
           className="ui-input ach-ow-sw"
@@ -272,7 +275,7 @@ function SettingsForm() {
         />
       </Panel>
       {ACH_BRANCHES.map((b) => (
-        <BranchEditor key={b} branch={b} draft={draft} setDraft={setDraft} holders={holders} />
+        <BranchEditor key={b} branch={b} draft={draft} setDraft={setDraft} holders={holders} minerLevelMax={owner.data?.miner_level_max} />
       ))}
       <div className="ach-ow-save">
         <Button kind="primary" block disabled={!dirty || save.isPending} onClick={submit}>
