@@ -76,7 +76,7 @@ export function Achievements() {
       {!data.enabled && <EmptyPanel title={t("ach.off")} body={t("ach.offSub")} />}
 
       {data.branches.map((b) => (
-        <BranchPanel key={b.key} b={b} pinTier={pin && pin.branch === b.key ? pin.tier : null} onPick={(tier) => setPick({ branch: b, tier })} />
+        <BranchPanel key={b.key} b={b} pinTier={pin && pin.branch === b.key ? pin.tier : null} onPick={(tier) => setPick({ branch: b, tier })} minerLevelMax={data.miner_level_max} />
       ))}
 
       <Sheet
@@ -124,7 +124,7 @@ export function Achievements() {
   );
 }
 
-function BranchPanel({ b, pinTier, onPick }: { b: AchBranchView; pinTier: number | null; onPick: (t: AchTierView) => void }) {
+function BranchPanel({ b, pinTier, onPick, minerLevelMax }: { b: AchBranchView; pinTier: number | null; onPick: (t: AchTierView) => void; minerLevelMax?: number }) {
   const top = topTier(b);
   const left = b.tiers.filter((x) => !x.done).length;
   return (
@@ -136,7 +136,7 @@ function BranchPanel({ b, pinTier, onPick }: { b: AchBranchView; pinTier: number
             <h2 className="ui-h !text-[16px] !leading-[20px]">{branchName(b.key)}</h2>
             <span className="ui-num s-m !font-bold">{fmtNum(b.value)}</span>
           </div>
-          <p className="ui-sec !text-[12px] !leading-[16px] mt-0.5">{branchHow(b.key)}</p>
+          <p className="ui-sec !text-[12px] !leading-[16px] mt-0.5">{branchHow(b.key, minerLevelMax)}</p>
         </div>
       </div>
       <Bar value={branchShare(b)} tone={b.next ? "neon" : "amber"} className="mt-3" label={branchMetric(b.key)} />

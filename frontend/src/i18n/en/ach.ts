@@ -22,7 +22,7 @@ export const ach: Record<keyof typeof ru, string> = {
   "ach.metric.level": "Your level",
   "ach.metric.ambassador": "Tasks placed",
   "ach.how.tasks": "Only accepted completions count.",
-  "ach.how.miner": "Power, capacity, duration, luck and stability added up, 120 max.",
+  "ach.how.miner": "Power, capacity, duration, luck and stability added up, {max} max.",
   "ach.how.games": "Any game counts: Arena fights that finish, Tower runs with a score and Lucky Wheel spins.",
   "ach.how.level": "Your level grows with XP from the daily reward, tasks, promo codes, the Lucky Wheel and achievements.",
   "ach.how.ambassador": "Tasks you published with a paid budget. The reward is a badge on your tasks.",

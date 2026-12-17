@@ -70,6 +70,28 @@ def _start(cfg: dict[str, Any]) -> datetime | None:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
+MINER_STATS = ("power", "capacity", "acceleration", "luck", "stability")
+DEFAULT_MINER_LEVEL_MAX = 76  # сумма потолков по умолчанию 5 + 6 + 20 + 20 + 25, если настройка битая
+
+
+async def miner_level_max(session: AsyncSession) -> int:
+    """Максимум «уровня майнера» (суммы пяти статов): сумма потолков из настройки soft_caps.
+    Если стат у игрока уже выше потолка, он его не теряет, поэтому у таких игроков сумма может быть больше."""
+    caps = await get_setting(session, "soft_caps")
+    if not isinstance(caps, dict):
+        return DEFAULT_MINER_LEVEL_MAX
+    total = 0
+    for k in MINER_STATS:
+        try:
+            n = int(caps.get(k, 0))
+        except (TypeError, ValueError):
+            return DEFAULT_MINER_LEVEL_MAX
+        if n < 0:
+            return DEFAULT_MINER_LEVEL_MAX
+        total += n
+    return total if total > 0 else DEFAULT_MINER_LEVEL_MAX
+
+
 async def miner_level(session: AsyncSession, user_id: int) -> int:
     m = await session.scalar(select(Miner).where(Miner.user_id == user_id))
     if not m:
@@ -314,6 +336,7 @@ async def player_view(session: AsyncSession, user: User) -> dict[str, Any]:
     return {
         "enabled": cfg["enabled"], "branches": branches, "pin": pin_view(cfg, user, awards),
         "earned_ton": ton_str(earned),
+        "miner_level_max": await miner_level_max(session),  # для подписи «максимум N» у ветки майнера
         "done": sum(1 for k, a in awards.items() if a.status in DONE and k in counted),
         "total": len(counted),
     }
@@ -525,6 +548,7 @@ async def owner_summary(session: AsyncSession) -> dict[str, Any]:
         )).all()
     )
     return {
+        "miner_level_max": await miner_level_max(session),  # подсказка «сумма параметров майнера, максимум N»
         "paid_ton": ton_str(paid),
         "pending_ton": ton_str(pending_ton),
         "counts": {s: int(counts.get(s, 0)) for s in ("paid", "pending", "rejected", "baseline")},
