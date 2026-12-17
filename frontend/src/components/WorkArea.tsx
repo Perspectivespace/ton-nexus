@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useMe, usePendingSubmissions, usePendingTaskApprovals, usePendingWithdrawals } from "@/api/hooks";
-import { IconCheck, IconGear, IconOut, IconRefresh, IconSpark, IconUser } from "@/components/icons";
+import { IconCheck, IconGear, IconOut, IconRefresh, IconRules, IconSpark, IconUser } from "@/components/icons";
 import { List, ListRow, SectionLabel, StatusPill } from "@/components/ui";
 
 const POLL_MS = 60_000;
@@ -83,6 +83,18 @@ export function WorkArea() {
         icon={<IconGear size={20} />}
         title="Кабинет владельца"
         sub="Обзор · промо · экономика"
+      />,
+    );
+  }
+  if (staff) {
+    // гид по настройкам и механикам: владелец и админы
+    rows.push(
+      <ListRow
+        key="guide"
+        to="/owner-guide"
+        icon={<IconRules size={20} />}
+        title="Гид владельца"
+        sub="Настройки и механики по шагам"
       />,
     );
   }

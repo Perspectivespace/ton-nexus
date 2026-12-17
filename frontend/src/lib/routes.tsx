@@ -31,6 +31,7 @@ const LOADERS: Record<string, Loader> = {
   owner: () => import("@/pages/Owner").then((m) => m.Owner),
   inbox: () => import("@/pages/Inbox").then((m) => m.Inbox),
   withdraws: () => import("@/pages/WithdrawQueue").then((m) => m.WithdrawQueue),
+  ownerGuide: () => import("@/pages/OwnerGuide").then((m) => m.OwnerGuide),
   deploy: () => import("@/pages/Deploy").then((m) => m.Deploy),
   roles: () => import("@/pages/Roles").then((m) => m.Roles),
   tower: () => import("@/pages/Tower").then((m) => m.default),
@@ -102,6 +103,7 @@ export function routeKey(path: string): Key | null {
   if (p === "/owner") return "owner";
   if (p === "/inbox") return "inbox";
   if (p === "/withdraws") return "withdraws";
+  if (p === "/owner-guide") return "ownerGuide";
   if (p === "/deploy") return "deploy";
   if (p === "/roles") return "roles";
   if (p === "/tower") return "tower";
