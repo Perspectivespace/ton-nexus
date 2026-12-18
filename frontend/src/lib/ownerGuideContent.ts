@@ -1,5 +1,7 @@
+import { SETTINGS_CHAPTERS } from "@/lib/ownerGuideSettings";
+
 /**
- * Текст «Гида владельца», PR 1: главы «С чего начать», «Деньги проекта», «Касса».
+ * Текст «Гида владельца», Главы «С чего начать», главы настроек владельца, «Деньги проекта», «Касса».
  * Только русский (кабинет команды). Метки {…} заполняются текущими значениями настроек (lib/ownerGuide.ts).
  */
 
@@ -15,23 +17,13 @@ export type GuideBlock =
   /** пометка «пока не работает» */
   | { t: "off"; text: string }
   | { t: "link"; label: string; sub: string; href: string }
-  | { t: "toc"; items: { id: string; title: string; sub: string; soon?: boolean }[] };
+  | { t: "toc"; items: { id: string; title: string; sub: string }[] }
+  /** карточки настроек из ownerGuideSettings.ts */
+  | { t: "settings"; chapter: string };
 
 export type GuideChapter = { id: string; title: string; sub: string; blocks: GuideBlock[] };
 
 export const CALC_URL = "https://cursor.com/canvas/store-26dbf302-c530-47de-9272-b4797550cd40/31605b6f-c3d1-433d-bfbe-8b818c2d96aa";
-
-/** Главы следующих PR: в оглавлении видны, но пока без текста */
-export const SOON: { id: string; title: string; sub: string }[] = [
-  { id: "limits", title: "Лимиты вывода", sub: "Минимум, максимум, сутки, пауза, кошелёк" },
-  { id: "miner", title: "Майнер и усиление", sub: "Цикл, скорость, статы, цена и шанс попытки" },
-  { id: "rewards", title: "Награды игрокам", sub: "Ежедневная отметка, колесо, промокоды, достижения" },
-  { id: "tasks", title: "Задания и модерация", sub: "Типы, тариф, проверка сдач" },
-  { id: "ads", title: "Реклама в городе", sub: "Места, цены, проверка объявлений" },
-  { id: "games", title: "Игры и рейтинги", sub: "Башня, Арена, призы топов" },
-  { id: "levels", title: "Уровни и Честность", sub: "Опыт, скрытый счёт добросовестности" },
-  { id: "team", title: "Роли, деплой, наблюдение", sub: "Кто что может, обновление теста, ошибки" },
-];
 
 export const CHAPTERS: GuideChapter[] = [
   {
@@ -75,6 +67,12 @@ export const CHAPTERS: GuideChapter[] = [
       { t: "note", text: "Все лимиты и параметры игры меняет владелец в кабинете. Поэтому цифры в этом гиде берутся из текущих настроек и меняются вместе с ними." },
     ],
   },
+  ...SETTINGS_CHAPTERS.map((c) => ({
+    id: c.id,
+    title: c.title,
+    sub: c.sub,
+    blocks: [{ t: "settings", chapter: c.id }] as GuideBlock[],
+  })),
   {
     id: "money",
     title: "Деньги проекта",
@@ -141,7 +139,7 @@ export const CHAPTERS: GuideChapter[] = [
         ["Только на привязанный кошелёк", "{w.linked}"],
         ["Режим", "{w.mode}"],
       ] },
-      { t: "note", text: "Игрок видит эти лимиты в форме вывода. Подробно о каждом лимите будет глава «Лимиты вывода»." },
+      { t: "note", text: "Игрок видит эти лимиты в форме вывода. Подробно о каждом лимите: глава «Вывод: минимум и лимиты»." },
       { t: "off", text: "Режим «Автоматически» пока не работает: для автовыплаты нужен горячий кошелёк с ключом на сервере, его нет. Все выплаты идут вручную через Кассу." },
       { t: "off", text: "«Оповещения владельцу» о заявках {w.alertFrom} пока не работают: закрытого чата для оповещений ещё нет. Настройка только сохраняется." },
       { t: "head", text: "Пополнения" },

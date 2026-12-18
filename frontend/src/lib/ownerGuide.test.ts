@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fillGuide, guideTokens, guideVars, ruNum, UNKNOWN, type GuideFacts } from "./ownerGuide";
-import { CALC_URL, CHAPTERS, SOON } from "./ownerGuideContent";
+import { CALC_URL, CHAPTERS } from "./ownerGuideContent";
 
 const facts: GuideFacts = {
   deposit: { enabled: true, min_ton: "0.1" },
@@ -89,9 +89,10 @@ describe("гид владельца: значения из настроек", ()
     expect(text.includes("\u2014")).toBe(false);
   });
 
-  it("главы PR 1 и ссылка на калькулятор", () => {
-    expect(CHAPTERS.map((c) => c.id)).toEqual(["start", "money", "kassa"]);
-    expect(SOON.length).toBe(8);
+  it("главы гида: настройки сразу после «С чего начать», ссылка на калькулятор", () => {
+    expect(CHAPTERS.map((c) => c.id)).toEqual([
+      "start", "limits", "miner", "upgrade", "rewards", "tasks", "ads", "games", "levels", "wallets", "money", "kassa",
+    ]);
     const money = CHAPTERS.find((c) => c.id === "money")!;
     expect(money.blocks.some((b) => b.t === "link" && b.href === CALC_URL)).toBe(true);
   });

@@ -3,18 +3,20 @@ import { useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { useMe } from "@/api/hooks";
-import { IconAlert, IconCheck, IconChevron, IconCoins, IconOut, IconRules } from "@/components/icons";
+import { IconAlert, IconBolt, IconCheck, IconChevron, IconCoins, IconGamepad, IconGift, IconLevel, IconOut, IconReactor, IconRules, IconTasks, IconUp, IconWallet } from "@/components/icons";
 import { OwnerShell } from "@/components/owner/OwnerShell";
 import { ErrorPanel, List, ListRow, LoadingPanel, Panel, SectionLabel, Tag } from "@/components/ui";
 import { haptic } from "@/lib/haptics";
 import { fillGuide, guideVars, type GuideFacts } from "@/lib/ownerGuide";
-import { CHAPTERS, SOON, type GuideBlock } from "@/lib/ownerGuideContent";
+import { CHAPTERS, type GuideBlock } from "@/lib/ownerGuideContent";
+import { SETTINGS_CHAPTERS, type SettingGuide } from "@/lib/ownerGuideSettings";
 import "@/styles/help.css";
 import "@/styles/owner-guide.css";
 
 /**
  * «Гид владельца» (/owner-guide): настройки и механики для владельца и админов, только русский.
- * PR 1: каркас (оглавление, главы-аккордеон) и главы «С чего начать», «Деньги проекта», «Касса».
+ * Каркас (оглавление, главы-аккордеон), «С чего начать», главы с описанием настроек владельца,
+ * «Деньги проекта», «Касса».
  * Цифры в тексте берутся из текущих настроек через GET /api/v1/owner-guide.
  */
 
@@ -30,11 +32,68 @@ function useGuideFacts(enabled: boolean) {
 
 const ICON: Record<string, ReactNode> = {
   start: <IconRules size={20} />,
+  limits: <IconOut size={20} />,
+  miner: <IconReactor size={20} />,
+  upgrade: <IconUp size={20} />,
+  rewards: <IconGift size={20} />,
+  tasks: <IconTasks size={20} />,
+  ads: <IconBolt size={20} />,
+  games: <IconGamepad size={20} />,
+  levels: <IconLevel size={20} />,
+  wallets: <IconWallet size={20} />,
   money: <IconCoins size={20} />,
   kassa: <IconOut size={20} />,
 };
 
-function Blocks({ blocks, vars, onJump }: { blocks: GuideBlock[]; vars: Record<string, string>; onJump: (id: string) => void }) {
+
+function SettingCard({ item, settings }: { item: SettingGuide; settings: Record<string, unknown> | undefined }) {
+  const rows = settings ? item.values(settings) : item.values({});
+  return (
+    <section className="og-set" data-setting={item.key} aria-label={item.title}>
+      <div className="og-set-hd">
+        <h3 className="og-set-ttl">{item.title}</h3>
+        {item.off && <Tag tone="amber">пока не работает</Tag>}
+      </div>
+      <p className="og-set-where">{item.where}</p>
+      {item.off && <p className="og-set-off">{item.off}</p>}
+      <div className="og-set-now">
+        <p className="og-set-k">Сейчас</p>
+        <dl className="og-set-vals">
+          {rows.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <p className="og-set-p"><span className="og-set-l">Что делает. </span>{item.does}</p>
+      {item.fields && (
+        <dl className="og-set-fields">
+          {item.fields.map((f) => (
+            <div key={f.label}>
+              <dt>{f.label}{f.off && <Tag tone="amber">пока не работает</Tag>}</dt>
+              <dd>{f.text}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {item.up && <p className="og-set-p"><span className="og-set-l">{item.upLabel ?? "Если увеличить"}. </span>{item.up}</p>}
+      {item.down && <p className="og-set-p"><span className="og-set-l">{item.downLabel ?? "Если уменьшить"}. </span>{item.down}</p>}
+      {item.risk && <p className="hp-note warn"><IconAlert size={16} /><span><b>Важно. </b>{item.risk}</span></p>}
+      {item.partial && (
+        <div className="og-off">
+          <Tag tone="amber">пока не работает</Tag>
+          <p className="hp-tx">{item.partial}</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Blocks({ blocks, vars, onJump, settings }: {
+  blocks: GuideBlock[]; vars: Record<string, string>; onJump: (id: string) => void; settings?: Record<string, unknown>;
+}) {
   const f = (s: string) => fillGuide(s, vars);
   return (
     <>
@@ -91,18 +150,21 @@ function Blocks({ blocks, vars, onJump }: { blocks: GuideBlock[]; vars: Record<s
                 <IconChevron size={18} className="chev" />
               </a>
             );
+          case "settings": {
+            const ch = SETTINGS_CHAPTERS.find((c) => c.id === b.chapter);
+            if (!ch) return null;
+            return (
+              <div key={i} className="og-sets">
+                <p className="hp-lead">{ch.lead}</p>
+                {ch.items.map((it) => <SettingCard key={it.key} item={it} settings={settings} />)}
+              </div>
+            );
+          }
           case "toc":
             return (
               <List key={i}>
                 {b.items.map((x) => (
-                  <ListRow
-                    key={x.id}
-                    title={x.title}
-                    sub={x.sub}
-                    chevron={!x.soon}
-                    trailing={x.soon ? <Tag tone="neutral">скоро</Tag> : undefined}
-                    onClick={x.soon ? undefined : () => onJump(x.id)}
-                  />
+                  <ListRow key={x.id} title={x.title} sub={x.sub} chevron onClick={() => onJump(x.id)} />
                 ))}
               </List>
             );
@@ -168,10 +230,7 @@ export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOp
     );
   }
 
-  const toc = [
-    ...CHAPTERS.map((c) => ({ id: c.id, title: c.title, sub: c.sub })),
-    ...SOON.map((c) => ({ ...c, soon: true })),
-  ];
+  const toc = CHAPTERS.map((c) => ({ id: c.id, title: c.title, sub: c.sub }));
 
   return (
     <OwnerShell eyebrow="Управление" title="Гид владельца" back="/wallet">
@@ -202,7 +261,7 @@ export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOp
             open={open === c.id}
             onToggle={() => setOpen((cur) => (cur === c.id ? null : c.id))}
           >
-            <Blocks blocks={c.blocks} vars={vars} onJump={jump} />
+            <Blocks blocks={c.blocks} vars={vars} onJump={jump} settings={facts?.settings} />
           </Chapter>
         ))}
       </div>

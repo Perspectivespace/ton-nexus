@@ -12,6 +12,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import type { GuideFacts } from "@/lib/ownerGuide";
 import { CALC_URL } from "@/lib/ownerGuideContent";
+import defaults from "@/lib/ownerGuideDefaults.fixture.json";
 import { OwnerGuideView } from "./OwnerGuide";
 
 const facts: GuideFacts = {
@@ -37,10 +38,29 @@ describe("экран «Гид владельца»", () => {
     expect(t).not.toContain("Оглавление");
   });
 
-  it("оглавление: три главы и будущие с пометкой «скоро»", () => {
+  it("оглавление: все главы открываются, пометок «скоро» нет", () => {
     const t = text(markup(<OwnerGuideView allowed loading={false} facts={facts} />));
     expect(t).toContain("Гид владельца");
-    for (const s of ["С чего начать", "Деньги проекта", "Касса", "Лимиты вывода", "Майнер и усиление", "скоро"]) expect(t).toContain(s);
+    for (const s of ["С чего начать", "Вывод: минимум и лимиты", "Майнер", "Усиление майнера", "Награды игрокам", "Кошельки TON", "Деньги проекта", "Касса"]) expect(t).toContain(s);
+    expect(t).not.toMatch(/(^|\s)скоро(\s|$|·)/);
+  });
+
+  it("глава «Майнер»: описание настройки и текущее значение", () => {
+    const t = text(markup(<OwnerGuideView allowed loading={false} facts={{ ...facts, settings: defaults.settings }} initialOpen="miner" />));
+    for (const s of ["Скорость добычи", "Кабинет → Экономика → Майнер", "Сейчас", "0,00013889 TON/ч", "Что делает.", "Если поднять.", "Если опустить.", "Прибавка за Мощность", "30%"]) expect(t).toContain(s);
+  });
+
+  it("глава «Награды игрокам»: реферальная награда помечена «пока не работает»", () => {
+    const t = text(markup(<OwnerGuideView allowed loading={false} facts={{ ...facts, settings: defaults.settings }} initialOpen="rewards" />));
+    expect(t).toContain("Реферальная награда");
+    expect(t).toContain("Начисление за приглашённых друзей ещё не подключено");
+    expect(t).toContain("пока не работает");
+  });
+
+  it("настройки не загрузились: в карточках «…»", () => {
+    const t = text(markup(<OwnerGuideView allowed loading={false} factsFailed initialOpen="upgrade" />));
+    expect(t).toContain("Цена попытки усиления");
+    expect(t).toContain("…");
   });
 
   it("глава «Касса»: текущие лимиты и пометки «пока не работает»", () => {

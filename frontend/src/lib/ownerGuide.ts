@@ -22,6 +22,8 @@ export type GuideFacts = {
   };
   miner: { ton_per_hour: string };
   daily: Record<string, { ton: string; xp: number; focus: number }>;
+  /** все настройки кабинета владельца без адресов кошельков */
+  settings?: Record<string, unknown>;
 };
 
 export const UNKNOWN = "…";
