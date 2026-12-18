@@ -24,6 +24,7 @@ CY = re.compile("[\u0400-\u04ff]")
 # Служебное: админка владельца, Касса, деплой и настройки экономики остаются по-русски
 STAFF: dict[str, object] = {
     "api/deploy.py": "*",
+    "api/owner_guide.py": "*",  # «Гид владельца» — только владелец и админы
     "api/tower.py": {"_owner"},
     "api/withdraw.py": {"review_withdraw", "payout_check"},
     "services/arena_config.py": "*",

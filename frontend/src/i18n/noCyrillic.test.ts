@@ -34,6 +34,10 @@ const STAFF = [
   "components/WithdrawCard.tsx", // Касса
   "components/KassaReviewInfo.tsx", // Касса: сведения для ручной проверки
   "lib/kassaReview.ts", // Касса: тексты метки ручной проверки
+  "pages/OwnerGuide.tsx", // «Гид владельца» — только владелец и админы, на русском
+  "lib/ownerGuide.ts", // «Гид владельца»: подстановка значений
+  "lib/ownerGuideContent.ts", // «Гид владельца»: текст глав
+  "lib/ownerGuideSettings.ts", // «Гид владельца»: описания настроек
   "components/PayoutButton.tsx",
   "components/PayoutSession.tsx",
   "components/PayoutWalletBar.tsx",

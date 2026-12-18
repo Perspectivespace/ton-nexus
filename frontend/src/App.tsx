@@ -27,6 +27,7 @@ export default function App() {
           <Route path="/owner" element={route("owner")} />
           <Route path="/inbox" element={route("inbox")} />
           <Route path="/withdraws" element={route("withdraws")} />
+          <Route path="/owner-guide" element={route("ownerGuide")} />
           <Route path="/deploy" element={route("deploy")} />
           <Route path="/roles" element={route("roles")} />
           <Route path="/tower" element={route("tower")} />
