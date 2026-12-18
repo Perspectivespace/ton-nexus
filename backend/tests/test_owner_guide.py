@@ -93,7 +93,7 @@ class GuideApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("project_address", body)
         self.assertNotIn("payout_wallet", body)
         data = r.json()
-        self.assertEqual(set(data), {"deposit", "payout", "withdraw", "miner", "daily"})
+        self.assertEqual(set(data), {"deposit", "payout", "withdraw", "miner", "daily", "settings"})
         self.assertEqual(data["deposit"], {"enabled": True, "min_ton": "0.1"})
         self.assertEqual(data["payout"], {"enabled": False})
         w = data["withdraw"]
@@ -130,6 +130,36 @@ class GuideApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(data["withdraw"]["review_threshold_ton"], "7")
         self.assertEqual(data["miner"]["ton_per_hour"], "0.0002")
         self.assertEqual(data["deposit"], {"enabled": False, "min_ton": "0.5"})
+
+    async def test_all_settings_for_guide(self):
+        async with self.S() as s:
+            s.add(EconomySetting(key="ton_deposits", value_json=json.dumps(
+                {"enabled": True, "project_address": _ADDR, "min_ton": "0.3", "poll_seconds": 20})))
+            s.add(EconomySetting(key="ton_payouts", value_json=json.dumps({"enabled": True, "payout_wallet": _PAYOUT})))
+            s.add(EconomySetting(key="miner_base_rate", value_json=json.dumps({"ton_per_hour": "0.0002"})))
+            await s.commit()
+        r = await self._get(OWNER)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertIsNone(_WALLET_RE.search(r.text))
+        self.assertNotIn("project_address", r.text)
+        self.assertNotIn("payout_wallet", r.text)
+        st = r.json()["settings"]
+        from app.services.economy_seed import DEFAULTS
+        self.assertEqual(set(st), set(DEFAULTS) | {"withdraw_limits"})
+        self.assertEqual(st["ton_deposits"], {"enabled": True, "min_ton": "0.3", "poll_seconds": 20, "address_set": True})
+        self.assertTrue(st["ton_payouts"]["address_set"])
+        self.assertEqual(st["miner_base_rate"], {"ton_per_hour": "0.0002"})
+        self.assertEqual(st["upgrade_base_cost"], {"ton": "0.02"})
+        self.assertNotIn("global_daily_ton", st["withdraw_limits"])
+        self.assertEqual(st["withdraw_limits"]["cooldown_hours"], 24)
+        self.assertNotIn("start_at", st["achievements"])
+        self.assertEqual(st["achievements"]["manual_from_ton"], "10")
+        self.assertIn("pool_ton", st["achievements"])
+        admin = next(_TG)
+        await self._make_admin(admin)
+        r = await self._get(admin)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertIsNone(_WALLET_RE.search(r.text))
 
 
 if __name__ == "__main__":
