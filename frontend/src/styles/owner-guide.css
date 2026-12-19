@@ -55,3 +55,168 @@
 
 /* подзаголовок главы переносится, а не обрезается многоточием */
 .og-accs .hp-acc-hd .sub { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* целевая карточка по ссылке из настроек: отступ прокрутки и короткая подсветка без свечения */
+.og-set { position: relative; scroll-margin-top: 16px; }
+.og-set::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px var(--neon), inset 3px 0 0 var(--neon);
+  opacity: 0; transition: opacity 280ms ease-out;
+}
+.og-set.og-set-hit::after { opacity: 1; }
+[data-theme="light"] .og-set::after {
+  box-shadow: inset 0 0 0 1.5px #006577, inset 3px 0 0 #006577;
+}
+@media (prefers-reduced-motion: reduce) {
+  .og-set::after { transition: none; }
+}
+
+/* ── Статические WebP-скриншоты экранов внутри глав гида ── */
+.og-shot {
+  margin: 2px 0;
+  border-radius: 6px;
+  border: 1px solid rgba(var(--neon-rgb), .24);
+  background: rgba(8, 12, 18, .92);
+  overflow: hidden;
+}
+.og-shot-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  transition: opacity .16s ease, transform .16s ease;
+}
+.og-shot-btn:active { opacity: .88; transform: scale(.992); }
+.og-shot-btn:focus-visible { outline: 2px solid var(--neon); outline-offset: -2px; }
+.og-shot-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 360px;
+  object-fit: cover;
+  object-position: top center;
+}
+.og-shot-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-top: 1px solid rgba(var(--neon-rgb), .16);
+  background: rgba(14, 19, 27, .96);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.og-shot-txt { color: var(--text-2); }
+.og-shot-zoom {
+  flex: none;
+  font-weight: 700;
+  color: var(--neon);
+  letter-spacing: .02em;
+}
+
+/* ── Лайтбокс увеличения скриншота (без backdrop-filter и без свечения) ── */
+.og-lb {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+  background: rgba(5, 8, 12, .92);
+  animation: og-lb-in .16s ease both;
+}
+@keyframes og-lb-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.og-lb-box {
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--neon-rgb), .38);
+  background: #0d121a;
+  overflow: hidden;
+  animation: og-lb-pop .18s ease both;
+}
+@keyframes og-lb-pop {
+  from { opacity: 0; transform: scale(.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+.og-lb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(var(--neon-rgb), .2);
+  background: #121924;
+}
+.og-lb-cap {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #edf4fa;
+}
+.og-lb-close {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(var(--neon-rgb), .42);
+  background: rgba(var(--neon-rgb), .14);
+  color: #e6fbff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity .14s ease, transform .14s ease;
+}
+.og-lb-close:active { opacity: .82; transform: scale(.97); }
+.og-lb-close:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+.og-lb-scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px;
+  background: #070b10;
+}
+.og-lb-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+/* Светлая тема */
+[data-theme="light"] .og-shot {
+  border-color: rgba(11, 20, 32, .16);
+  background: #eef3f8;
+}
+[data-theme="light"] .og-shot-cap {
+  border-top-color: rgba(11, 20, 32, .12);
+  background: #ffffff;
+}
+[data-theme="light"] .og-shot-txt { color: #2b3847; }
+[data-theme="light"] .og-shot-zoom { color: #006577; }
+[data-theme="light"] .og-lb { background: rgba(11, 18, 28, .86); }
+[data-theme="light"] .og-lb-box {
+  border-color: rgba(11, 20, 32, .22);
+  background: #ffffff;
+}
+[data-theme="light"] .og-lb-bar {
+  border-bottom-color: rgba(11, 20, 32, .12);
+  background: #f4f7fb;
+}
+[data-theme="light"] .og-lb-cap { color: #111b27; }
+[data-theme="light"] .og-lb-close {
+  border-color: #006577;
+  background: #006577;
+  color: #ffffff;
+}
+[data-theme="light"] .og-lb-scroll { background: #101720; }

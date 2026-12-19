@@ -1,4 +1,5 @@
-import { SETTINGS_CHAPTERS } from "@/lib/ownerGuideSettings";
+import { CARD_HASH_PREFIX, chapterForSetting, SETTINGS_CHAPTERS } from "@/lib/ownerGuideSettings";
+import { CHAPTER_SHOT, type GuideShotId } from "@/lib/ownerGuideShots";
 
 /**
  * Текст «Гида владельца», Главы «С чего начать», главы настроек владельца, «Деньги проекта», «Касса».
@@ -18,6 +19,8 @@ export type GuideBlock =
   | { t: "off"; text: string }
   | { t: "link"; label: string; sub: string; href: string }
   | { t: "toc"; items: { id: string; title: string; sub: string }[] }
+  /** статический WebP-скриншот экрана приложения */
+  | { t: "shot"; id: GuideShotId }
   /** карточки настроек из ownerGuideSettings.ts */
   | { t: "settings"; chapter: string };
 
@@ -38,6 +41,7 @@ export const CHAPTERS: GuideChapter[] = [
         "Внизу профиля есть раздел «Управление». Его видит только команда, игроки его не видят.",
         "В «Управлении» строки показаны по вашей роли. Справа у очередей стоит счётчик того, что ждёт решения.",
       ] },
+      { t: "shot", id: "profile-control" },
       { t: "head", text: "Роли" },
       { t: "kv", rows: [
         ["Владелец", "Всё: кабинет владельца с настройками экономики, Касса, модерация, назначение админов"],
@@ -46,6 +50,7 @@ export const CHAPTERS: GuideChapter[] = [
         ["Деплойер", "Обновление теста и прода, назначение владельцев. Денег и модерации не касается"],
       ] },
       { t: "note", text: "Админов назначает владелец в «Роли». Владельцев назначает только деплойер." },
+      { t: "shot", id: "owner-roles" },
       { t: "head", text: "Раздел «Управление»" },
       { t: "kv", rows: [
         ["Модерация", "Сдачи заданий на проверку и задания, ждущие публикации. Владелец и админы"],
@@ -67,12 +72,13 @@ export const CHAPTERS: GuideChapter[] = [
       { t: "note", text: "Все лимиты и параметры игры меняет владелец в кабинете. Поэтому цифры в этом гиде берутся из текущих настроек и меняются вместе с ними." },
     ],
   },
-  ...SETTINGS_CHAPTERS.map((c) => ({
-    id: c.id,
-    title: c.title,
-    sub: c.sub,
-    blocks: [{ t: "settings", chapter: c.id }] as GuideBlock[],
-  })),
+  ...SETTINGS_CHAPTERS.map((c) => {
+    const shotId = CHAPTER_SHOT[c.id];
+    const blocks: GuideBlock[] = shotId
+      ? [{ t: "shot", id: shotId }, { t: "settings", chapter: c.id }]
+      : [{ t: "settings", chapter: c.id }];
+    return { id: c.id, title: c.title, sub: c.sub, blocks };
+  }),
   {
     id: "money",
     title: "Деньги проекта",
@@ -150,3 +156,15 @@ export const CHAPTERS: GuideChapter[] = [
     ],
   },
 ];
+
+/** Разобрать hash URL (/owner-guide#miner или /owner-guide#card-miner_base_rate) */
+export function parseGuideHash(hash: string): { chapterId: string | null; cardKey: string | null } {
+  const raw = hash.replace(/^#/, "").trim();
+  if (!raw) return { chapterId: null, cardKey: null };
+  if (raw.startsWith(CARD_HASH_PREFIX)) {
+    const key = raw.slice(CARD_HASH_PREFIX.length);
+    const chapterId = chapterForSetting(key);
+    return chapterId ? { chapterId, cardKey: key } : { chapterId: null, cardKey: null };
+  }
+  return CHAPTERS.some((c) => c.id === raw) ? { chapterId: raw, cardKey: null } : { chapterId: null, cardKey: null };
+}

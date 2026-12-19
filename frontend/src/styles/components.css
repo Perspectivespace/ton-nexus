@@ -1091,3 +1091,23 @@ button.ui-stat.scan:disabled { opacity: 1; }
 /* Светлая тема: светлая «подложка в щелях» героя (.ui-lift::after) торчала полосой над верхом шторки и в её срезах.
    Пока открыта нижняя шторка, подложка прозрачна: за ней фон, затемнённый подложкой шторки, как по бокам. Тёмную тему не трогаем. */
 [data-theme="light"]:has(.ui-sheet-root[data-open]) .ui-lift::after { background: transparent; }
+
+/* Ссылка «Подробнее в гиде» в кабинете владельца (SettingsList, Достижения, Промо) */
+.ow-set-item { position: relative; }
+.ow-set-item + .ow-set-item::before {
+  content: ""; position: absolute; left: 16px; right: 0; top: 0; height: 1px;
+  background: linear-gradient(90deg, var(--line-strong), var(--line) 60%, transparent);
+}
+.ow-set-item .ui-row { min-height: 52px; padding-bottom: 4px; }
+.ow-set-guide { padding: 0 16px 10px; }
+.ow-guide-link {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 28px;
+  font: 500 12px/16px var(--f-sans); color: var(--neon); text-decoration: none;
+  transition: opacity var(--dur-fast) ease-out;
+}
+[data-theme="light"] .ow-guide-link { color: #006577; }
+.ow-guide-link:active { opacity: .75; }
+.ow-guide-link:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+.ow-guide-link .chev { flex: none; opacity: .8; }
+.ow-guide-link-sheet { margin-top: 8px; }
+.ow-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

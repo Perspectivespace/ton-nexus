@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
@@ -8,8 +9,9 @@ import { OwnerShell } from "@/components/owner/OwnerShell";
 import { ErrorPanel, List, ListRow, LoadingPanel, Panel, SectionLabel, Tag } from "@/components/ui";
 import { haptic } from "@/lib/haptics";
 import { fillGuide, guideVars, type GuideFacts } from "@/lib/ownerGuide";
-import { CHAPTERS, type GuideBlock } from "@/lib/ownerGuideContent";
-import { SETTINGS_CHAPTERS, type SettingGuide } from "@/lib/ownerGuideSettings";
+import { CHAPTERS, parseGuideHash, type GuideBlock } from "@/lib/ownerGuideContent";
+import { guideCardId, SETTINGS_CHAPTERS, type SettingGuide } from "@/lib/ownerGuideSettings";
+import { GUIDE_SHOTS, type GuideShot } from "@/lib/ownerGuideShots";
 import "@/styles/help.css";
 import "@/styles/owner-guide.css";
 
@@ -46,10 +48,92 @@ const ICON: Record<string, ReactNode> = {
 };
 
 
-function SettingCard({ item, settings }: { item: SettingGuide; settings: Record<string, unknown> | undefined }) {
+function ShotFigure({ shot, onZoom }: { shot: GuideShot; onZoom?: (shot: GuideShot) => void }) {
+  return (
+    <figure className="og-shot" data-shot={shot.id}>
+      <button
+        type="button"
+        className="og-shot-btn"
+        aria-label={`Увеличить скриншот: ${shot.caption}`}
+        onClick={() => {
+          haptic.tap();
+          onZoom?.(shot);
+        }}
+      >
+        <img
+          src={shot.src}
+          alt={shot.alt}
+          width={shot.w}
+          height={shot.h}
+          loading="lazy"
+          decoding="async"
+          className="og-shot-img"
+        />
+      </button>
+      <figcaption className="og-shot-cap">
+        <span className="og-shot-txt">{shot.caption}</span>
+        <span className="og-shot-zoom" aria-hidden>Увеличить</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+function ShotLightbox({ shot, onClose }: { shot: GuideShot; onClose: () => void }) {
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  const node = (
+    <div
+      className="og-lb"
+      role="dialog"
+      aria-modal="true"
+      aria-label={shot.caption}
+      onClick={onClose}
+    >
+      <div className="og-lb-box" onClick={(e) => e.stopPropagation()}>
+        <div className="og-lb-bar">
+          <p className="og-lb-cap">{shot.caption}</p>
+          <button
+            type="button"
+            className="og-lb-close"
+            aria-label="Закрыть просмотр"
+            onClick={() => {
+              haptic.tap();
+              onClose();
+            }}
+          >
+            Закрыть
+          </button>
+        </div>
+        <div className="og-lb-scroll">
+          <img
+            src={shot.src}
+            alt={shot.alt}
+            width={shot.w}
+            height={shot.h}
+            className="og-lb-img"
+          />
+        </div>
+      </div>
+    </div>
+  );
+  return typeof document !== "undefined" ? createPortal(node, document.body) : node;
+}
+
+function SettingCard({ item, settings, highlighted }: { item: SettingGuide; settings: Record<string, unknown> | undefined; highlighted?: boolean }) {
   const rows = settings ? item.values(settings) : item.values({});
   return (
-    <section className="og-set" data-setting={item.key} aria-label={item.title}>
+    <section id={guideCardId(item.key)} className={highlighted ? "og-set og-set-hit" : "og-set"} data-setting={item.key} aria-label={item.title}>
       <div className="og-set-hd">
         <h3 className="og-set-ttl">{item.title}</h3>
         {item.off && <Tag tone="amber">пока не работает</Tag>}
@@ -91,8 +175,8 @@ function SettingCard({ item, settings }: { item: SettingGuide; settings: Record<
   );
 }
 
-function Blocks({ blocks, vars, onJump, settings }: {
-  blocks: GuideBlock[]; vars: Record<string, string>; onJump: (id: string) => void; settings?: Record<string, unknown>;
+function Blocks({ blocks, vars, onJump, settings, highlightedCard, onZoom }: {
+  blocks: GuideBlock[]; vars: Record<string, string>; onJump: (id: string) => void; settings?: Record<string, unknown>; highlightedCard?: string | null; onZoom?: (shot: GuideShot) => void;
 }) {
   const f = (s: string) => fillGuide(s, vars);
   return (
@@ -150,13 +234,17 @@ function Blocks({ blocks, vars, onJump, settings }: {
                 <IconChevron size={18} className="chev" />
               </a>
             );
+          case "shot": {
+            const shot = GUIDE_SHOTS[b.id];
+            return shot ? <ShotFigure key={i} shot={shot} onZoom={onZoom} /> : null;
+          }
           case "settings": {
             const ch = SETTINGS_CHAPTERS.find((c) => c.id === b.chapter);
             if (!ch) return null;
             return (
               <div key={i} className="og-sets">
                 <p className="hp-lead">{ch.lead}</p>
-                {ch.items.map((it) => <SettingCard key={it.key} item={it} settings={settings} />)}
+                {ch.items.map((it) => <SettingCard key={it.key} item={it} settings={settings} highlighted={highlightedCard === it.key} />)}
               </div>
             );
           }
@@ -207,14 +295,20 @@ function Chapter({ id, icon, title, sub, open, onToggle, children }: {
   );
 }
 
-export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOpen = null }: {
+export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOpen = null, highlightedCard = null, back = "/wallet" }: {
   allowed: boolean;
   loading: boolean;
   facts?: GuideFacts;
   factsFailed?: boolean;
   initialOpen?: string | null;
+  highlightedCard?: string | null;
+  back?: string;
 }) {
   const [open, setOpen] = useState<string | null>(initialOpen);
+  const [zoom, setZoom] = useState<GuideShot | null>(null);
+  useEffect(() => {
+    if (initialOpen) setOpen(initialOpen);
+  }, [initialOpen]);
   const vars = useMemo(() => guideVars(facts), [facts]);
   const jump = (id: string) => {
     setOpen(id);
@@ -233,7 +327,7 @@ export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOp
   const toc = CHAPTERS.map((c) => ({ id: c.id, title: c.title, sub: c.sub }));
 
   return (
-    <OwnerShell eyebrow="Управление" title="Гид владельца" back="/wallet">
+    <OwnerShell eyebrow="Управление" title="Гид владельца" back={back}>
       <Panel cut="s" lift={false} className="og-intro">
         <p className="hp-lead">Настройки и механики приложения: что где лежит, кто что может и на что влияет каждая настройка.</p>
         <p className="hp-tx sm">Цифры в тексте берутся из текущих настроек владельца.</p>
@@ -261,10 +355,11 @@ export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOp
             open={open === c.id}
             onToggle={() => setOpen((cur) => (cur === c.id ? null : c.id))}
           >
-            <Blocks blocks={c.blocks} vars={vars} onJump={jump} settings={facts?.settings} />
+            <Blocks blocks={c.blocks} vars={vars} onJump={jump} settings={facts?.settings} highlightedCard={highlightedCard} onZoom={setZoom} />
           </Chapter>
         ))}
       </div>
+      {zoom && <ShotLightbox shot={zoom} onClose={() => setZoom(null)} />}
     </OwnerShell>
   );
 }
@@ -274,18 +369,42 @@ export function OwnerGuide() {
   const allowed = !!(me?.is_owner || me?.is_admin);
   const q = useGuideFacts(allowed);
   const loc = useLocation();
-  const hash = loc.hash.replace(/^#/, "");
-  const initial = CHAPTERS.some((c) => c.id === hash) ? hash : null;
+  const { chapterId, cardKey } = useMemo(() => parseGuideHash(loc.hash), [loc.hash]);
+  const [hit, setHit] = useState<string | null>(cardKey);
+  const rawBack = (loc.state as { back?: unknown } | null)?.back;
+  const back = typeof rawBack === "string" && rawBack.startsWith("/") ? rawBack : "/wallet";
+
   useEffect(() => {
-    if (initial) window.setTimeout(() => document.getElementById(`og-${initial}`)?.scrollIntoView({ block: "start" }), 100);
-  }, [initial]);
+    if (!allowed || isLoading) return;
+    if (cardKey) {
+      setHit(cardKey);
+      const scrollTimer = window.setTimeout(() => {
+        document.getElementById(guideCardId(cardKey))?.scrollIntoView({ block: "start", behavior: "smooth" });
+      }, 90);
+      const clearTimer = window.setTimeout(() => setHit(null), 2400);
+      return () => {
+        window.clearTimeout(scrollTimer);
+        window.clearTimeout(clearTimer);
+      };
+    }
+    setHit(null);
+    if (chapterId) {
+      const scrollTimer = window.setTimeout(() => {
+        document.getElementById(`og-${chapterId}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+      }, 90);
+      return () => window.clearTimeout(scrollTimer);
+    }
+  }, [allowed, isLoading, chapterId, cardKey]);
+
   return (
     <OwnerGuideView
       allowed={allowed}
       loading={isLoading}
       facts={q.data}
       factsFailed={allowed && q.isError}
-      initialOpen={initial}
+      initialOpen={chapterId}
+      highlightedCard={hit}
+      back={back}
     />
   );
 }

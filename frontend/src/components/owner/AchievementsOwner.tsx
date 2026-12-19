@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import {
   ACH_BRANCHES,
@@ -9,6 +10,9 @@ import {
   type AchSettings,
 } from "@/api/achievements";
 import { INTEGRITY_TIER_RU } from "@/lib/settingsMeta";
+import { IconChevron } from "@/components/icons";
+import { haptic } from "@/lib/haptics";
+import { guideCardUrl } from "@/lib/ownerGuideSettings";
 import { Button, EmptyPanel, ErrorPanel, Field, List, ListRow, LoadingPanel, Panel, SectionLabel, StatTile, StatusPill, useToast } from "@/components/ui";
 import { MINER_LEVEL_MAX_FALLBACK } from "@/components/achievements/text";
 
@@ -251,7 +255,13 @@ function SettingsForm() {
 
   return (
     <div className="space-y-3">
-      <SectionLabel>Настройка</SectionLabel>
+      <div className="ow-sec-head">
+        <SectionLabel>Настройка</SectionLabel>
+        <Link to={guideCardUrl("achievements")} state={{ back: "/owner?tab=achievements" }} className="ow-guide-link" onClick={() => haptic.tap()}>
+          Подробнее в гиде
+          <IconChevron size={14} className="chev" />
+        </Link>
+      </div>
       <Panel level="e1" cut="m" className="grid grid-cols-2 gap-x-2 gap-y-3 p-4" lift={false}>
         <Toggle label="Достижения" value={draft.enabled} onChange={(v) => setDraft({ ...draft, enabled: v })} hint="Выкл — новые ступени не выдаются" />
         <Field label="Подтверждать от" unit="TON" hint="Награды от этой суммы ждут вас">
