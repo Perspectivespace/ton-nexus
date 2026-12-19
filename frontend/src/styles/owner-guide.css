@@ -55,3 +55,18 @@
 
 /* подзаголовок главы переносится, а не обрезается многоточием */
 .og-accs .hp-acc-hd .sub { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* целевая карточка по ссылке из настроек: отступ прокрутки и короткая подсветка без свечения */
+.og-set { position: relative; scroll-margin-top: 16px; }
+.og-set::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px var(--neon), inset 3px 0 0 var(--neon);
+  opacity: 0; transition: opacity 280ms ease-out;
+}
+.og-set.og-set-hit::after { opacity: 1; }
+[data-theme="light"] .og-set::after {
+  box-shadow: inset 0 0 0 1.5px #006577, inset 3px 0 0 #006577;
+}
+@media (prefers-reduced-motion: reduce) {
+  .og-set::after { transition: none; }
+}

@@ -1,4 +1,8 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { IconChevron } from "@/components/icons";
+import { haptic } from "@/lib/haptics";
+import { chapterForSetting, guideCardUrl } from "@/lib/ownerGuideSettings";
 import { useEconomyUpdate, type EconomySetting } from "@/api/hooks";
 import { SettingEditor } from "@/components/SettingEditor";
 import { SETTINGS, summarize } from "@/lib/settingsMeta";
@@ -50,12 +54,26 @@ export function SettingsList({ items, onSaved }: { items: EconomySetting[]; onSa
           <SectionLabel>{GROUP_RU[g]}</SectionLabel>
           <List>
             {list.map((s) => (
-              <ListRow
-                key={s.key}
-                title={titleOf(s)}
-                sub={<span className="ui-num s-s text-[var(--text-2)]">{summarize(s.key, s.value)}</span>}
-                onClick={() => setOpenKey(s.key)}
-              />
+              <div key={s.key} className="ow-set-item">
+                <ListRow
+                  title={titleOf(s)}
+                  sub={<span className="ui-num s-s text-[var(--text-2)]">{summarize(s.key, s.value)}</span>}
+                  onClick={() => setOpenKey(s.key)}
+                />
+                {chapterForSetting(s.key) && (
+                  <div className="ow-set-guide">
+                    <Link
+                      to={guideCardUrl(s.key)}
+                      state={{ back: "/owner?tab=economy" }}
+                      className="ow-guide-link"
+                      onClick={() => haptic.tap()}
+                    >
+                      Подробнее в гиде
+                      <IconChevron size={14} className="chev" />
+                    </Link>
+                  </div>
+                )}
+              </div>
             ))}
           </List>
         </section>
@@ -112,6 +130,17 @@ function SettingSheet({ item, onClose, onSaved }: { item: EconomySetting | null;
             <div className="ow-about">
               <p className="ui-label">Что меняет в игре</p>
               <p className="ui-sec">{about}</p>
+              {chapterForSetting(shown.key) && (
+                <Link
+                  to={guideCardUrl(shown.key)}
+                  state={{ back: "/owner?tab=economy" }}
+                  className="ow-guide-link ow-guide-link-sheet"
+                  onClick={() => { haptic.tap(); onClose(); }}
+                >
+                  Подробнее в гиде
+                  <IconChevron size={14} className="chev" />
+                </Link>
+              )}
             </div>
           )}
           {/* key — чтобы черновик сбрасывался при открытии другой настройки */}

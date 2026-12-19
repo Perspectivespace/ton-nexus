@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { IconChevron } from "@/components/icons";
+import { haptic } from "@/lib/haptics";
+import { guideCardUrl } from "@/lib/ownerGuideSettings";
 import {
   useMe,
   useEconomySettings,
@@ -170,6 +173,13 @@ function PromosTab() {
   if (error) return <ErrorPanel message="Не удалось загрузить промокоды" />;
   return (
     <div className="space-y-4">
+      <div className="ow-sec-head">
+        <SectionLabel>Промокоды</SectionLabel>
+        <Link to={guideCardUrl("promos")} state={{ back: "/owner?tab=promos" }} className="ow-guide-link" onClick={() => haptic.tap()}>
+          Подробнее в гиде
+          <IconChevron size={14} className="chev" />
+        </Link>
+      </div>
       <PromoCreatePanel />
       {!data?.length ? (
         <EmptyPanel title="Нет промокодов" body="Создайте первый код выше." />
@@ -273,11 +283,15 @@ export function Owner() {
   const isOwner = !!me?.is_owner;
   const { data, isLoading, error, refetch, isFetching } =
     useEconomySettings(isOwner);
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const asked = params.get("tab");
-  const [tab, setTab] = useState<Tab>(
+  const [tab, setTabState] = useState<Tab>(
     asked && (TABS as readonly string[]).includes(asked) ? (asked as Tab) : "overview",
   );
+  const setTab = (next: Tab) => {
+    setTabState(next);
+    setParams({ tab: next }, { replace: true });
+  };
 
   // Деплой живёт на своём экране: старые ссылки `/owner?tab=deploy` (и деплойер без кабинета) — туда.
   if (asked === "deploy" || (!meLoading && !isOwner && me?.can_deploy)) {

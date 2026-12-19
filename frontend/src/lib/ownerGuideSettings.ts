@@ -773,3 +773,23 @@ export const DESCRIBED_KEYS: string[] = SETTINGS_CHAPTERS.flatMap((c) => c.items
 
 /** Название настройки как в кабинете (для проверки совпадения) */
 export const cabinetTitle = (key: string) => SETTINGS[key]?.title;
+
+export const CARD_HASH_PREFIX = "card-";
+
+/** DOM id карточки настройки в /owner-guide */
+export function guideCardId(key: string): string {
+  return `${CARD_HASH_PREFIX}${key}`;
+}
+
+/** Прямая ссылка на карточку настройки в /owner-guide */
+export function guideCardUrl(key: string): string {
+  return `/owner-guide#${guideCardId(key)}`;
+}
+
+/** id главы, в которой лежит карточка настройки */
+export function chapterForSetting(key: string): string | null {
+  for (const ch of SETTINGS_CHAPTERS) {
+    if (ch.items.some((it) => it.key === key)) return ch.id;
+  }
+  return null;
+}

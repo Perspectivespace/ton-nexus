@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SETTINGS } from "@/lib/settingsMeta";
-import { bpToPct, DESCRIBED_KEYS, fracToPct, SETTINGS_CHAPTERS } from "./ownerGuideSettings";
+import { bpToPct, chapterForSetting, DESCRIBED_KEYS, fracToPct, guideCardId, guideCardUrl, SETTINGS_CHAPTERS } from "./ownerGuideSettings";
+import { parseGuideHash } from "./ownerGuideContent";
 import defaults from "./ownerGuideDefaults.fixture.json";
 
 const settings = defaults.settings as Record<string, unknown>;
@@ -67,5 +68,20 @@ describe("описания настроек владельца", () => {
 
   it("в описаниях нет длинных тире", () => {
     expect(JSON.stringify(SETTINGS_CHAPTERS.map((c) => [c.lead, c.items.map((i) => [i.does, i.up, i.down, i.risk, i.off, i.partial, i.fields])])).includes("\u2014")).toBe(false);
+  });
+
+  it("каждая настройка кабинета ведёт на существующий якорь карточки в гиде", () => {
+    const keys = [...Object.keys(SETTINGS), "achievements", "promos"];
+    for (const key of keys) {
+      const ch = chapterForSetting(key);
+      expect(ch, key).toBeTruthy();
+      const url = guideCardUrl(key);
+      expect(url).toBe(`/owner-guide#${guideCardId(key)}`);
+      const parsed = parseGuideHash(`#${guideCardId(key)}`);
+      expect(parsed).toEqual({ chapterId: ch, cardKey: key });
+    }
+    expect(parseGuideHash("#miner")).toEqual({ chapterId: "miner", cardKey: null });
+    expect(parseGuideHash("#card-nonexistent")).toEqual({ chapterId: null, cardKey: null });
+    expect(parseGuideHash("")).toEqual({ chapterId: null, cardKey: null });
   });
 });

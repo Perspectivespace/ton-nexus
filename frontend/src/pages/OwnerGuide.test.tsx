@@ -85,4 +85,19 @@ describe("экран «Гид владельца»", () => {
     expect(t).toContain("Настройки сейчас не загрузились");
     expect(t).toContain("Минимальный вывод … TON");
   });
+
+  it("целевая карточка получает стабильный id и класс подсветки", () => {
+    const html = markup(
+      <OwnerGuideView
+        allowed
+        loading={false}
+        facts={{ ...facts, settings: defaults.settings }}
+        initialOpen="miner"
+        highlightedCard="miner_base_rate"
+        back="/owner?tab=economy"
+      />,
+    );
+    expect(html).toContain('id="card-miner_base_rate"');
+    expect(html).toContain('class="og-set og-set-hit"');
+  });
 });

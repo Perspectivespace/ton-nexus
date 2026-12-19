@@ -1,4 +1,4 @@
-import { SETTINGS_CHAPTERS } from "@/lib/ownerGuideSettings";
+import { CARD_HASH_PREFIX, chapterForSetting, SETTINGS_CHAPTERS } from "@/lib/ownerGuideSettings";
 
 /**
  * Текст «Гида владельца», Главы «С чего начать», главы настроек владельца, «Деньги проекта», «Касса».
@@ -150,3 +150,15 @@ export const CHAPTERS: GuideChapter[] = [
     ],
   },
 ];
+
+/** Разобрать hash URL (/owner-guide#miner или /owner-guide#card-miner_base_rate) */
+export function parseGuideHash(hash: string): { chapterId: string | null; cardKey: string | null } {
+  const raw = hash.replace(/^#/, "").trim();
+  if (!raw) return { chapterId: null, cardKey: null };
+  if (raw.startsWith(CARD_HASH_PREFIX)) {
+    const key = raw.slice(CARD_HASH_PREFIX.length);
+    const chapterId = chapterForSetting(key);
+    return chapterId ? { chapterId, cardKey: key } : { chapterId: null, cardKey: null };
+  }
+  return CHAPTERS.some((c) => c.id === raw) ? { chapterId: raw, cardKey: null } : { chapterId: null, cardKey: null };
+}

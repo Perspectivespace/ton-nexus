@@ -8,8 +8,8 @@ import { OwnerShell } from "@/components/owner/OwnerShell";
 import { ErrorPanel, List, ListRow, LoadingPanel, Panel, SectionLabel, Tag } from "@/components/ui";
 import { haptic } from "@/lib/haptics";
 import { fillGuide, guideVars, type GuideFacts } from "@/lib/ownerGuide";
-import { CHAPTERS, type GuideBlock } from "@/lib/ownerGuideContent";
-import { SETTINGS_CHAPTERS, type SettingGuide } from "@/lib/ownerGuideSettings";
+import { CHAPTERS, parseGuideHash, type GuideBlock } from "@/lib/ownerGuideContent";
+import { guideCardId, SETTINGS_CHAPTERS, type SettingGuide } from "@/lib/ownerGuideSettings";
 import "@/styles/help.css";
 import "@/styles/owner-guide.css";
 
@@ -46,10 +46,10 @@ const ICON: Record<string, ReactNode> = {
 };
 
 
-function SettingCard({ item, settings }: { item: SettingGuide; settings: Record<string, unknown> | undefined }) {
+function SettingCard({ item, settings, highlighted }: { item: SettingGuide; settings: Record<string, unknown> | undefined; highlighted?: boolean }) {
   const rows = settings ? item.values(settings) : item.values({});
   return (
-    <section className="og-set" data-setting={item.key} aria-label={item.title}>
+    <section id={guideCardId(item.key)} className={highlighted ? "og-set og-set-hit" : "og-set"} data-setting={item.key} aria-label={item.title}>
       <div className="og-set-hd">
         <h3 className="og-set-ttl">{item.title}</h3>
         {item.off && <Tag tone="amber">пока не работает</Tag>}
@@ -91,8 +91,8 @@ function SettingCard({ item, settings }: { item: SettingGuide; settings: Record<
   );
 }
 
-function Blocks({ blocks, vars, onJump, settings }: {
-  blocks: GuideBlock[]; vars: Record<string, string>; onJump: (id: string) => void; settings?: Record<string, unknown>;
+function Blocks({ blocks, vars, onJump, settings, highlightedCard }: {
+  blocks: GuideBlock[]; vars: Record<string, string>; onJump: (id: string) => void; settings?: Record<string, unknown>; highlightedCard?: string | null;
 }) {
   const f = (s: string) => fillGuide(s, vars);
   return (
@@ -156,7 +156,7 @@ function Blocks({ blocks, vars, onJump, settings }: {
             return (
               <div key={i} className="og-sets">
                 <p className="hp-lead">{ch.lead}</p>
-                {ch.items.map((it) => <SettingCard key={it.key} item={it} settings={settings} />)}
+                {ch.items.map((it) => <SettingCard key={it.key} item={it} settings={settings} highlighted={highlightedCard === it.key} />)}
               </div>
             );
           }
@@ -207,14 +207,19 @@ function Chapter({ id, icon, title, sub, open, onToggle, children }: {
   );
 }
 
-export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOpen = null }: {
+export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOpen = null, highlightedCard = null, back = "/wallet" }: {
   allowed: boolean;
   loading: boolean;
   facts?: GuideFacts;
   factsFailed?: boolean;
   initialOpen?: string | null;
+  highlightedCard?: string | null;
+  back?: string;
 }) {
   const [open, setOpen] = useState<string | null>(initialOpen);
+  useEffect(() => {
+    if (initialOpen) setOpen(initialOpen);
+  }, [initialOpen]);
   const vars = useMemo(() => guideVars(facts), [facts]);
   const jump = (id: string) => {
     setOpen(id);
@@ -233,7 +238,7 @@ export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOp
   const toc = CHAPTERS.map((c) => ({ id: c.id, title: c.title, sub: c.sub }));
 
   return (
-    <OwnerShell eyebrow="Управление" title="Гид владельца" back="/wallet">
+    <OwnerShell eyebrow="Управление" title="Гид владельца" back={back}>
       <Panel cut="s" lift={false} className="og-intro">
         <p className="hp-lead">Настройки и механики приложения: что где лежит, кто что может и на что влияет каждая настройка.</p>
         <p className="hp-tx sm">Цифры в тексте берутся из текущих настроек владельца.</p>
@@ -261,7 +266,7 @@ export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOp
             open={open === c.id}
             onToggle={() => setOpen((cur) => (cur === c.id ? null : c.id))}
           >
-            <Blocks blocks={c.blocks} vars={vars} onJump={jump} settings={facts?.settings} />
+            <Blocks blocks={c.blocks} vars={vars} onJump={jump} settings={facts?.settings} highlightedCard={highlightedCard} />
           </Chapter>
         ))}
       </div>
@@ -274,18 +279,42 @@ export function OwnerGuide() {
   const allowed = !!(me?.is_owner || me?.is_admin);
   const q = useGuideFacts(allowed);
   const loc = useLocation();
-  const hash = loc.hash.replace(/^#/, "");
-  const initial = CHAPTERS.some((c) => c.id === hash) ? hash : null;
+  const { chapterId, cardKey } = useMemo(() => parseGuideHash(loc.hash), [loc.hash]);
+  const [hit, setHit] = useState<string | null>(cardKey);
+  const rawBack = (loc.state as { back?: unknown } | null)?.back;
+  const back = typeof rawBack === "string" && rawBack.startsWith("/") ? rawBack : "/wallet";
+
   useEffect(() => {
-    if (initial) window.setTimeout(() => document.getElementById(`og-${initial}`)?.scrollIntoView({ block: "start" }), 100);
-  }, [initial]);
+    if (!allowed || isLoading) return;
+    if (cardKey) {
+      setHit(cardKey);
+      const scrollTimer = window.setTimeout(() => {
+        document.getElementById(guideCardId(cardKey))?.scrollIntoView({ block: "start", behavior: "smooth" });
+      }, 90);
+      const clearTimer = window.setTimeout(() => setHit(null), 2400);
+      return () => {
+        window.clearTimeout(scrollTimer);
+        window.clearTimeout(clearTimer);
+      };
+    }
+    setHit(null);
+    if (chapterId) {
+      const scrollTimer = window.setTimeout(() => {
+        document.getElementById(`og-${chapterId}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+      }, 90);
+      return () => window.clearTimeout(scrollTimer);
+    }
+  }, [allowed, isLoading, chapterId, cardKey]);
+
   return (
     <OwnerGuideView
       allowed={allowed}
       loading={isLoading}
       facts={q.data}
       factsFailed={allowed && q.isError}
-      initialOpen={initial}
+      initialOpen={chapterId}
+      highlightedCard={hit}
+      back={back}
     />
   );
 }
