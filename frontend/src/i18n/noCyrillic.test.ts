@@ -38,6 +38,7 @@ const STAFF = [
   "lib/ownerGuide.ts", // «Гид владельца»: подстановка значений
   "lib/ownerGuideContent.ts", // «Гид владельца»: текст глав
   "lib/ownerGuideSettings.ts", // «Гид владельца»: описания настроек
+  "lib/ownerGuideShots.ts", // «Гид владельца»: подписи к скриншотам
   "components/PayoutButton.tsx",
   "components/PayoutSession.tsx",
   "components/PayoutWalletBar.tsx",

@@ -13,6 +13,7 @@ import { MemoryRouter } from "react-router-dom";
 import type { GuideFacts } from "@/lib/ownerGuide";
 import { CALC_URL } from "@/lib/ownerGuideContent";
 import defaults from "@/lib/ownerGuideDefaults.fixture.json";
+import { GUIDE_SHOTS } from "@/lib/ownerGuideShots";
 import { OwnerGuideView } from "./OwnerGuide";
 
 const facts: GuideFacts = {
@@ -99,5 +100,19 @@ describe("экран «Гид владельца»", () => {
     );
     expect(html).toContain('id="card-miner_base_rate"');
     expect(html).toContain('class="og-set og-set-hit"');
+  });
+
+  it("встраивает статические WebP-скриншоты с размерами, lazy-loading и подписями без длинного тире", () => {
+    const html = markup(<OwnerGuideView allowed loading={false} facts={{ ...facts, settings: defaults.settings }} />);
+    const shots = Object.values(GUIDE_SHOTS);
+    expect(shots.length).toBeGreaterThanOrEqual(8);
+    expect(shots.length).toBeLessThanOrEqual(10);
+    for (const s of shots) {
+      expect(s.caption).not.toContain("—");
+      expect(html).toContain(`data-shot="${s.id}"`);
+      expect(html).toContain(`width="${s.w}"`);
+      expect(html).toContain(`height="${s.h}"`);
+      expect(html).toContain('loading="lazy"');
+    }
   });
 });

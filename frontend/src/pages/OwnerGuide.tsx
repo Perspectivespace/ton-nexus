@@ -10,6 +10,7 @@ import { haptic } from "@/lib/haptics";
 import { fillGuide, guideVars, type GuideFacts } from "@/lib/ownerGuide";
 import { CHAPTERS, parseGuideHash, type GuideBlock } from "@/lib/ownerGuideContent";
 import { guideCardId, SETTINGS_CHAPTERS, type SettingGuide } from "@/lib/ownerGuideSettings";
+import { GUIDE_SHOTS, type GuideShot } from "@/lib/ownerGuideShots";
 import "@/styles/help.css";
 import "@/styles/owner-guide.css";
 
@@ -45,6 +46,87 @@ const ICON: Record<string, ReactNode> = {
   kassa: <IconOut size={20} />,
 };
 
+
+function ShotFigure({ shot, onZoom }: { shot: GuideShot; onZoom?: (shot: GuideShot) => void }) {
+  return (
+    <figure className="og-shot" data-shot={shot.id}>
+      <button
+        type="button"
+        className="og-shot-btn"
+        aria-label={`Увеличить скриншот: ${shot.caption}`}
+        onClick={() => {
+          haptic.tap();
+          onZoom?.(shot);
+        }}
+      >
+        <img
+          src={shot.src}
+          alt={shot.alt}
+          width={shot.w}
+          height={shot.h}
+          loading="lazy"
+          decoding="async"
+          className="og-shot-img"
+        />
+      </button>
+      <figcaption className="og-shot-cap">
+        <span className="og-shot-txt">{shot.caption}</span>
+        <span className="og-shot-zoom" aria-hidden>Увеличить</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+function ShotLightbox({ shot, onClose }: { shot: GuideShot; onClose: () => void }) {
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="og-lb"
+      role="dialog"
+      aria-modal="true"
+      aria-label={shot.caption}
+      onClick={onClose}
+    >
+      <div className="og-lb-box" onClick={(e) => e.stopPropagation()}>
+        <div className="og-lb-bar">
+          <p className="og-lb-cap">{shot.caption}</p>
+          <button
+            type="button"
+            className="og-lb-close"
+            aria-label="Закрыть просмотр"
+            onClick={() => {
+              haptic.tap();
+              onClose();
+            }}
+          >
+            Закрыть
+          </button>
+        </div>
+        <div className="og-lb-scroll">
+          <img
+            src={shot.src}
+            alt={shot.alt}
+            width={shot.w}
+            height={shot.h}
+            className="og-lb-img"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function SettingCard({ item, settings, highlighted }: { item: SettingGuide; settings: Record<string, unknown> | undefined; highlighted?: boolean }) {
   const rows = settings ? item.values(settings) : item.values({});
@@ -91,8 +173,8 @@ function SettingCard({ item, settings, highlighted }: { item: SettingGuide; sett
   );
 }
 
-function Blocks({ blocks, vars, onJump, settings, highlightedCard }: {
-  blocks: GuideBlock[]; vars: Record<string, string>; onJump: (id: string) => void; settings?: Record<string, unknown>; highlightedCard?: string | null;
+function Blocks({ blocks, vars, onJump, settings, highlightedCard, onZoom }: {
+  blocks: GuideBlock[]; vars: Record<string, string>; onJump: (id: string) => void; settings?: Record<string, unknown>; highlightedCard?: string | null; onZoom?: (shot: GuideShot) => void;
 }) {
   const f = (s: string) => fillGuide(s, vars);
   return (
@@ -150,6 +232,10 @@ function Blocks({ blocks, vars, onJump, settings, highlightedCard }: {
                 <IconChevron size={18} className="chev" />
               </a>
             );
+          case "shot": {
+            const shot = GUIDE_SHOTS[b.id];
+            return shot ? <ShotFigure key={i} shot={shot} onZoom={onZoom} /> : null;
+          }
           case "settings": {
             const ch = SETTINGS_CHAPTERS.find((c) => c.id === b.chapter);
             if (!ch) return null;
@@ -217,6 +303,7 @@ export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOp
   back?: string;
 }) {
   const [open, setOpen] = useState<string | null>(initialOpen);
+  const [zoom, setZoom] = useState<GuideShot | null>(null);
   useEffect(() => {
     if (initialOpen) setOpen(initialOpen);
   }, [initialOpen]);
@@ -266,10 +353,11 @@ export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOp
             open={open === c.id}
             onToggle={() => setOpen((cur) => (cur === c.id ? null : c.id))}
           >
-            <Blocks blocks={c.blocks} vars={vars} onJump={jump} settings={facts?.settings} highlightedCard={highlightedCard} />
+            <Blocks blocks={c.blocks} vars={vars} onJump={jump} settings={facts?.settings} highlightedCard={highlightedCard} onZoom={setZoom} />
           </Chapter>
         ))}
       </div>
+      {zoom && <ShotLightbox shot={zoom} onClose={() => setZoom(null)} />}
     </OwnerShell>
   );
 }
