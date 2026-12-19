@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
@@ -91,7 +92,7 @@ function ShotLightbox({ shot, onClose }: { shot: GuideShot; onClose: () => void 
     };
   }, [onClose]);
 
-  return (
+  const node = (
     <div
       className="og-lb"
       role="dialog"
@@ -126,6 +127,7 @@ function ShotLightbox({ shot, onClose }: { shot: GuideShot; onClose: () => void 
       </div>
     </div>
   );
+  return typeof document !== "undefined" ? createPortal(node, document.body) : node;
 }
 
 function SettingCard({ item, settings, highlighted }: { item: SettingGuide; settings: Record<string, unknown> | undefined; highlighted?: boolean }) {
