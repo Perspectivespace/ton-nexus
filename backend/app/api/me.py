@@ -33,6 +33,7 @@ class MinerOut(BaseModel):
 class OnboardingOut(BaseModel):
     intro_done: bool
     hints: list[str]
+    owner_tour_done: bool = False
 
 
 class MeOut(BaseModel):
@@ -118,6 +119,7 @@ class OnboardingIn(BaseModel):
     intro_done: bool | None = None
     hint: str | None = None
     reset: bool = False
+    owner_tour_done: bool | None = None
 
 
 @router.put("/onboarding", response_model=OnboardingOut)
@@ -128,7 +130,13 @@ async def set_onboarding(
 ):
     """Знакомство: отметить вводные экраны / подсказку раздела показанными или начать заново (Профиль → Настройки)."""
     try:
-        out = onb.apply(user, intro_done=body.intro_done, hint=body.hint, reset=body.reset)
+        out = onb.apply(
+            user,
+            intro_done=body.intro_done,
+            hint=body.hint,
+            reset=body.reset,
+            owner_tour_done=body.owner_tour_done,
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail={"code": "bad_hint", "supported": list(onb.HINTS)}) from e
     await db.commit()

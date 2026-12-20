@@ -1,0 +1,152 @@
+/* ── Экскурсия «Гида владельца» (components/owner/OwnerTour.tsx).
+   Без backdrop-filter и без анимированного свечения; движение только transform и opacity. */
+
+.ot {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(80% 50% at 50% 30%, rgba(43, 245, 255, .07), transparent 70%), var(--bg);
+  touch-action: pan-y;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 0 calc(env(safe-area-inset-bottom, 0px) + 20px);
+  overflow: hidden;
+}
+[data-theme="light"] .ot {
+  background: radial-gradient(80% 50% at 50% 30%, var(--neon-soft), transparent 70%), var(--bg);
+}
+
+.ot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 16px;
+  max-width: 32rem;
+  width: 100%;
+  margin: 0 auto;
+}
+.ot-step {
+  font: 600 12px/1 var(--f-mono, "JetBrains Mono"), monospace;
+  letter-spacing: .08em;
+  color: var(--text-2);
+}
+.ot-top .ui-btn.ghost {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.ot-view {
+  flex: 1;
+  overflow: hidden;
+  max-width: 32rem;
+  width: 100%;
+  margin: 0 auto;
+  min-height: 0;
+}
+.ot-track {
+  display: flex;
+  height: 100%;
+  transition: transform .32s var(--ease-out, ease-out);
+}
+.ot-slide {
+  flex: 0 0 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 20px;
+  text-align: center;
+  min-width: 0;
+  overflow: auto;
+}
+.ot-art {
+  width: 100%;
+  max-width: 280px;
+  min-height: 120px;
+  max-height: 34vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.ot-shot {
+  display: block;
+  width: 100%;
+  max-height: 34vh;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 6px;
+  border: 1px solid var(--neon-dim);
+  background: var(--surface-2);
+}
+.ot-title {
+  margin: 0;
+  max-width: 320px;
+  font: 700 22px/1.2 var(--f-display, "Tektur"), sans-serif;
+  color: var(--text);
+  text-wrap: balance;
+}
+.ot-text {
+  margin: 0;
+  max-width: 320px;
+  font: 400 15px/1.45 var(--f-sans);
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+
+.ot-foot {
+  display: grid;
+  gap: 14px;
+  padding: 0 16px;
+  max-width: 32rem;
+  width: 100%;
+  margin: 0 auto;
+}
+.ot-dots {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.ot-dots button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ot-dots button::after {
+  content: "";
+  width: 12px;
+  height: 6px;
+  background: var(--text-3);
+  opacity: .45;
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+  transform: scaleX(1);
+  transition: transform .2s var(--ease-out, ease-out), opacity .2s var(--ease-out, ease-out);
+}
+.ot-dots button.on::after {
+  opacity: 1;
+  background: var(--neon);
+  transform: scaleX(2.3);
+}
+.ot-dots button:focus-visible {
+  outline: 2px solid var(--neon);
+  outline-offset: 2px;
+}
+
+html.low-end .ot-track,
+html.low-end .ot-dots button::after {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ot-track,
+  .ot-dots button::after {
+    transition: none;
+  }
+}

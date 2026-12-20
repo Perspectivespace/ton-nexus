@@ -39,6 +39,8 @@ const STAFF = [
   "lib/ownerGuideContent.ts", // «Гид владельца»: текст глав
   "lib/ownerGuideSettings.ts", // «Гид владельца»: описания настроек
   "lib/ownerGuideShots.ts", // «Гид владельца»: подписи к скриншотам
+  "lib/ownerTour.ts", // экскурсия гида владельца: решения показа
+  "components/owner/OwnerTour.tsx", // экскурсия гида: только русский
   "components/PayoutButton.tsx",
   "components/PayoutSession.tsx",
   "components/PayoutWalletBar.tsx",

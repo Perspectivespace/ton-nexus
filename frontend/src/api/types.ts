@@ -41,7 +41,7 @@ export type MeOut = {
   lang?: string;
   lang_chosen?: boolean;
   /** знакомство: пройдены ли вводные экраны и какие подсказки разделов показаны (на сервере, для всех устройств) */
-  onboarding?: { intro_done: boolean; hints: string[] } | null;
+  onboarding?: { intro_done: boolean; hints: string[]; owner_tour_done?: boolean } | null;
   miner: MinerOut | null;
 };
 
