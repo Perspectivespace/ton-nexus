@@ -3,6 +3,7 @@
 
 .og-intro { display: grid; gap: 6px; padding: 14px 16px; }
 .og-intro .hp-note { margin-top: 6px; }
+.og-intro .ui-btn.ghost { justify-self: start; min-height: 44px; }
 
 /* строки «метка — значение»: длинные значения под меткой, а не сжатые справа */
 .hp-kv.og-kv > div { display: grid; gap: 2px; align-items: start; }

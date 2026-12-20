@@ -102,6 +102,19 @@ describe("экран «Гид владельца»", () => {
     expect(html).toContain('class="og-set og-set-hit"');
   });
 
+  it("кнопка «Пройти экскурсию заново» стоит в панели вступления", () => {
+    const html = markup(<OwnerGuideView allowed loading={false} facts={facts} onReplayTour={() => {}} />);
+    expect(html).toContain("Пройти экскурсию заново");
+    expect(html).toContain("ui-btn ghost");
+    const t = text(html);
+    expect(t.indexOf("Пройти экскурсию заново")).toBeGreaterThan(t.indexOf("Цифры в тексте берутся"));
+  });
+
+  it("без обработчика повтора кнопки экскурсии нет", () => {
+    const t = text(markup(<OwnerGuideView allowed loading={false} facts={facts} />));
+    expect(t).not.toContain("Пройти экскурсию заново");
+  });
+
   it("встраивает статические WebP-скриншоты с размерами, lazy-loading и подписями без длинного тире", () => {
     const html = markup(<OwnerGuideView allowed loading={false} facts={{ ...facts, settings: defaults.settings }} />);
     const shots = Object.values(GUIDE_SHOTS);

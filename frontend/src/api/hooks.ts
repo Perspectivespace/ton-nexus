@@ -1592,7 +1592,7 @@ export function useClientErrorsClear() {
 }
 
 /* ── знакомство игрока: что уже показано (сервер, для всех устройств) ── */
-export type OnboardingPatch = { intro_done?: boolean; hint?: string; reset?: boolean };
+export type OnboardingPatch = { intro_done?: boolean; hint?: string; reset?: boolean; owner_tour_done?: boolean };
 
 export function useOnboardingSave() {
   const qc = useQueryClient();
@@ -1603,10 +1603,14 @@ export function useOnboardingSave() {
     onMutate: (body: OnboardingPatch) => {
       qc.setQueryData<MeOut>(["me"], (m) => {
         if (!m) return m;
-        const cur = body.reset ? { intro_done: false, hints: [] } : (m.onboarding ?? { intro_done: false, hints: [] });
+        const prev = m.onboarding ?? { intro_done: false, hints: [] as string[], owner_tour_done: false };
+        const cur = body.reset
+          ? { intro_done: false, hints: [] as string[], owner_tour_done: !!prev.owner_tour_done }
+          : prev;
         const next = {
           intro_done: body.intro_done ?? cur.intro_done,
           hints: body.hint && !cur.hints.includes(body.hint) ? [...cur.hints, body.hint] : cur.hints,
+          owner_tour_done: body.owner_tour_done ?? !!cur.owner_tour_done,
         };
         return { ...m, onboarding: next };
       });

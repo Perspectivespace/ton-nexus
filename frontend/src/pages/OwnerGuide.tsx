@@ -1,19 +1,22 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
-import { useMe } from "@/api/hooks";
+import { useMe, useOnboardingSave } from "@/api/hooks";
 import { IconAlert, IconBolt, IconCheck, IconChevron, IconCoins, IconGamepad, IconGift, IconLevel, IconOut, IconReactor, IconRules, IconTasks, IconUp, IconWallet } from "@/components/icons";
 import { OwnerShell } from "@/components/owner/OwnerShell";
-import { ErrorPanel, List, ListRow, LoadingPanel, Panel, SectionLabel, Tag } from "@/components/ui";
+import { Button, ErrorPanel, List, ListRow, LoadingPanel, Panel, SectionLabel, Tag } from "@/components/ui";
 import { haptic } from "@/lib/haptics";
 import { fillGuide, guideVars, type GuideFacts } from "@/lib/ownerGuide";
 import { CHAPTERS, parseGuideHash, type GuideBlock } from "@/lib/ownerGuideContent";
 import { guideCardId, SETTINGS_CHAPTERS, type SettingGuide } from "@/lib/ownerGuideSettings";
 import { GUIDE_SHOTS, type GuideShot } from "@/lib/ownerGuideShots";
+import { hasGuideAnchor, markOwnerTourDone, ownerTourDecision, ownerTourLocalDone } from "@/lib/ownerTour";
 import "@/styles/help.css";
 import "@/styles/owner-guide.css";
+
+const OwnerTour = lazy(() => import("@/components/owner/OwnerTour").then((m) => ({ default: m.OwnerTour })));
 
 /**
  * «Гид владельца» (/owner-guide): настройки и механики для владельца и админов, только русский.
@@ -295,7 +298,7 @@ function Chapter({ id, icon, title, sub, open, onToggle, children }: {
   );
 }
 
-export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOpen = null, highlightedCard = null, back = "/wallet" }: {
+export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOpen = null, highlightedCard = null, back = "/wallet", onReplayTour }: {
   allowed: boolean;
   loading: boolean;
   facts?: GuideFacts;
@@ -303,6 +306,7 @@ export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOp
   initialOpen?: string | null;
   highlightedCard?: string | null;
   back?: string;
+  onReplayTour?: () => void;
 }) {
   const [open, setOpen] = useState<string | null>(initialOpen);
   const [zoom, setZoom] = useState<GuideShot | null>(null);
@@ -337,6 +341,11 @@ export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOp
             <span>Настройки сейчас не загрузились, поэтому вместо цифр стоит «…». Откройте гид ещё раз.</span>
           </p>
         )}
+        {onReplayTour && (
+          <Button kind="ghost" onClick={onReplayTour}>
+            Пройти экскурсию заново
+          </Button>
+        )}
       </Panel>
 
       <section className="space-y-2" aria-label="Оглавление">
@@ -365,14 +374,47 @@ export function OwnerGuideView({ allowed, loading, facts, factsFailed, initialOp
 }
 
 export function OwnerGuide() {
-  const { data: me, isLoading } = useMe();
+  const { data: me, isLoading, isError: meFailed } = useMe();
   const allowed = !!(me?.is_owner || me?.is_admin);
   const q = useGuideFacts(allowed);
+  const save = useOnboardingSave();
   const loc = useLocation();
   const { chapterId, cardKey } = useMemo(() => parseGuideHash(loc.hash), [loc.hash]);
   const [hit, setHit] = useState<string | null>(cardKey);
   const rawBack = (loc.state as { back?: unknown } | null)?.back;
   const back = typeof rawBack === "string" && rawBack.startsWith("/") ? rawBack : "/wallet";
+  const [replay, setReplay] = useState(false);
+  const [tourClosed, setTourClosed] = useState(false);
+  const hashAnchor = hasGuideAnchor(loc.hash);
+  const decision = ownerTourDecision({
+    allowed,
+    loading: isLoading,
+    meFailed,
+    serverDone: me?.onboarding?.owner_tour_done,
+    localDone: ownerTourLocalDone(),
+    hashAnchor,
+    replay,
+  });
+  const showTour = !tourClosed && decision === "show";
+  const variant = me?.is_owner ? "owner" : "admin";
+
+  useEffect(() => {
+    if (decision === "resync" && !save.isPending) save.mutate({ owner_tour_done: true });
+    // save.mutate стабилен; следим только за решением, как в Layout для знакомства игрока
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [decision]);
+
+  const finishTour = useCallback(() => {
+    markOwnerTourDone();
+    setTourClosed(true);
+    setReplay(false);
+    save.mutate({ owner_tour_done: true });
+  }, [save]);
+
+  const replayTour = useCallback(() => {
+    setTourClosed(false);
+    setReplay(true);
+  }, []);
 
   useEffect(() => {
     if (!allowed || isLoading) return;
@@ -397,14 +439,22 @@ export function OwnerGuide() {
   }, [allowed, isLoading, chapterId, cardKey]);
 
   return (
-    <OwnerGuideView
-      allowed={allowed}
-      loading={isLoading}
-      facts={q.data}
-      factsFailed={allowed && q.isError}
-      initialOpen={chapterId}
-      highlightedCard={hit}
-      back={back}
-    />
+    <>
+      <OwnerGuideView
+        allowed={allowed}
+        loading={isLoading}
+        facts={q.data}
+        factsFailed={allowed && q.isError}
+        initialOpen={chapterId}
+        highlightedCard={hit}
+        back={back}
+        onReplayTour={allowed ? replayTour : undefined}
+      />
+      {showTour && (
+        <Suspense fallback={null}>
+          <OwnerTour variant={variant} facts={q.data} onDone={finishTour} />
+        </Suspense>
+      )}
+    </>
   );
 }
