@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.economy import EconomySetting
 from app.services.arena_config import DEFAULT_COMMISSION_BPS, MAX_COMMISSION_BPS, MIN_COMMISSION_BPS
-from app.services import achievement_rules, city_ads, integrity_rules, ratings, task_tariff, tower_prizes, withdraw_limits
+from app.services import achievement_rules, city_ads, integrity_rules, rate_limit, ratings, task_tariff, tower_prizes, withdraw_limits
 from app.services.economy import get_setting
 from app.services.economy_seed import DEFAULTS, seed_economy
 
@@ -44,6 +44,8 @@ def _fill_missing(key: str, value: Any) -> Any:
         return achievement_rules.merged(value)
     if key == withdraw_limits.KEY:
         return withdraw_limits.merged(value)
+    if key == rate_limit.KEY:
+        return rate_limit.merged(value)
     return value
 
 
@@ -162,6 +164,11 @@ async def set_setting(
             value = integrity_rules.normalize(value)
         except integrity_rules.IntegrityRulesError as e:
             raise EconomyAdminError(str(e)) from e
+    elif key == rate_limit.KEY:
+        try:
+            value = rate_limit.normalize(value)
+        except rate_limit.RateLimitError as e:
+            raise EconomyAdminError(str(e)) from e
     baseline = False
     if key == achievement_rules.KEY:
         from app.services.economy import get_setting
@@ -185,6 +192,8 @@ async def set_setting(
             desc = DEFAULTS[key][1]
         session.add(EconomySetting(key=key, value_json=payload, description=desc))
     await session.flush()
+    if key == rate_limit.KEY:
+        rate_limit.invalidate_config_cache()
     if baseline:
         from app.services import achievements as achievements_svc
 
@@ -320,6 +329,7 @@ SETTING_CATALOG: list[dict[str, str]] = [
     {"key": "task_tariff", "group": "tasks", "label": "Тариф заданий"},
     {"key": "city_ads", "group": "city_ads", "label": "Реклама в городе"},
     {"key": "integrity_rules", "group": "integrity", "label": "Честность (теневой режим)"},
+    {"key": "write_rate_limits", "group": "integrity", "label": "Ограничение частоты записи"},
     {"key": "achievements", "group": "achievements", "label": "Достижения: ступени и награды"},
     {"key": "min_withdraw_ton", "group": "withdraw", "label": "Мин. вывод TON"},
     {"key": "withdraw_limits", "group": "withdraw", "label": "Лимиты вывода"},
