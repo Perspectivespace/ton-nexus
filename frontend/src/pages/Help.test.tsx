@@ -22,7 +22,7 @@ const me = {
 
 const facts: HelpFacts = {
   deposit: { enabled: true, min_ton: "0.4", max_ton: "10000" },
-  withdraw: { min_ton: "1.25" },
+  withdraw: { min_ton: "1.25", max_per_request_ton: "50", daily_per_user_ton: "20", cooldown_hours: 24, linked_wallet_only: true },
   ads: { min_level: 4, min_days: 2, max_days: 14, price_per_day: { line: "2", banner: "0.8", neon: "0.4", facade_screen: "3" } },
   arena: { commission_bp: 500, commission_percent: "5", stake_ton: "0.2", fill_timeout_s: 180 },
   visit: { reward_ton: "0.02", commission_bp: 2500, commission_percent: "25" },
@@ -63,6 +63,31 @@ describe("Помощь", () => {
     const amb = render(<Help />, { help: facts, me: { ...me, is_ambassador: true } });
     expect(amb).toContain("Амбассадору");
     expect(amb).toContain("Управление");
+  });
+
+  it("лимиты вывода из сводки; только привязанный кошелёк", () => {
+    const t = render(<Help />, { help: facts, me });
+    expect(t).toContain("За заявку до 50 TON");
+    expect(t).toContain("В сутки до (МСК) 20 TON");
+    expect(t).toContain("Между заявками 24 ч");
+    expect(t).toContain("вывод уходит только на него");
+    expect(t).not.toContain("укажешь в форме");
+  });
+
+  it("лимит 0 — строки нет; любой адрес — другой шаг", () => {
+    const w = { min_ton: "1.25", max_per_request_ton: "0", daily_per_user_ton: "0", cooldown_hours: 0, linked_wallet_only: false };
+    const t = render(<Help />, { help: { ...facts, withdraw: w }, me });
+    expect(t).not.toContain("За заявку до");
+    expect(t).not.toContain("В сутки до");
+    expect(t).not.toContain("Между заявками");
+    expect(t).toContain("укажешь в форме");
+    expect(t).not.toContain("только на него");
+  });
+
+  it("старый сервер без лимитов — строк нет, шаг про привязанный кошелёк", () => {
+    const t = render(<Help />, { help: { ...facts, withdraw: { min_ton: "1.25" } }, me });
+    expect(t).not.toContain("За заявку до");
+    expect(t).toContain("только на него");
   });
 
   it("пополнение закрыто — без инструкции с суммами", () => {

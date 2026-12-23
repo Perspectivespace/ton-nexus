@@ -28,12 +28,23 @@ export const DEFAULT_OPEN: HelpSection = "balance";
 
 type Vars = ReturnType<typeof amounts>;
 
+/** Лимит больше 0 — строку показываем; 0, пусто или мусор — лимит выключен, строки нет. */
+function on(x: string | number | undefined | null): string {
+  if (x === undefined || x === null || x === "") return "";
+  return Number(x) > 0 ? String(x) : "";
+}
+
 function amounts(facts: HelpFacts, lang: "ru" | "en") {
   const price = facts.ads.price_per_day;
   return {
     depositMin: facts.deposit.min_ton,
     depositMax: facts.deposit.max_ton,
     withdrawMin: facts.withdraw.min_ton,
+    withdrawMax: on(facts.withdraw.max_per_request_ton),
+    withdrawDaily: on(facts.withdraw.daily_per_user_ton),
+    withdrawPause: on(facts.withdraw.cooldown_hours),
+    /* старый сервер без поля — прежний текст про привязанный кошелёк */
+    linkedOnly: facts.withdraw.linked_wallet_only === false ? 0 : 1,
     stake: facts.arena.stake_ton,
     arenaFee: facts.arena.commission_percent,
     fillTimeout: fillTimeout(facts.arena.fill_timeout_s, lang),
@@ -273,11 +284,19 @@ export function HelpView({
               <Kv
                 rows={[
                   v && [t("help.min"), <Ton v={v.withdrawMin} />],
+                  !!v?.withdrawMax && [t("help.withdrawMaxK"), <Ton v={v.withdrawMax} />],
+                  !!v?.withdrawDaily && [t("help.withdrawDailyK"), <Ton v={v.withdrawDaily} />],
+                  !!v?.withdrawPause && [
+                    t("help.withdrawPauseK"),
+                    <span className="hp-ton">
+                      <span className="ui-num">{v.withdrawPause}</span> {t("help.hoursUnit")}
+                    </span>,
+                  ],
                   [t("help.withdrawFeeK"), t("help.withdrawFeeV")],
                   [t("help.withdrawReviewK"), t("help.withdrawReviewV")],
                 ]}
               />
-              <Steps items={[t("help.withdrawStep1"), t("help.withdrawStep2"), t("help.withdrawStep3"), t("help.withdrawStep4")]} />
+              <Steps items={[t(v && !v.linkedOnly ? "help.withdrawStep1Any" : "help.withdrawStep1"), t("help.withdrawStep2"), t("help.withdrawStep3"), t("help.withdrawStep4")]} />
             </div>
           </>,
         )}
