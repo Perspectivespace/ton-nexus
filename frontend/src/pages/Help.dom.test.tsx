@@ -12,7 +12,7 @@ import { HelpView } from "./Help";
 
 const facts: HelpFacts = {
   deposit: { enabled: true, min_ton: "0.4", max_ton: "10000" },
-  withdraw: { min_ton: "1.25" },
+  withdraw: { min_ton: "1.25", max_per_request_ton: "50", daily_per_user_ton: "20", cooldown_hours: 24, linked_wallet_only: true },
   ads: { min_level: 4, min_days: 2, max_days: 14, price_per_day: { line: "2", banner: "0.8", neon: "0.4", facade_screen: "3" } },
   arena: { commission_bp: 500, commission_percent: "5", stake_ton: "0.2", fill_timeout_s: 180 },
   visit: { reward_ton: "0.02", commission_bp: 2500, commission_percent: "25" },
@@ -31,12 +31,12 @@ afterEach(() => {
   setLang("ru");
 });
 
-const mount = () =>
+const mount = (f: HelpFacts = facts) =>
   act(() =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
-          <HelpView status="ready" facts={facts} ambassador={false} lang="ru" />
+          <HelpView status="ready" facts={f} ambassador={false} lang="ru" />
         </MemoryRouter>
       </QueryClientProvider>,
     ),
@@ -81,5 +81,21 @@ describe("Помощь — аккордеон", () => {
     expect(head("balance").textContent).toContain("Balance");
     expect(el.textContent).toContain("Didn't find an answer?");
     expect(el.textContent).not.toContain("Помощь");
+    const b = body("balance").textContent!;
+    expect(b).toContain("Per request up to");
+    expect(b).toContain("Daily limit (MSK)");
+    expect(b).toContain("Between requests");
+    expect(b).toContain("24 h");
+    expect(b).toContain("Withdrawals go only to that wallet.");
+  });
+
+  it("EN: лимит 0 скрыт, любой адрес", () => {
+    setLang("en");
+    mount({ ...facts, withdraw: { min_ton: "1.25", max_per_request_ton: "50", daily_per_user_ton: "0", cooldown_hours: 0, linked_wallet_only: false } });
+    const b = body("balance").textContent!;
+    expect(b).toContain("Per request up to");
+    expect(b).not.toContain("Daily limit");
+    expect(b).not.toContain("Between requests");
+    expect(b).toContain("a TON address you enter in the form");
   });
 });

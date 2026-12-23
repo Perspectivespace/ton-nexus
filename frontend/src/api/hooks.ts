@@ -575,7 +575,14 @@ export function useMyWithdrawals() {
 
 export type HelpFacts = {
   deposit: { enabled: boolean; min_ton: string; max_ton: string };
-  withdraw: { min_ton: string };
+  /** Общие лимиты вывода (0 — выключено). Старый сервер шлёт только min_ton. */
+  withdraw: {
+    min_ton: string;
+    max_per_request_ton?: string;
+    daily_per_user_ton?: string;
+    cooldown_hours?: number;
+    linked_wallet_only?: boolean;
+  };
   ads: { min_level: number; min_days: number; max_days: number; price_per_day: Record<string, string> };
   arena: { commission_bp: number; commission_percent: string; stake_ton: string; fill_timeout_s: number };
   visit: { reward_ton: string; commission_bp: number; commission_percent: string };
