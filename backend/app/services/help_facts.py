@@ -19,7 +19,8 @@ from app.services.task_tariff import DEFAULT as TARIFF_DEFAULT
 from app.services.task_tariff import KEY as TARIFF_KEY
 from app.services.task_tariff import TaskTariffError, nano_to_ton, normalize
 from app.services.ton_deposits import MAX_DEPOSIT_TON, deposits_enabled
-from app.services.withdraw import min_withdraw
+from app.services.withdraw import min_withdraw, user_limits
+from app.services.withdraw_limits import fmt as limit_ton
 
 
 def commission_percent(bp: int) -> str:
@@ -51,6 +52,19 @@ async def _visit(session: AsyncSession) -> dict[str, Any]:
     }
 
 
+async def _withdraw(session: AsyncSession) -> dict[str, Any]:
+    """Общие лимиты вывода так, как их применяет `create_request` (0 — выключено).
+    Порог ручной проверки и личный остаток игрока сюда не попадают."""
+    lim = await user_limits(session)
+    return {
+        "min_ton": _ton(await min_withdraw(session)),
+        "max_per_request_ton": limit_ton(lim.max_per_request),
+        "daily_per_user_ton": limit_ton(lim.daily_per_user),
+        "cooldown_hours": lim.cooldown_hours,
+        "linked_wallet_only": lim.linked_wallet_only,
+    }
+
+
 async def facts(session: AsyncSession) -> dict[str, Any]:
     """Числа для «Помощи». Настройки владельца читаются так же, как экраны, которые их применяют."""
     deposits = await get_setting(session, "ton_deposits") or {}
@@ -62,7 +76,7 @@ async def facts(session: AsyncSession) -> dict[str, Any]:
             "min_ton": str(deposits.get("min_ton", "0.1")) if isinstance(deposits, dict) else "0.1",
             "max_ton": _ton(MAX_DEPOSIT_TON),
         },
-        "withdraw": {"min_ton": _ton(await min_withdraw(session))},
+        "withdraw": await _withdraw(session),
         "ads": {
             "min_level": int(ads["min_level"]),
             "min_days": int(ads["min_days"]),

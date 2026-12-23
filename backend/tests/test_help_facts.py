@@ -42,6 +42,9 @@ def _walk(obj, hits: list[str]) -> None:
     if isinstance(obj, dict):
         for key, value in obj.items():
             low = str(key).lower()
+            if low == "linked_wallet_only":  # флаг настройки, не адрес
+                _walk(value, hits)
+                continue
             for bad in _FORBIDDEN_KEYS:
                 if bad in low:
                     hits.append(key)
@@ -123,7 +126,17 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(set(data), {"deposit", "withdraw", "ads", "arena", "visit"})
         self.assertEqual(data["deposit"], {"enabled": False, "min_ton": "0.1", "max_ton": "10000"})
         self.assertEqual(data["deposit"]["max_ton"], format(MAX_DEPOSIT_TON, "f"))
-        self.assertEqual(data["withdraw"], {"min_ton": "0.2"})
+        self.assertEqual(
+            data["withdraw"],
+            {
+                "min_ton": "0.2",
+                "max_per_request_ton": "50",
+                "daily_per_user_ton": "20",
+                "cooldown_hours": 24,
+                "linked_wallet_only": True,
+            },
+        )
+        self.assertNotIn("review", r.text)
         self.assertEqual(data["ads"]["min_level"], 1)
         self.assertEqual((data["ads"]["min_days"], data["ads"]["max_days"]), (1, 30))
         self.assertEqual(
@@ -200,6 +213,41 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(over.status_code, 400)
         self.assertIn("10000", data["deposit"]["max_ton"])
+
+    async def _withdraw_with(self, value: dict) -> dict:
+        async with self.S() as s:
+            s.add(EconomySetting(key="withdraw_limits", value_json=json.dumps(value)))
+            await s.commit()
+        r = await self._get(next(_TG))
+        self.assertEqual(r.status_code, 200, r.text)
+        self._assert_clean(r.text, r.json())
+        self.assertNotIn("review", r.text)
+        self.assertNotIn("remaining", r.text)
+        return r.json()["withdraw"]
+
+    async def test_withdraw_custom_limits(self):
+        w = await self._withdraw_with(
+            {"max_per_request_ton": "12.5", "daily_per_user_ton": "30", "cooldown_hours": 6, "review_threshold_ton": "3"}
+        )
+        self.assertEqual(
+            w,
+            {
+                "min_ton": "0.2",
+                "max_per_request_ton": "12.5",
+                "daily_per_user_ton": "30",
+                "cooldown_hours": 6,
+                "linked_wallet_only": True,
+            },
+        )
+
+    async def test_withdraw_zero_means_off_and_any_wallet(self):
+        w = await self._withdraw_with(
+            {"max_per_request_ton": "0", "daily_per_user_ton": "0", "cooldown_hours": 0, "linked_wallet_only": False}
+        )
+        self.assertEqual(
+            (w["max_per_request_ton"], w["daily_per_user_ton"], w["cooldown_hours"], w["linked_wallet_only"]),
+            ("0", "0", 0, False),
+        )
 
     async def test_stake_follows_the_one_function(self):
         with mock.patch("app.services.help_facts.stake_nano", return_value=200_000_000):
