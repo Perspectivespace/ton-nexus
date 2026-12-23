@@ -9,6 +9,12 @@ export type ToastInput = { kind?: ToastKind; title: ReactNode; sub?: ReactNode }
 type ToastState = ToastInput & { id: number; leaving?: boolean };
 
 const Ctx = createContext<((t: ToastInput) => void) | null>(null);
+const listeners = new Set<(t: ToastInput) => void>();
+
+/** Показать тост вне React-дерева (например, при глобальном HTTP 429 в api/client.ts). */
+export function emitToast(t: ToastInput) {
+  for (const fn of listeners) fn(t);
+}
 
 const ICON = { ok: IconCheck, amber: IconBolt, danger: IconAlert, info: IconBell } as const;
 
@@ -39,7 +45,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [dismiss],
   );
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    listeners.add(show);
+    return () => {
+      listeners.delete(show);
+      window.clearTimeout(timer.current);
+    };
+  }, [show]);
   const value = useMemo(() => show, [show]);
 
   return (

@@ -15,6 +15,7 @@ from app.core.messages import localize, request_lang
 from app.db.session import SessionLocal
 from app.services.arena_rooms import poll_once as arena_poll_once
 from app.services.economy_seed import seed_economy
+from app.services.rate_limit import WriteRateLimitMiddleware
 from app.services.ton_deposits import poll_once
 from app.services.ton_payouts import poll_once as poll_payouts_once
 
@@ -153,6 +154,8 @@ app = FastAPI(
     description="Task marketplace + miner circuit Mini App backend",
     lifespan=lifespan,
 )
+
+app.add_middleware(WriteRateLimitMiddleware)
 
 app.add_middleware(
     CORSMiddleware,

@@ -17,7 +17,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.config import settings
 from app.db.base import Base
 from app.models import ClientError, User
-from app.services import client_errors as svc
+from app.services import client_errors as svc, rate_limit as rl
 
 warnings.filterwarnings("ignore", message=".*Decimal objects natively.*")
 _TG = itertools.count(91000)
@@ -56,6 +56,10 @@ class LimitTest(unittest.TestCase):
     def setUp(self):
         svc.reset_limits()
         self.addCleanup(svc.reset_limits)
+        rl.reset_state()
+        self.addCleanup(rl.reset_state)
+        rl.reset_state()
+        self.addCleanup(rl.reset_state)
 
     def test_per_user_window(self):
         ok = [svc.allow("1", now=100.0 + i) for i in range(svc.PER_USER + 3)]
@@ -166,6 +170,12 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(r.json()["deleted"], 1)
 
     async def test_rate_limited_silently(self):
+        # В этом тесте проверяем внутренний тихий лимит сервиса, без общего 429 middleware
+        from app.services import economy_admin
+
+        async with self.S() as s:
+            await economy_admin.set_setting(s, key=rl.KEY, value={**rl.DEFAULT, "client_errors_per_window": 0})
+            await s.commit()
         for _ in range(svc.PER_USER + 5):
             r = await self.client.post("/api/v1/client-errors", json={"message": "same"})
             self.assertEqual(r.status_code, 204)

@@ -93,6 +93,9 @@ async def change_roles(
 
     await db.commit()
     await db.refresh(target)
+    from app.services.rate_limit import invalidate_staff_cache
+
+    invalidate_staff_cache(target.telegram_id)
     return target
 
 

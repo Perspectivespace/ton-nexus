@@ -1,1 +1,826 @@
-{"deposit": {"enabled": false, "min_ton": "0.1"}, "payout": {"enabled": false}, "withdraw": {"min_ton": "0.2", "max_per_request_ton": "50", "daily_per_user_ton": "20", "cooldown_hours": 24, "linked_wallet_only": true, "review_threshold_ton": "10", "mode": "manual", "alerts_enabled": true, "alert_threshold_ton": "10"}, "miner": {"ton_per_hour": "0.00013889"}, "daily": {"day_1": {"ton": "0.0003", "xp": 5, "focus": 0}, "day_2": {"ton": "0.00045", "xp": 8, "focus": 0}, "day_3": {"ton": "0.0006", "xp": 10, "focus": 0}, "day_4": {"ton": "0.00075", "xp": 12, "focus": 0}, "day_5": {"ton": "0.0009", "xp": 15, "focus": 0}, "day_6": {"ton": "0.00105", "xp": 18, "focus": 0}, "day_7": {"ton": "0.0015", "xp": 25, "focus": 1}}, "settings": {"achievements": {"enabled": true, "retroactive": true, "manual_from_ton": "10", "manual_low_integrity": false, "branches": {"tasks": {"enabled": true, "tiers": [{"at": 10, "ton": "0", "xp": 10, "enabled": true}, {"at": 25, "ton": "0.01", "xp": 20, "enabled": true}, {"at": 50, "ton": "0.03", "xp": 30, "enabled": true}, {"at": 100, "ton": "0.05", "xp": 40, "enabled": true}, {"at": 250, "ton": "0.1", "xp": 50, "enabled": true}, {"at": 500, "ton": "0.2", "xp": 60, "enabled": true}, {"at": 1000, "ton": "0.3", "xp": 70, "enabled": true}, {"at": 2500, "ton": "0.5", "xp": 80, "enabled": true}, {"at": 5000, "ton": "1", "xp": 90, "enabled": true}]}, "miner": {"enabled": true, "tiers": [{"at": 5, "ton": "0", "xp": 10, "enabled": true}, {"at": 8, "ton": "0", "xp": 20, "enabled": true}, {"at": 14, "ton": "0.02", "xp": 30, "enabled": true}, {"at": 22, "ton": "0.05", "xp": 40, "enabled": true}, {"at": 35, "ton": "0.1", "xp": 50, "enabled": true}, {"at": 55, "ton": "0.2", "xp": 60, "enabled": true}, {"at": 76, "ton": "0.4", "xp": 70, "enabled": true}]}, "games": {"enabled": true, "tiers": [{"at": 50, "ton": "0", "xp": 10, "enabled": true}, {"at": 100, "ton": "0", "xp": 20, "enabled": true}, {"at": 250, "ton": "0.01", "xp": 30, "enabled": true}, {"at": 500, "ton": "0.02", "xp": 40, "enabled": true}, {"at": 1000, "ton": "0.05", "xp": 50, "enabled": true}, {"at": 2000, "ton": "0.1", "xp": 60, "enabled": true}, {"at": 3000, "ton": "0.2", "xp": 70, "enabled": true}, {"at": 5000, "ton": "0.3", "xp": 80, "enabled": true}, {"at": 7500, "ton": "0.5", "xp": 90, "enabled": true}, {"at": 10000, "ton": "1", "xp": 100, "enabled": true}]}, "level": {"enabled": true, "tiers": [{"at": 5, "ton": "0", "xp": 10, "enabled": true}, {"at": 10, "ton": "0.02", "xp": 20, "enabled": true}, {"at": 20, "ton": "0.05", "xp": 30, "enabled": true}, {"at": 30, "ton": "0.1", "xp": 40, "enabled": true}, {"at": 50, "ton": "0.2", "xp": 50, "enabled": true}, {"at": 75, "ton": "0.3", "xp": 60, "enabled": true}, {"at": 100, "ton": "0.5", "xp": 70, "enabled": true}, {"at": 150, "ton": "0.7", "xp": 80, "enabled": true}, {"at": 200, "ton": "1", "xp": 90, "enabled": true}, {"at": 250, "ton": "1.5", "xp": 100, "enabled": true}, {"at": 300, "ton": "2", "xp": 110, "enabled": true}]}, "ambassador": {"enabled": true, "tiers": [{"at": 1, "ton": "0", "xp": 0, "enabled": true}, {"at": 10, "ton": "0", "xp": 0, "enabled": true}, {"at": 50, "ton": "0", "xp": 0, "enabled": true}, {"at": 100, "ton": "0", "xp": 0, "enabled": true}, {"at": 300, "ton": "0", "xp": 0, "enabled": true}]}}, "pool_ton": "11.51", "tiers_total": 42}, "arena": {"enabled": false, "commission_bp": 1000}, "city_ads": {"min_level": 1, "min_days": 1, "max_days": 30, "body_max": 500, "spots": {"tower_line": {"price_day": "1", "enabled": true}, "banner_sky": {"price_day": "0.5", "enabled": true}, "banner_street": {"price_day": "0.5", "enabled": true}, "neon_left": {"price_day": "0.3", "enabled": true}, "neon_right": {"price_day": "0.3", "enabled": true}, "rows_facade": {"enabled": true}, "rows_line": {"enabled": true}, "rows_neon": {"enabled": true}, "rows_banner": {"enabled": true}, "port_line": {"enabled": true}, "port_banner_cargo": {"enabled": true}, "port_banner_tram": {"enabled": true}, "port_neon": {"enabled": true}, "arena_facade": {"enabled": false}, "arena_line": {"enabled": true}, "arena_neon": {"enabled": true}, "arena_banner": {"enabled": true}}, "prices": {"line": {"price_day": "1"}, "banner": {"price_day": "0.5"}, "neon": {"price_day": "0.3"}, "facade_screen": {"price_day": "1.5"}}, "limits": {"line": {"title_max": 60}, "banner": {"title_max": 14, "subtitle_max": 18}, "neon": {"title_max": 12}, "facade_screen": {"title_max": 24, "subtitle_max": 32}}}, "daily_rewards": {"day_1": {"ton": "0.0003", "xp": 5}, "day_2": {"ton": "0.00045", "xp": 8}, "day_3": {"ton": "0.0006", "xp": 10}, "day_4": {"ton": "0.00075", "xp": 12}, "day_5": {"ton": "0.0009", "xp": 15}, "day_6": {"ton": "0.00105", "xp": 18}, "day_7": {"ton": "0.0015", "xp": 25, "focus": 1}}, "focus_weight_bonus": {"multiplier": 2.0}, "friend_rule": {"min_level": 3, "min_tasks": 20, "need_both": false}, "friends_prizes": {"enabled": false, "budget_ton": "0", "min_participants": 10, "base_places": 3, "extra_place_every": 20, "ladder_max_places": 5, "places_percent": 5, "max_places": 200, "min_prize_ton": "0.1", "individual_places": 10, "bands": [20, 50, 100, 200], "min_score": 1, "payout_mode": "review"}, "integrity_rules": {"enabled": true, "shadow_mode": true, "start": 500, "tiers": [{"key": "exalted", "min": 950}, {"key": "revered", "min": 850}, {"key": "honored", "min": 750}, {"key": "friendly", "min": 600}, {"key": "neutral", "min": 400}, {"key": "unfriendly", "min": 200}, {"key": "hostile", "min": 0}], "weights": {"submission_accepted": {"delta": 3, "half_life_days": 180}, "submission_streak_10": {"delta": 10, "half_life_days": 180}, "submission_rejected_low_quality": {"delta": -10, "half_life_days": 90}, "submission_rejected_wrong_task": {"delta": -5, "half_life_days": 90}, "submission_rejected_duplicate": {"delta": -15, "half_life_days": 90}, "submission_rejected_forged": {"delta": -60, "half_life_days": 180}, "author_task_approved": {"delta": 5, "half_life_days": 180}, "author_task_rejected_bad": {"delta": -15, "half_life_days": 90}, "author_task_violation": {"delta": -40, "half_life_days": 180}, "author_task_completed": {"delta": 10, "half_life_days": 180}, "author_review_slow": {"delta": -2, "half_life_days": 60}, "appeal_upheld": {"delta": -20, "half_life_days": 120}, "month_clean": {"delta": 10, "half_life_days": 180}, "stars_chargeback": {"delta": -100, "half_life_days": 365}, "fraud": {"delta": -300, "half_life_days": 0}}, "caps": {"accepted_per_day": 15, "review_slow_per_week": -10, "review_slow_hours": 72}, "review_thresholds": {"event": -50, "day": -80}, "gates": {"enabled": false}}, "level_prizes": {"enabled": false, "budget_ton": "0", "min_participants": 10, "base_places": 3, "extra_place_every": 20, "ladder_max_places": 5, "places_percent": 5, "max_places": 200, "min_prize_ton": "0.1", "individual_places": 10, "bands": [20, 50, 100, 200], "min_score": 1, "payout_mode": "review"}, "min_withdraw_ton": {"ton": "0.2"}, "miner_base_rate": {"ton_per_hour": "0.00013889"}, "miner_capacity_mult": {"per_level": "0.10"}, "miner_luck_roll_bp": {"min_bp": -100, "max_bp": 500}, "miner_power_mult": {"per_level": "0.30"}, "miner_session_hours": {"hours": 12}, "prize_wheel": {"free_spins_per_day": 1, "items": [{"id": "success_plus_5", "weight": 8, "label": "+5% к успеху", "success_boost_bp": 500}, {"id": "focus_1", "weight": 15, "label": "Фокус ×1", "focus": 1}, {"id": "block_1", "weight": 12, "label": "Запрет ×1", "block": 1}, {"id": "xp_small", "weight": 25, "label": "XP", "xp": 15}, {"id": "ton_dust", "weight": 20, "label": "Пыль TON", "ton": "0.001"}, {"id": "nothing", "weight": 20, "label": "Пусто", "ton": "0"}]}, "referral_reward": {"ton": "0.04"}, "soft_caps": {"power": 5, "acceleration": 20, "luck": 20, "capacity": 6, "stability": 25}, "success_boost_cap_bp": {"bp": 1500}, "task_platform_commission_bp": {"bp": 1000}, "task_tariff": {"visit": {"reward": "0.01", "commission_bp": 1000, "xp": 5, "min_slots": 1, "max_slots": 10000}, "campaign": {"commission_bp": 1000, "xp": 10}, "partner": {"fee_bp": 1000, "xp": 5}}, "tasks_prizes": {"enabled": false, "budget_ton": "0", "min_participants": 10, "base_places": 3, "extra_place_every": 20, "ladder_max_places": 5, "places_percent": 5, "max_places": 200, "min_prize_ton": "0.1", "individual_places": 10, "bands": [20, 50, 100, 200], "min_score": 1, "payout_mode": "review"}, "ton_deposits": {"enabled": false, "min_ton": "0.1", "poll_seconds": 15, "address_set": false}, "ton_payouts": {"enabled": false, "address_set": false}, "ton_wallet": {"enabled": true, "network": "mainnet", "unique_address": true, "proof_ttl_minutes": 15}, "tower_prizes": {"enabled": false, "budget_ton": "0", "min_participants": 10, "base_places": 3, "extra_place_every": 20, "ladder_max_places": 5, "places_percent": 5, "max_places": 200, "min_prize_ton": "0.1", "individual_places": 10, "bands": [20, 50, 100, 200], "min_score": 1, "payout_mode": "review"}, "upgrade_base_cost": {"ton": "0.02"}, "upgrade_cost_scale": {"per_total_levels": "0.015"}, "upgrade_success_base_bp": {"base": 7500, "min": 1500}, "upgrade_success_decay_per_level_bp": {"decay": 200}, "upgrade_type_weights": {"power": 475, "capacity": 475, "acceleration": 20, "luck": 15, "stability": 15}, "withdraw_limits": {"mode": "manual", "review_threshold_ton": "10", "max_per_request_ton": "50", "daily_per_user_ton": "20", "cooldown_hours": 24, "linked_wallet_only": true, "alerts_enabled": true, "alert_threshold_ton": "10"}, "xp_per_level": {"base": 100, "growth": 1.35}}}
+{
+  "deposit": {
+    "enabled": false,
+    "min_ton": "0.1"
+  },
+  "payout": {
+    "enabled": false
+  },
+  "withdraw": {
+    "min_ton": "0.2",
+    "max_per_request_ton": "50",
+    "daily_per_user_ton": "20",
+    "cooldown_hours": 24,
+    "linked_wallet_only": true,
+    "review_threshold_ton": "10",
+    "mode": "manual",
+    "alerts_enabled": true,
+    "alert_threshold_ton": "10"
+  },
+  "miner": {
+    "ton_per_hour": "0.00013889"
+  },
+  "daily": {
+    "day_1": {
+      "ton": "0.0003",
+      "xp": 5,
+      "focus": 0
+    },
+    "day_2": {
+      "ton": "0.00045",
+      "xp": 8,
+      "focus": 0
+    },
+    "day_3": {
+      "ton": "0.0006",
+      "xp": 10,
+      "focus": 0
+    },
+    "day_4": {
+      "ton": "0.00075",
+      "xp": 12,
+      "focus": 0
+    },
+    "day_5": {
+      "ton": "0.0009",
+      "xp": 15,
+      "focus": 0
+    },
+    "day_6": {
+      "ton": "0.00105",
+      "xp": 18,
+      "focus": 0
+    },
+    "day_7": {
+      "ton": "0.0015",
+      "xp": 25,
+      "focus": 1
+    }
+  },
+  "settings": {
+    "achievements": {
+      "enabled": true,
+      "retroactive": true,
+      "manual_from_ton": "10",
+      "manual_low_integrity": false,
+      "branches": {
+        "tasks": {
+          "enabled": true,
+          "tiers": [
+            {
+              "at": 10,
+              "ton": "0",
+              "xp": 10,
+              "enabled": true
+            },
+            {
+              "at": 25,
+              "ton": "0.01",
+              "xp": 20,
+              "enabled": true
+            },
+            {
+              "at": 50,
+              "ton": "0.03",
+              "xp": 30,
+              "enabled": true
+            },
+            {
+              "at": 100,
+              "ton": "0.05",
+              "xp": 40,
+              "enabled": true
+            },
+            {
+              "at": 250,
+              "ton": "0.1",
+              "xp": 50,
+              "enabled": true
+            },
+            {
+              "at": 500,
+              "ton": "0.2",
+              "xp": 60,
+              "enabled": true
+            },
+            {
+              "at": 1000,
+              "ton": "0.3",
+              "xp": 70,
+              "enabled": true
+            },
+            {
+              "at": 2500,
+              "ton": "0.5",
+              "xp": 80,
+              "enabled": true
+            },
+            {
+              "at": 5000,
+              "ton": "1",
+              "xp": 90,
+              "enabled": true
+            }
+          ]
+        },
+        "miner": {
+          "enabled": true,
+          "tiers": [
+            {
+              "at": 5,
+              "ton": "0",
+              "xp": 10,
+              "enabled": true
+            },
+            {
+              "at": 8,
+              "ton": "0",
+              "xp": 20,
+              "enabled": true
+            },
+            {
+              "at": 14,
+              "ton": "0.02",
+              "xp": 30,
+              "enabled": true
+            },
+            {
+              "at": 22,
+              "ton": "0.05",
+              "xp": 40,
+              "enabled": true
+            },
+            {
+              "at": 35,
+              "ton": "0.1",
+              "xp": 50,
+              "enabled": true
+            },
+            {
+              "at": 55,
+              "ton": "0.2",
+              "xp": 60,
+              "enabled": true
+            },
+            {
+              "at": 76,
+              "ton": "0.4",
+              "xp": 70,
+              "enabled": true
+            }
+          ]
+        },
+        "games": {
+          "enabled": true,
+          "tiers": [
+            {
+              "at": 50,
+              "ton": "0",
+              "xp": 10,
+              "enabled": true
+            },
+            {
+              "at": 100,
+              "ton": "0",
+              "xp": 20,
+              "enabled": true
+            },
+            {
+              "at": 250,
+              "ton": "0.01",
+              "xp": 30,
+              "enabled": true
+            },
+            {
+              "at": 500,
+              "ton": "0.02",
+              "xp": 40,
+              "enabled": true
+            },
+            {
+              "at": 1000,
+              "ton": "0.05",
+              "xp": 50,
+              "enabled": true
+            },
+            {
+              "at": 2000,
+              "ton": "0.1",
+              "xp": 60,
+              "enabled": true
+            },
+            {
+              "at": 3000,
+              "ton": "0.2",
+              "xp": 70,
+              "enabled": true
+            },
+            {
+              "at": 5000,
+              "ton": "0.3",
+              "xp": 80,
+              "enabled": true
+            },
+            {
+              "at": 7500,
+              "ton": "0.5",
+              "xp": 90,
+              "enabled": true
+            },
+            {
+              "at": 10000,
+              "ton": "1",
+              "xp": 100,
+              "enabled": true
+            }
+          ]
+        },
+        "level": {
+          "enabled": true,
+          "tiers": [
+            {
+              "at": 5,
+              "ton": "0",
+              "xp": 10,
+              "enabled": true
+            },
+            {
+              "at": 10,
+              "ton": "0.02",
+              "xp": 20,
+              "enabled": true
+            },
+            {
+              "at": 20,
+              "ton": "0.05",
+              "xp": 30,
+              "enabled": true
+            },
+            {
+              "at": 30,
+              "ton": "0.1",
+              "xp": 40,
+              "enabled": true
+            },
+            {
+              "at": 50,
+              "ton": "0.2",
+              "xp": 50,
+              "enabled": true
+            },
+            {
+              "at": 75,
+              "ton": "0.3",
+              "xp": 60,
+              "enabled": true
+            },
+            {
+              "at": 100,
+              "ton": "0.5",
+              "xp": 70,
+              "enabled": true
+            },
+            {
+              "at": 150,
+              "ton": "0.7",
+              "xp": 80,
+              "enabled": true
+            },
+            {
+              "at": 200,
+              "ton": "1",
+              "xp": 90,
+              "enabled": true
+            },
+            {
+              "at": 250,
+              "ton": "1.5",
+              "xp": 100,
+              "enabled": true
+            },
+            {
+              "at": 300,
+              "ton": "2",
+              "xp": 110,
+              "enabled": true
+            }
+          ]
+        },
+        "ambassador": {
+          "enabled": true,
+          "tiers": [
+            {
+              "at": 1,
+              "ton": "0",
+              "xp": 0,
+              "enabled": true
+            },
+            {
+              "at": 10,
+              "ton": "0",
+              "xp": 0,
+              "enabled": true
+            },
+            {
+              "at": 50,
+              "ton": "0",
+              "xp": 0,
+              "enabled": true
+            },
+            {
+              "at": 100,
+              "ton": "0",
+              "xp": 0,
+              "enabled": true
+            },
+            {
+              "at": 300,
+              "ton": "0",
+              "xp": 0,
+              "enabled": true
+            }
+          ]
+        }
+      },
+      "pool_ton": "11.51",
+      "tiers_total": 42
+    },
+    "arena": {
+      "enabled": false,
+      "commission_bp": 1000
+    },
+    "city_ads": {
+      "min_level": 1,
+      "min_days": 1,
+      "max_days": 30,
+      "body_max": 500,
+      "spots": {
+        "tower_line": {
+          "price_day": "1",
+          "enabled": true
+        },
+        "banner_sky": {
+          "price_day": "0.5",
+          "enabled": true
+        },
+        "banner_street": {
+          "price_day": "0.5",
+          "enabled": true
+        },
+        "neon_left": {
+          "price_day": "0.3",
+          "enabled": true
+        },
+        "neon_right": {
+          "price_day": "0.3",
+          "enabled": true
+        },
+        "rows_facade": {
+          "enabled": true
+        },
+        "rows_line": {
+          "enabled": true
+        },
+        "rows_neon": {
+          "enabled": true
+        },
+        "rows_banner": {
+          "enabled": true
+        },
+        "port_line": {
+          "enabled": true
+        },
+        "port_banner_cargo": {
+          "enabled": true
+        },
+        "port_banner_tram": {
+          "enabled": true
+        },
+        "port_neon": {
+          "enabled": true
+        },
+        "arena_facade": {
+          "enabled": false
+        },
+        "arena_line": {
+          "enabled": true
+        },
+        "arena_neon": {
+          "enabled": true
+        },
+        "arena_banner": {
+          "enabled": true
+        }
+      },
+      "prices": {
+        "line": {
+          "price_day": "1"
+        },
+        "banner": {
+          "price_day": "0.5"
+        },
+        "neon": {
+          "price_day": "0.3"
+        },
+        "facade_screen": {
+          "price_day": "1.5"
+        }
+      },
+      "limits": {
+        "line": {
+          "title_max": 60
+        },
+        "banner": {
+          "title_max": 14,
+          "subtitle_max": 18
+        },
+        "neon": {
+          "title_max": 12
+        },
+        "facade_screen": {
+          "title_max": 24,
+          "subtitle_max": 32
+        }
+      }
+    },
+    "daily_rewards": {
+      "day_1": {
+        "ton": "0.0003",
+        "xp": 5
+      },
+      "day_2": {
+        "ton": "0.00045",
+        "xp": 8
+      },
+      "day_3": {
+        "ton": "0.0006",
+        "xp": 10
+      },
+      "day_4": {
+        "ton": "0.00075",
+        "xp": 12
+      },
+      "day_5": {
+        "ton": "0.0009",
+        "xp": 15
+      },
+      "day_6": {
+        "ton": "0.00105",
+        "xp": 18
+      },
+      "day_7": {
+        "ton": "0.0015",
+        "xp": 25,
+        "focus": 1
+      }
+    },
+    "focus_weight_bonus": {
+      "multiplier": 2
+    },
+    "friend_rule": {
+      "min_level": 3,
+      "min_tasks": 20,
+      "need_both": false
+    },
+    "friends_prizes": {
+      "enabled": false,
+      "budget_ton": "0",
+      "min_participants": 10,
+      "base_places": 3,
+      "extra_place_every": 20,
+      "ladder_max_places": 5,
+      "places_percent": 5,
+      "max_places": 200,
+      "min_prize_ton": "0.1",
+      "individual_places": 10,
+      "bands": [
+        20,
+        50,
+        100,
+        200
+      ],
+      "min_score": 1,
+      "payout_mode": "review"
+    },
+    "integrity_rules": {
+      "enabled": true,
+      "shadow_mode": true,
+      "start": 500,
+      "tiers": [
+        {
+          "key": "exalted",
+          "min": 950
+        },
+        {
+          "key": "revered",
+          "min": 850
+        },
+        {
+          "key": "honored",
+          "min": 750
+        },
+        {
+          "key": "friendly",
+          "min": 600
+        },
+        {
+          "key": "neutral",
+          "min": 400
+        },
+        {
+          "key": "unfriendly",
+          "min": 200
+        },
+        {
+          "key": "hostile",
+          "min": 0
+        }
+      ],
+      "weights": {
+        "submission_accepted": {
+          "delta": 3,
+          "half_life_days": 180
+        },
+        "submission_streak_10": {
+          "delta": 10,
+          "half_life_days": 180
+        },
+        "submission_rejected_low_quality": {
+          "delta": -10,
+          "half_life_days": 90
+        },
+        "submission_rejected_wrong_task": {
+          "delta": -5,
+          "half_life_days": 90
+        },
+        "submission_rejected_duplicate": {
+          "delta": -15,
+          "half_life_days": 90
+        },
+        "submission_rejected_forged": {
+          "delta": -60,
+          "half_life_days": 180
+        },
+        "author_task_approved": {
+          "delta": 5,
+          "half_life_days": 180
+        },
+        "author_task_rejected_bad": {
+          "delta": -15,
+          "half_life_days": 90
+        },
+        "author_task_violation": {
+          "delta": -40,
+          "half_life_days": 180
+        },
+        "author_task_completed": {
+          "delta": 10,
+          "half_life_days": 180
+        },
+        "author_review_slow": {
+          "delta": -2,
+          "half_life_days": 60
+        },
+        "appeal_upheld": {
+          "delta": -20,
+          "half_life_days": 120
+        },
+        "month_clean": {
+          "delta": 10,
+          "half_life_days": 180
+        },
+        "stars_chargeback": {
+          "delta": -100,
+          "half_life_days": 365
+        },
+        "fraud": {
+          "delta": -300,
+          "half_life_days": 0
+        }
+      },
+      "caps": {
+        "accepted_per_day": 15,
+        "review_slow_per_week": -10,
+        "review_slow_hours": 72
+      },
+      "review_thresholds": {
+        "event": -50,
+        "day": -80
+      },
+      "gates": {
+        "enabled": false
+      }
+    },
+    "level_prizes": {
+      "enabled": false,
+      "budget_ton": "0",
+      "min_participants": 10,
+      "base_places": 3,
+      "extra_place_every": 20,
+      "ladder_max_places": 5,
+      "places_percent": 5,
+      "max_places": 200,
+      "min_prize_ton": "0.1",
+      "individual_places": 10,
+      "bands": [
+        20,
+        50,
+        100,
+        200
+      ],
+      "min_score": 1,
+      "payout_mode": "review"
+    },
+    "min_withdraw_ton": {
+      "ton": "0.2"
+    },
+    "miner_base_rate": {
+      "ton_per_hour": "0.00013889"
+    },
+    "miner_capacity_mult": {
+      "per_level": "0.10"
+    },
+    "miner_luck_roll_bp": {
+      "min_bp": -100,
+      "max_bp": 500
+    },
+    "miner_power_mult": {
+      "per_level": "0.30"
+    },
+    "miner_session_hours": {
+      "hours": 12
+    },
+    "prize_wheel": {
+      "free_spins_per_day": 1,
+      "items": [
+        {
+          "id": "success_plus_5",
+          "weight": 8,
+          "label": "+5% к успеху",
+          "success_boost_bp": 500
+        },
+        {
+          "id": "focus_1",
+          "weight": 15,
+          "label": "Фокус ×1",
+          "focus": 1
+        },
+        {
+          "id": "block_1",
+          "weight": 12,
+          "label": "Запрет ×1",
+          "block": 1
+        },
+        {
+          "id": "xp_small",
+          "weight": 25,
+          "label": "XP",
+          "xp": 15
+        },
+        {
+          "id": "ton_dust",
+          "weight": 20,
+          "label": "Пыль TON",
+          "ton": "0.001"
+        },
+        {
+          "id": "nothing",
+          "weight": 20,
+          "label": "Пусто",
+          "ton": "0"
+        }
+      ]
+    },
+    "referral_reward": {
+      "ton": "0.04"
+    },
+    "soft_caps": {
+      "power": 5,
+      "acceleration": 20,
+      "luck": 20,
+      "capacity": 6,
+      "stability": 25
+    },
+    "success_boost_cap_bp": {
+      "bp": 1500
+    },
+    "task_platform_commission_bp": {
+      "bp": 1000
+    },
+    "task_tariff": {
+      "visit": {
+        "reward": "0.01",
+        "commission_bp": 1000,
+        "xp": 5,
+        "min_slots": 1,
+        "max_slots": 10000
+      },
+      "campaign": {
+        "commission_bp": 1000,
+        "xp": 10
+      },
+      "partner": {
+        "fee_bp": 1000,
+        "xp": 5
+      }
+    },
+    "tasks_prizes": {
+      "enabled": false,
+      "budget_ton": "0",
+      "min_participants": 10,
+      "base_places": 3,
+      "extra_place_every": 20,
+      "ladder_max_places": 5,
+      "places_percent": 5,
+      "max_places": 200,
+      "min_prize_ton": "0.1",
+      "individual_places": 10,
+      "bands": [
+        20,
+        50,
+        100,
+        200
+      ],
+      "min_score": 1,
+      "payout_mode": "review"
+    },
+    "ton_deposits": {
+      "enabled": false,
+      "min_ton": "0.1",
+      "poll_seconds": 15,
+      "address_set": false
+    },
+    "ton_payouts": {
+      "enabled": false,
+      "address_set": false
+    },
+    "ton_wallet": {
+      "enabled": true,
+      "network": "mainnet",
+      "unique_address": true,
+      "proof_ttl_minutes": 15
+    },
+    "tower_prizes": {
+      "enabled": false,
+      "budget_ton": "0",
+      "min_participants": 10,
+      "base_places": 3,
+      "extra_place_every": 20,
+      "ladder_max_places": 5,
+      "places_percent": 5,
+      "max_places": 200,
+      "min_prize_ton": "0.1",
+      "individual_places": 10,
+      "bands": [
+        20,
+        50,
+        100,
+        200
+      ],
+      "min_score": 1,
+      "payout_mode": "review"
+    },
+    "upgrade_base_cost": {
+      "ton": "0.02"
+    },
+    "upgrade_cost_scale": {
+      "per_total_levels": "0.015"
+    },
+    "upgrade_success_base_bp": {
+      "base": 7500,
+      "min": 1500
+    },
+    "upgrade_success_decay_per_level_bp": {
+      "decay": 200
+    },
+    "upgrade_type_weights": {
+      "power": 475,
+      "capacity": 475,
+      "acceleration": 20,
+      "luck": 15,
+      "stability": 15
+    },
+    "withdraw_limits": {
+      "mode": "manual",
+      "review_threshold_ton": "10",
+      "max_per_request_ton": "50",
+      "daily_per_user_ton": "20",
+      "cooldown_hours": 24,
+      "linked_wallet_only": true,
+      "alerts_enabled": true,
+      "alert_threshold_ton": "10"
+    },
+    "xp_per_level": {
+      "base": 100,
+      "growth": 1.35
+    },
+    "write_rate_limits": {
+      "enabled": true,
+      "exempt_staff": true,
+      "window_seconds": 60,
+      "general_per_window": 60,
+      "sensitive_per_window": 10,
+      "client_errors_per_window": 20
+    }
+  }
+}

@@ -59,6 +59,7 @@ export const common: Record<keyof typeof ru, string> = {
   "ui.reactorStopped": "stopped",
   "ui.copied": "Copied",
   "ui.error": "Error",
+  "ui.rateLimited": "Too many requests, wait {s} s",
   "ui.hide": "Hide",
   "ui.copy": "Copy",
   "stat.power": "Power",

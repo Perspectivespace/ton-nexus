@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.economy import EconomySetting
-from app.services import achievement_rules, integrity_rules, withdraw_limits
+from app.services import achievement_rules, integrity_rules, rate_limit, withdraw_limits
 
 _PRIZES_OFF: dict = {
     "enabled": False,
@@ -210,6 +210,10 @@ DEFAULTS: dict[str, tuple[object, str]] = {
     achievement_rules.KEY: (
         achievement_rules.defaults(),
         "Достижения: ступени веток (порог, TON, XP, вкл.), порог ручного подтверждения, засчитывать ли прошлое",
+    ),
+    rate_limit.KEY: (
+        rate_limit.defaults(),
+        "Ограничение частоты записи API: окно, лимиты общей записи, чувствительных запросов и отчётов об ошибках (0 — выкл.)",
     ),
 }
 
