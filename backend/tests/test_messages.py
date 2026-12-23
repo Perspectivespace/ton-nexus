@@ -32,6 +32,7 @@ STAFF: dict[str, object] = {
     "services/economy_admin.py": "*",
     "services/integrity_rules.py": "*",
     "services/withdraw_limits.py": "*",  # настройка «Лимиты вывода» — только владелец
+    "services/rate_limit.py": "*",  # настройка «Ограничение частоты записи» — только владелец
     "services/achievement_rules.py": "*",  # настройка достижений — только владелец
     "services/achievements.py": {"approve", "reject", "_award"},  # решения владельца по наградам  # настройка «Честности» — только владелец
     "services/ratings.py": {"normalize_friend_rule"},
