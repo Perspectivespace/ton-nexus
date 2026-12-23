@@ -1,5 +1,6 @@
 import { getInitData } from "@/lib/telegram";
-import { getLang } from "@/i18n/core";
+import { getLang, t } from "@/i18n/core";
+import { emitToast } from "@/components/ui/Toast";
 
 const BASE = import.meta.env.VITE_API_BASE || "";
 
@@ -9,10 +10,43 @@ export const apiUrl = (path: string) => `${BASE}${path}`;
 export class ApiError extends Error {
   constructor(
     public status: number,
-    message: string
+    message: string,
+    public retryAfter?: number
   ) {
     super(message);
   }
+}
+
+function parseRetryAfter(body: unknown, res: Response): number | undefined {
+  if (body && typeof body === "object" && "retry_after" in body) {
+    const n = Number((body as { retry_after?: unknown }).retry_after);
+    if (Number.isFinite(n) && n > 0) return Math.max(1, Math.ceil(n));
+  }
+  const hdr = res.headers?.get?.("Retry-After");
+  if (hdr) {
+    const n = Number(hdr);
+    if (Number.isFinite(n) && n > 0) return Math.max(1, Math.ceil(n));
+  }
+  return undefined;
+}
+
+async function rawError(res: Response): Promise<ApiError> {
+  let detail = res.statusText;
+  let body: unknown = null;
+  try {
+    body = await res.json();
+    // detail бывает строкой или объектом ({code, message, ...}) — объект отдаём как JSON, его разбирает вызывающий
+    const d = (body as { detail?: unknown })?.detail ?? body;
+    detail = typeof d === "string" ? d || res.statusText : JSON.stringify(d);
+  } catch {
+    /* */
+  }
+  const retryAfter = res.status === 429 ? parseRetryAfter(body, res) : undefined;
+  const msg = String(detail);
+  if (res.status === 429 && msg === "rate_limited") {
+    emitToast({ kind: "amber", title: t("ui.rateLimited", { s: retryAfter ?? 1 }) });
+  }
+  return new ApiError(res.status, msg, retryAfter);
 }
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -23,32 +57,9 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   headers.set("X-Lang", getLang()); // язык ответов сервера (ошибки) — текущий язык интерфейса
 
   const res = await fetch(`${BASE}${path}`, { ...options, headers });
-  if (!res.ok) {
-    let detail = res.statusText;
-    try {
-      const body = await res.json();
-      // detail бывает строкой или объектом ({code, message, ...}) — объект отдаём как JSON, его разбирает вызывающий
-      const d = body.detail ?? body;
-      detail = typeof d === "string" ? d || res.statusText : JSON.stringify(d);
-    } catch {
-      /* */
-    }
-    throw new ApiError(res.status, String(detail));
-  }
+  if (!res.ok) throw await rawError(res);
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
-}
-
-async function rawError(res: Response): Promise<ApiError> {
-  let detail = res.statusText;
-  try {
-    const body = await res.json();
-    const d = body.detail ?? body;
-    detail = typeof d === "string" ? d || res.statusText : JSON.stringify(d);
-  } catch {
-    /* */
-  }
-  return new ApiError(res.status, String(detail));
 }
 
 /** Загрузка файла «как есть» (тело запроса — сами байты, Content-Type — тип файла). */

@@ -464,6 +464,60 @@ export const SETTINGS: Record<string, SettingMeta> = {
       return `${o.enabled === false ? "выключено" : "копит события"} · старт ${String(o.start ?? 500)} · теневой режим`;
     },
   },
+  write_rate_limits: {
+    title: "Ограничение частоты записи",
+    short: "Защита API от спама · 3 группы",
+    about:
+      "Защита API от спама на запросах записи (POST, PUT, PATCH, DELETE). Три независимые группы: общая запись, чувствительные действия (вывод, пополнение, кошелёк, задания, реклама, промо, тикеты) и отчёты об ошибках по IP. Служебные маршруты бота и обновления теста не ограничиваются. Значение 0 отключает отдельную группу. Хранение в памяти рассчитано на один процесс uvicorn.",
+    fields: {
+      enabled: {
+        label: "Включено",
+        kind: "bool",
+        hint: "Выключите, чтобы полностью снять общее ограничение",
+      },
+      exempt_staff: {
+        label: "Освободить владельца и админов",
+        kind: "bool",
+        hint: "Владельцы и админы не попадают под общий лимит",
+      },
+      window_seconds: {
+        label: "Окно подсчёта",
+        kind: "int",
+        unit: "с",
+        min: 10,
+        max: 3600,
+        hint: "От 10 до 3600 секунд",
+      },
+      general_per_window: {
+        label: "Общая запись",
+        kind: "int",
+        min: 0,
+        max: 10000,
+        hint: "Запросов на игрока за окно. 0 отключает группу",
+      },
+      sensitive_per_window: {
+        label: "Чувствительные запросы",
+        kind: "int",
+        min: 0,
+        max: 10000,
+        hint: "Вывод, пополнение, кошелёк, задания, реклама, промо, тикеты. 0 отключает",
+      },
+      client_errors_per_window: {
+        label: "Отчёты об ошибках (IP)",
+        kind: "int",
+        min: 0,
+        max: 10000,
+        hint: "Считается по IP, в том числе без входа. 0 отключает",
+      },
+    },
+    singleColumn: true,
+    summary: (v) => {
+      const o = v as Record<string, unknown>;
+      if (o.enabled === false) return "выключено";
+      const w = Number(o.window_seconds ?? 60);
+      return `${String(o.general_per_window ?? 60)} / ${String(o.sensitive_per_window ?? 10)} / ${String(o.client_errors_per_window ?? 20)} за ${w} с`;
+    },
+  },
   min_withdraw_ton: {
     title: "Минимальный вывод",
     short: "Наименьшая сумма заявки на вывод",
