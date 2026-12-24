@@ -40,10 +40,10 @@ class ApiHealthTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r.content, b"")
 
     async def test_get_503_when_db_raises_without_details(self):
-        secret = "connection refused for db-internal-host marker-xyz"
+        detail = "connection refused for db-internal-host marker-xyz"
 
         async def boom():
-            raise RuntimeError(secret)
+            raise RuntimeError(detail)
 
         with mock.patch.object(main, "_check_db", boom):
             async with _client() as c:
