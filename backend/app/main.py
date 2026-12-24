@@ -5,14 +5,16 @@ import logging
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from sqlalchemy import text
 
 from app.api import api_router
 from app.core.config import settings
 from app.core.messages import localize, request_lang
-from app.db.session import SessionLocal
+from app.db.session import SessionLocal, engine
 from app.services.arena_rooms import poll_once as arena_poll_once
 from app.services.economy_seed import seed_economy
 from app.services.rate_limit import WriteRateLimitMiddleware
@@ -198,3 +200,28 @@ async def root():
         "api": "/api/v1",
         "debug": settings.debug,
     }
+
+
+HEALTH_DB_TIMEOUT_S = 3.0
+
+
+async def _check_db() -> None:
+    """Лёгкая проверка PostgreSQL: SELECT 1 через общий async engine."""
+    async with engine.connect() as conn:
+        await conn.execute(text("SELECT 1"))
+
+
+@app.api_route("/api/v1/health", methods=["GET", "HEAD"], include_in_schema=False)
+async def api_health():
+    """Проверка живости для внешних аптайм-сервисов: API + PostgreSQL.
+
+    Без авторизации; GET/HEAD не попадают под общий rate limit записи.
+    При ошибке или таймауте БД — 503 без деталей исключения.
+    """
+    headers = {"Cache-Control": "no-store"}
+    try:
+        await asyncio.wait_for(_check_db(), timeout=HEALTH_DB_TIMEOUT_S)
+    except Exception:
+        logging.getLogger(__name__).warning("[health] database check failed")
+        return JSONResponse({"status": "degraded", "db": "error"}, status_code=503, headers=headers)
+    return JSONResponse({"status": "ok", "db": "ok"}, status_code=200, headers=headers)
