@@ -174,3 +174,18 @@ async def support_stats(
 
     return SupportStatsOut(**(await tickets.stats(db)))
 
+
+
+from app.services import kassa as kassa_svc
+
+
+@router.get("/kassa")
+async def owner_kassa(
+    period: kassa_svc.Period = Query(default="7d"),
+    refresh: bool = Query(default=False),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    if not is_platform_owner(user):
+        raise HTTPException(status_code=403, detail="owner only")
+    return await kassa_svc.build_summary(db, period=period, refresh=refresh)
