@@ -18,6 +18,7 @@ import { SecretPromosOwner } from "@/components/owner/SecretPromosOwner";
 import { ClientErrorsOwner } from "@/components/owner/ClientErrorsOwner";
 import { AchievementsOwner } from "@/components/owner/AchievementsOwner";
 import { SupportOwner } from "@/components/owner/SupportOwner";
+import { KassaOwner } from "@/components/owner/KassaOwner";
 import {
   StatusPill,
   LoadingPanel,
@@ -267,10 +268,11 @@ function TasksTab() {
   );
 }
 
-const TABS = ["overview", "tasks", "promos", "ads", "achievements", "economy"] as const;
+const TABS = ["overview", "summary", "tasks", "promos", "ads", "achievements", "economy"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_RU: Record<Tab, string> = {
   overview: "Обзор",
+  summary: "Сводка",
   tasks: "Задания",
   promos: "Промо",
   ads: "Реклама",
@@ -334,6 +336,7 @@ export function Owner() {
           <FpsToggle />
         </div>
       )}
+      {tab === "summary" && <KassaOwner />}
       {tab === "tasks" && <TasksTab />}
       {tab === "promos" && <PromosTab />}
       {tab === "ads" && <CityAdsOwner />}
