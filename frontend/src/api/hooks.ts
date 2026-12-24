@@ -1625,3 +1625,106 @@ export function useOnboardingSave() {
     onSuccess: (st) => qc.setQueryData<MeOut>(["me"], (m) => (m ? { ...m, onboarding: st } : m)),
   });
 }
+
+
+/* ── дашборд «Касса» (вкладка «Сводка» в кабинете владельца) ── */
+export type KassaPeriod = "today" | "7d" | "30d" | "all";
+
+export type KassaOnchainWallet = {
+  key: "deposit" | "payout" | "shared";
+  label: string;
+  balance_ton: string;
+};
+
+export type KassaOnchain = {
+  status: "ok" | "unavailable" | "unconfigured";
+  network: string;
+  total_ton: string | null;
+  wallets: KassaOnchainWallet[];
+  fetched_at: string | null;
+  cached: boolean;
+  note: string | null;
+};
+
+export type KassaSummaryOut = {
+  period: KassaPeriod;
+  period_start: string | null;
+  generated_at: string;
+  money: {
+    deposits_ton: string;
+    withdrawals_paid_ton: string;
+    net_flow_ton: string;
+    all_time_deposits_ton: string;
+    all_time_withdrawals_paid_ton: string;
+    internal_balance_ton: string;
+    onchain_balance_ton: string | null;
+    diff_ton: string | null;
+    onchain: KassaOnchain;
+  };
+  income: {
+    task_commissions_ton: string;
+    partner_fees_ton: string;
+    city_ads_ton: string;
+    arena_commission_ton: string;
+    upgrade_burn_ton: string;
+    total_ton: string;
+  };
+  payouts: {
+    miner_ton: string;
+    daily_ton: string;
+    prize_wheel_ton: string;
+    promo_ton: string;
+    achievement_ton: string;
+    tower_prize_ton: string;
+    platform_tasks_ton: string;
+    total_ton: string;
+  };
+  net_economy_ton: string;
+  liabilities: {
+    user_balances_ton: string;
+    withdraw_holds_ton: string;
+    task_escrow_ton: string;
+    arena_holds_ton: string;
+    city_ads_holds_ton: string;
+    miner_pending_ton: string;
+    achievements_pending_ton: string;
+    tower_prizes_unpaid_ton: string;
+    total_ton: string;
+  };
+  queues: {
+    withdraw_pending_count: number;
+    withdraw_pending_ton: string;
+    withdraw_large_count: number;
+    withdraw_large_threshold_ton: string;
+    deposits_unmatched_count: number;
+    deposits_unmatched_ton: string;
+  };
+  reserve: {
+    target_pct: number;
+    ratio_pct: number | null;
+    status: "ok" | "warn" | "low" | "no_liabilities";
+    source: "onchain" | "internal";
+    base_ton: string;
+    liabilities_ton: string;
+  };
+};
+
+export function useOwnerKassa(period: KassaPeriod, enabled = true) {
+  return useQuery({
+    queryKey: ["owner", "kassa", period],
+    queryFn: () => api<KassaSummaryOut>(`/api/v1/admin/kassa?period=${period}`),
+    enabled,
+    staleTime: 30_000,
+  });
+}
+
+export function useOwnerKassaRefresh() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (period: KassaPeriod) =>
+      api<KassaSummaryOut>(`/api/v1/admin/kassa?period=${period}&refresh=1`),
+    onSuccess: (data, period) => {
+      qc.setQueryData(["owner", "kassa", period], data);
+    },
+  });
+}
