@@ -113,4 +113,25 @@ describe("Управление → «Роли»", () => {
     expect(rolesSub(true, false)).toBe("Админы");
     expect(rolesSub(false, true)).toBe("Владельцы");
   });
+  it("у владельца в счётчик модерации входят открытые жалобы", () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+    qc.setQueryData(["me"], { ...me, is_owner: true, is_admin: true });
+    qc.setQueryData(["inbox", "submissions"], [{ id: 1 }]);
+    qc.setQueryData(["inbox", "task-approvals"], []);
+    qc.setQueryData(["reports", "admin", "open", 1], { items: [], total: 2, open_count: 2, limit: 1, offset: 0, status: "open" });
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <WorkArea />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(text(html)).toContain("Сдачи, публикации и жалобы");
+    expect(text(html)).toMatch(/Модерация[\s\S]*3/);
+  });
+  it("амбассадор не видит жалобы в подписи модерации", () => {
+    const html = render(<WorkArea />, { me: { ...me, is_ambassador: true } });
+    expect(text(html)).toContain("Сдачи по вашим заданиям");
+    expect(text(html)).not.toContain("жалобы");
+  });
 });

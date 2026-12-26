@@ -1,0 +1,89 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { ToastProvider } from "@/components/ui";
+import { setLang } from "@/i18n";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const TASK = {
+  id: 42,
+  title: "Подпишись на канал",
+  description: "Открой ссылку",
+  task_type: "visit",
+  target_url: "https://example.org",
+  reward: "0.0200",
+  total_slots: 10,
+  filled_slots: 1,
+  status: "active",
+  min_level: 1,
+  xp_reward: 5,
+  creator_id: 9,
+};
+
+const m = vi.hoisted(() => ({
+  me: { id: 1, is_owner: false, level: 3 } as { id: number; is_owner: boolean; level: number },
+}));
+
+vi.mock("@/lib/backButton", async (orig) => ({
+  ...(await orig<typeof import("@/lib/backButton")>()),
+  useScreenBack: () => {},
+}));
+vi.mock("@/api/hooks", () => ({
+  useMe: () => ({ data: m.me }),
+  useTask: () => ({ data: TASK, isLoading: false, error: null }),
+  useTaskSubmit: () => ({ mutateAsync: vi.fn(), isPending: false, isSuccess: false, isError: false, error: null }),
+  useTaskBuy: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false, error: null, data: null }),
+  useProofUpload: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false, error: null }),
+}));
+
+import { TaskDetail } from "./TaskDetail";
+
+let root: Root;
+let el: HTMLDivElement;
+
+beforeEach(() => {
+  setLang("ru");
+  sessionStorage.clear();
+  m.me = { id: 1, is_owner: false, level: 3 };
+  el = document.createElement("div");
+  document.body.appendChild(el);
+  root = createRoot(el);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  el.remove();
+});
+
+async function mount() {
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/tasks/42"]}>
+          <ToastProvider>
+            <Routes>
+              <Route path="/tasks/:id" element={<TaskDetail />} />
+            </Routes>
+          </ToastProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  });
+}
+
+describe("TaskDetail — кнопка «Пожаловаться»", () => {
+  it("на чужом задании кнопка есть", async () => {
+    await mount();
+    expect(el.textContent).toContain("Пожаловаться");
+  });
+
+  it("на своём задании кнопки нет", async () => {
+    m.me = { id: 9, is_owner: false, level: 3 };
+    await mount();
+    expect(el.textContent).not.toContain("Пожаловаться");
+    expect(el.textContent).toContain("ваше задание");
+  });
+});

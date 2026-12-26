@@ -17,6 +17,8 @@ import { BackLink } from "@/components/BackLink";
 import { PartnerBuyPanel } from "@/components/tasks/PartnerBuyPanel";
 import { OwnerTaskPanel } from "@/components/tasks/OwnerTaskPanel";
 import { ProofUpload, proofFileError } from "@/components/tasks/ProofUpload";
+import { ReportSheet } from "@/components/tasks/ReportSheet";
+import { markReported, wasReported } from "@/api/reports";
 import { t } from "@/i18n";
 
 const TASK_STATUS_RU: Record<string, string> = {
@@ -46,6 +48,8 @@ export function TaskDetail() {
   const [uploaded, setUploaded] = useState<{ file: File; id: number } | null>(null);
   const upload = useProofUpload(taskId);
   const toast = useToast();
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reported, setReported] = useState(() => wasReported(taskId));
 
   async function onSubmit() {
     try {
@@ -168,6 +172,33 @@ export function TaskDetail() {
       )}
 
       {me?.is_owner && <OwnerTaskPanel taskId={task.id} />}
+
+      {me && !isOwn && (
+        <div className="ui-cut p-4">
+          {reported ? (
+            <p className="text-[13px] leading-relaxed text-[var(--text-dim)]">{t("task.reportSent")}</p>
+          ) : (
+            <button type="button" className="ui-btn secondary block" onClick={() => setReportOpen(true)}>
+              {t("task.report")}
+            </button>
+          )}
+        </div>
+      )}
+
+      <ReportSheet
+        open={reportOpen}
+        taskId={task.id}
+        onClose={() => {
+          setReportOpen(false);
+          if (wasReported(task.id)) setReported(true);
+        }}
+        onSent={() => {
+          markReported(task.id);
+          setReported(true);
+          setReportOpen(false);
+          toast({ kind: "ok", title: t("task.reportOk"), sub: t("task.reportOkSub") });
+        }}
+      />
 
       {!isPartnerTask && (
         <div className="ui-cut space-y-4 p-5">
