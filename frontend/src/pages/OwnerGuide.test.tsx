@@ -70,7 +70,23 @@ describe("экран «Гид владельца»", () => {
     expect(t).toContain("Больше всего за одну заявку 20 TON");
     expect(t).toContain("Пауза между заявками 24 ч");
     expect(t).toContain("пока не работает");
+    expect(t).toContain("Режим «Автоматически» пока не работает");
+    expect(t).toContain("закрытый Telegram-чат");
+    expect(t).toContain("SUPPORT_CHAT_ID");
+    expect(t).not.toContain("пока не работают");
+    expect(t).not.toContain("закрытого чата для оповещений ещё нет");
     expect(t).not.toContain("вывод … TON");
+  });
+
+  it("глава «Лимиты вывода»: оповещения описаны, автовыплата помечена", () => {
+    const t = text(markup(<OwnerGuideView allowed loading={false} facts={{ ...facts, settings: defaults.settings }} initialOpen="limits" />));
+    expect(t).toContain("Оповещения владельцу");
+    expect(t).toContain("закрытый Telegram-чат");
+    expect(t).toContain("SUPPORT_CHAT_ID");
+    expect(t).toContain("пока не работает");
+    expect(t).toContain("Автоматически");
+    expect(t).not.toContain("пока не работают");
+    expect(t).not.toContain("оповещений ещё нет");
   });
 
   it("глава «Деньги проекта»: ссылка на калькулятор и цифры майнера", () => {
