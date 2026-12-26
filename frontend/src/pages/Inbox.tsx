@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   useMe,
@@ -17,13 +18,20 @@ import {
   EmptyPanel,
   Field,
   SectionLabel,
+  Tabs,
   useToast,
 } from "@/components/ui";
 import { useScreenBack } from "@/lib/backButton";
 import { BackLink } from "@/components/BackLink";
 import { ProofImage } from "@/components/tasks/ProofUpload";
 import { RejectReasonSheet } from "@/components/tasks/RejectReasonSheet";
+import { ReportsQueue } from "@/components/tasks/ReportsQueue";
+import { REPORT_FILTERS, useAdminReports, type ReportFilter } from "@/api/reports";
 import { t } from "@/i18n";
+
+function reportFilter(v: string | null): ReportFilter {
+  return (REPORT_FILTERS as readonly string[]).includes(v ?? "") ? (v as ReportFilter) : "open";
+}
 
 function SubmissionCard({
   item,
@@ -154,10 +162,15 @@ export function Inbox() {
   const rejectTask = useRejectTask();
   const [rejectingTask, setRejectingTask] = useState<number | null>(null);
   const toast = useToast();
+  const [params, setParams] = useSearchParams();
+  const staff = !!(me?.is_owner || me?.is_admin);
+  const reportsTab = staff && params.get("tab") === "reports";
+  const reportStatus = reportFilter(params.get("status"));
+  const reports = useAdminReports("open", staff, 1);
 
   const canModerate = me?.is_owner || me?.is_admin || me?.is_ambassador;
 
-  if (meLoading || subs.isLoading) {
+  if (meLoading || (!reportsTab && subs.isLoading)) {
     return <LoadingPanel label={t("inbox.opening")} />;
   }
 
@@ -171,13 +184,42 @@ export function Inbox() {
     );
   }
 
-  if (subs.isError) {
+  if (!reportsTab && subs.isError) {
     return <ErrorPanel message={t("inbox.queueFailed")} />;
   }
 
   const list = subs.data || [];
   const pendingTasks = approvals.data || [];
   const showTaskQueue = me?.is_admin || me?.is_owner;
+  const openReports = reports.data?.open_count ?? 0;
+
+  const setInboxTab = (tab: "queue" | "reports") => {
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        if (tab === "reports") n.set("tab", "reports");
+        else {
+          n.delete("tab");
+          n.delete("status");
+        }
+        return n;
+      },
+      { replace: true },
+    );
+  };
+
+  const setReportStatus = (status: ReportFilter) => {
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        n.set("tab", "reports");
+        if (status === "open") n.delete("status");
+        else n.set("status", status);
+        return n;
+      },
+      { replace: true },
+    );
+  };
 
   return (
     <div className="space-y-5">
@@ -185,10 +227,32 @@ export function Inbox() {
         eyebrow={t("inbox.manage")}
         title={t("inbox.moderation")}
         action={
-          <StatusPill tone={list.length ? "live" : "ok"}>{list.length}{" "}{t("inbox.submissionsShort")}</StatusPill>
+          reportsTab ? (
+            <StatusPill tone={openReports ? "warn" : "ok"}>
+              {openReports} {t("inbox.reportsOpen")}
+            </StatusPill>
+          ) : (
+            <StatusPill tone={list.length ? "live" : "ok"}>{list.length}{" "}{t("inbox.submissionsShort")}</StatusPill>
+          )
         }
       />
 
+      {staff && (
+        <Tabs
+          label={t("inbox.moderation")}
+          items={[
+            { value: "queue", label: t("inbox.tabQueue") },
+            { value: "reports", label: openReports ? `${t("inbox.tabReports")} · ${openReports}` : t("inbox.tabReports") },
+          ]}
+          value={reportsTab ? "reports" : "queue"}
+          onChange={(v) => setInboxTab(v)}
+        />
+      )}
+
+      {reportsTab ? (
+        <ReportsQueue status={reportStatus} onStatus={setReportStatus} />
+      ) : (
+        <>
       <div className="ui-cut hero p-4">
         <p className="text-[13px] leading-relaxed text-[var(--text-dim)]">
           {t("inbox.rules")}</p>
@@ -295,6 +359,8 @@ export function Inbox() {
           ))}
         </AnimatePresence>
       </section>
+        </>
+      )}
 
       <BackLink />
     </div>

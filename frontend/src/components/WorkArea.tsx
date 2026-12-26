@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useMe, usePendingSubmissions, usePendingTaskApprovals, usePendingWithdrawals } from "@/api/hooks";
+import { useAdminReports } from "@/api/reports";
 import { IconCheck, IconGear, IconOut, IconRefresh, IconRules, IconSpark, IconUser } from "@/components/icons";
 import { List, ListRow, SectionLabel, StatusPill } from "@/components/ui";
 
@@ -32,10 +33,11 @@ export function WorkArea() {
   const subs = usePendingSubmissions(moderator, POLL_MS);
   const approvals = usePendingTaskApprovals(staff, POLL_MS);
   const withdraws = usePendingWithdrawals(staff, POLL_MS);
+  const reports = useAdminReports("open", staff, 1);
 
   if (!me || !(moderator || me.is_owner || me.can_deploy)) return null;
 
-  const nMod = (subs.data?.length ?? 0) + (staff ? approvals.data?.length ?? 0 : 0);
+  const nMod = (subs.data?.length ?? 0) + (staff ? (approvals.data?.length ?? 0) + (reports.data?.open_count ?? 0) : 0);
   const nCash = staff ? withdraws.data?.length ?? 0 : 0;
   const total = nMod + nCash;
 
@@ -47,7 +49,7 @@ export function WorkArea() {
         to="/inbox"
         icon={<IconCheck size={20} />}
         title="Модерация"
-        sub={staff ? "Сдачи и публикации заданий" : "Сдачи по вашим заданиям"}
+        sub={staff ? "Сдачи, публикации и жалобы" : "Сдачи по вашим заданиям"}
         trailing={<Count n={nMod} />}
       />,
     );
