@@ -17,6 +17,7 @@ from app.core.messages import localize, request_lang
 from app.db.session import SessionLocal, engine
 from app.services.arena_rooms import poll_once as arena_poll_once
 from app.services.economy_seed import seed_economy
+from app.services.alerts import Server5xxAlertMiddleware
 from app.services.rate_limit import WriteRateLimitMiddleware
 from app.services.ton_deposits import poll_once
 from app.services.ton_payouts import poll_once as poll_payouts_once
@@ -158,6 +159,7 @@ app = FastAPI(
 )
 
 app.add_middleware(WriteRateLimitMiddleware)
+app.add_middleware(Server5xxAlertMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
