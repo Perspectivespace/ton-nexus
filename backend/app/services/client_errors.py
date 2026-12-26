@@ -1,7 +1,7 @@
 """Сбор ошибок клиента (P6): очистка, группировка по отпечатку, лимит частоты, крючок для оповещений.
 
-Оповещения в закрытый Telegram-чат появятся отдельным PR: подключаются через ``on_new_error`` —
-функция получает новую (впервые увиденную) ошибку после записи в базу. Сбой крючка запись не ломает.
+Каждый принятый отчёт (после лимитов и очистки текста) учитывается в ``alerts.record_client_error``.
+``on_new_error`` по-прежнему вызывается только для новой группы. Сбой крючка запись не ломает.
 """
 
 from __future__ import annotations
@@ -176,6 +176,12 @@ async def record(
     await db.commit()
     if new:
         await _notify(row)
+    try:
+        from app.services import alerts
+
+        alerts.record_client_error(fp, msg, row.route)
+    except Exception:
+        log.warning("client error alert hook failed", exc_info=True)
     return row, new
 
 
