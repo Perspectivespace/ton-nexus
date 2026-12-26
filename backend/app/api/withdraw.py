@@ -13,6 +13,7 @@ from app.models.user import User
 from app.services import ton_deposits as td
 from app.services import ton_payouts as payouts
 from app.services import withdraw as w_svc
+from app.services import withdraw_alerts
 from app.services.balance import InsufficientBalanceError
 from app.services.roles import is_admin, is_platform_owner
 from app.services.withdraw import (
@@ -97,6 +98,8 @@ async def create_withdraw(
             db, user=user, amount=body.amount, wallet_address=body.wallet_address
         )
         await db.commit()
+        # оповещение только после commit: при откате транзакции в чат ничего не уходит
+        await withdraw_alerts.notify_new_request(db, v, user)
         return _out(v)
     except InsufficientBalanceError as e:
         raise HTTPException(status_code=402, detail=str(e)) from e
