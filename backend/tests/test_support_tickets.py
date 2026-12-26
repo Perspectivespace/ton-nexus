@@ -19,6 +19,7 @@ from app.core.config import Settings, settings
 from app.db.base import Base
 from app.models import SupportTicket, User
 from app.services import support_tickets as svc
+from app.services import support_topics
 
 warnings.filterwarnings("ignore", message=".*Decimal objects natively.*")
 _TG = itertools.count(71000)
@@ -166,7 +167,22 @@ class FakeTg:
 
     async def post(self, url, json=None, data=None, files=None):
         FakeTg.calls.append({"url": url, "json": json, "data": data, "files": files})
-        return FakeTg.Resp(1000 + len(FakeTg.calls))
+        if str(url).endswith("/createForumTopic"):
+            return FakeTg.Topic(11)
+        n = sum(
+            1
+            for c in FakeTg.calls
+            if str(c["url"]).endswith("/sendMessage") or str(c["url"]).endswith("/sendPhoto")
+        )
+        return FakeTg.Resp(1000 + n)
+
+    class Topic:
+        def __init__(self, tid):
+            self.status_code = 200
+            self._tid = tid
+
+        def json(self):
+            return {"ok": True, "result": {"message_thread_id": self._tid}}
 
     class Resp:
         def __init__(self, mid):
@@ -191,6 +207,8 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         from app.main import app
 
         FakeTg.calls = []
+        support_topics.reset()
+        self.addCleanup(support_topics.reset)
         self.engine = create_async_engine("sqlite+aiosqlite:///:memory:", poolclass=StaticPool)
         async with self.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
@@ -243,8 +261,9 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         body = r.json()
         self.assertEqual((body["category"], body["status"], body["has_screenshot"]), ("bug", "open", False))
         self.assertIsInstance(body["id"], int)
-        self.assertEqual(len(FakeTg.calls), 1)
-        call = FakeTg.calls[0]
+        send_calls = [c for c in FakeTg.calls if str(c["url"]).endswith("/sendMessage")]
+        self.assertEqual(len(send_calls), 1)
+        call = send_calls[0]
         self.assertTrue(call["url"].endswith("/sendMessage"))
         payload = call["json"]
         self.assertEqual(payload["chat_id"], CHAT)
@@ -270,7 +289,9 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
             r = await self.post_ticket(tg, message=f"скрин {ext} здесь", screenshot=data, ctype=ctype)
             self.assertEqual(r.status_code, 201, r.text)
             self.assertTrue(r.json()["has_screenshot"])
-            call = FakeTg.calls[0]
+            send_calls = [c for c in FakeTg.calls if str(c["url"]).endswith("/sendPhoto")]
+            self.assertEqual(len(send_calls), 1)
+            call = send_calls[0]
             self.assertTrue(call["url"].endswith("/sendPhoto"))
             self.assertEqual(call["data"]["chat_id"], str(CHAT))
             self.assertTrue(call["data"]["caption"].startswith("Тикет #"))
@@ -304,13 +325,18 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertGreater(len(text), 800)
         r = await self.post_ticket(tg, message=text, screenshot=PNG, ctype="image/png")
         self.assertEqual(r.status_code, 201, r.text)
-        self.assertEqual(len(FakeTg.calls), 2)
-        self.assertTrue(FakeTg.calls[0]["url"].endswith("/sendPhoto"))
-        cap = FakeTg.calls[0]["data"]["caption"]
+        send_calls = [
+            c
+            for c in FakeTg.calls
+            if str(c["url"]).endswith("/sendPhoto") or str(c["url"]).endswith("/sendMessage")
+        ]
+        self.assertEqual(len(send_calls), 2)
+        self.assertTrue(send_calls[0]["url"].endswith("/sendPhoto"))
+        cap = send_calls[0]["data"]["caption"]
         self.assertLessEqual(len(cap), 1024)
         self.assertIn("Текст во втором сообщении", cap)
-        self.assertTrue(FakeTg.calls[1]["url"].endswith("/sendMessage"))
-        self.assertIn(text.strip(), FakeTg.calls[1]["json"]["text"])
+        self.assertTrue(send_calls[1]["url"].endswith("/sendMessage"))
+        self.assertIn(text.strip(), send_calls[1]["json"]["text"])
 
     async def test_validation_and_rate_limits(self):
         tg = await self.user()

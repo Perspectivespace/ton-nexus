@@ -72,6 +72,9 @@ def msg(
     from_user=None,
     reply_to=None,
     is_bot=False,
+    message_thread_id=None,
+    is_topic_message=False,
+    forum_topic_created=None,
 ):
     return SimpleNamespace(
         message_id=mid,
@@ -80,6 +83,9 @@ def msg(
         caption=caption,
         from_user=from_user if from_user is not None else user(is_bot=is_bot),
         reply_to_message=reply_to,
+        message_thread_id=message_thread_id,
+        is_topic_message=is_topic_message,
+        forum_topic_created=forum_topic_created,
     )
 
 
@@ -175,6 +181,13 @@ class CallbackTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(actions[2].text, "Тикет #8 закрыт без ответа")
         self.assertEqual(actions[2].reply_to_message_id, 101)
 
+    async def test_callback_inside_forum_topic_still_works(self):
+        h, api = handlers()
+        card = msg(mid=101, text="Тикет #8 · Баг", message_thread_id=11, is_topic_message=True)
+        actions = await h.handle_callback(query(data="ticket:close:8", message=card))
+        self.assertEqual(api.closes, [8])
+        self.assertEqual([a.kind for a in actions], ["answer_callback", "edit_markup", "send"])
+
     async def test_close_callback_keeps_markup_when_backend_fails(self):
         h, api = handlers()
         api.fail_close = S.TicketApiError("down", unavailable=True)
@@ -198,6 +211,53 @@ class ReplyTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await h.handle_reply(plain), [])
         self.assertEqual(api.replies, [])
         self.assertEqual(api.by_message, {})
+
+    async def test_reply_to_ticket_card_inside_forum_topic(self):
+        h, api = handlers()
+        card = msg(
+            mid=50,
+            text="Тикет #3 · Баг\nТекст обращения:\nсломалось",
+            message_thread_id=11,
+            is_topic_message=True,
+        )
+        incoming = msg(
+            mid=80,
+            text="Уже смотрим",
+            reply_to=card,
+            message_thread_id=11,
+            is_topic_message=True,
+        )
+        actions = await h.handle_reply(incoming)
+        self.assertEqual(api.replies, [{"ticket_id": 3, "reply_text": "Уже смотрим", "replied_by_tg_id": ADMIN_ID}])
+        self.assertEqual(actions[0].text, "Ответ по тикету #3 отправлен игроку.")
+
+    async def test_forum_topic_created_does_not_trigger_ticket_reply(self):
+        h, api = handlers()
+        created = msg(
+            mid=2,
+            text=None,
+            message_thread_id=11,
+            is_topic_message=True,
+            forum_topic_created={"name": "Тикеты"},
+        )
+        incoming = msg(
+            mid=80,
+            text="просто пишем в теме",
+            reply_to=created,
+            message_thread_id=11,
+            is_topic_message=True,
+        )
+        self.assertEqual(await h.handle_reply(incoming), [])
+        self.assertEqual(api.replies, [])
+        service = msg(
+            mid=3,
+            text=None,
+            forum_topic_created={"name": "Тикеты"},
+            message_thread_id=11,
+            is_topic_message=True,
+        )
+        self.assertEqual(await h.handle_reply(service), [])
+        self.assertTrue(S.is_forum_service(created))
 
     async def test_direct_reply_to_ticket_card(self):
         h, api = handlers()

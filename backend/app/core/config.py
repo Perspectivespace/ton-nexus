@@ -54,6 +54,11 @@ class Settings(BaseSettings):
 
     # Закрытый Telegram-чат для тикетов поддержки. Пусто — тикет сохраняется, в чат не уходит.
     support_chat_id: int | None = None
+    # Необязательный ручной id темы форума. Пусто — бот создаёт тему сам при первой отправке.
+    support_topic_tickets: int | None = None
+    support_topic_reports: int | None = None
+    support_topic_withdraws: int | None = None
+    support_topic_alerts: int | None = None
 
     @field_validator("database_url", mode="before")
     @classmethod
@@ -62,7 +67,14 @@ class Settings(BaseSettings):
             return normalize_database_url(v)
         return v
 
-    @field_validator("support_chat_id", mode="before")
+    @field_validator(
+        "support_chat_id",
+        "support_topic_tickets",
+        "support_topic_reports",
+        "support_topic_withdraws",
+        "support_topic_alerts",
+        mode="before",
+    )
     @classmethod
     def _parse_support_chat_id(cls, v: object) -> object:
         if v is None or v == "":

@@ -20,6 +20,7 @@ from app.core.config import settings
 from app.db.base import Base
 from app.models import Task, TaskReport, User
 from app.services import gameday
+from app.services import support_topics
 from app.services import task_reports as svc
 
 warnings.filterwarnings("ignore", message=".*Decimal objects natively.*")
@@ -131,7 +132,22 @@ class FakeTg:
 
     async def post(self, url, json=None, data=None, files=None):
         FakeTg.calls.append({"url": url, "json": json, "data": data, "files": files})
-        return FakeTg.Resp(1000 + len(FakeTg.calls))
+        if str(url).endswith("/createForumTopic"):
+            return FakeTg.Topic(12)
+        n = sum(
+            1
+            for c in FakeTg.calls
+            if str(c["url"]).endswith("/sendMessage") or str(c["url"]).endswith("/sendPhoto")
+        )
+        return FakeTg.Resp(1000 + n)
+
+    class Topic:
+        def __init__(self, tid):
+            self.status_code = 200
+            self._tid = tid
+
+        def json(self):
+            return {"ok": True, "result": {"message_thread_id": self._tid}}
 
     class Resp:
         def __init__(self, mid):
@@ -156,6 +172,8 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         from app.main import app
 
         FakeTg.calls = []
+        support_topics.reset()
+        self.addCleanup(support_topics.reset)
         self.engine = create_async_engine("sqlite+aiosqlite:///:memory:", poolclass=StaticPool)
         async with self.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
@@ -236,8 +254,9 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r.status_code, 201, r.text)
         body = r.json()
         self.assertEqual((body["task_id"], body["reason"], body["status"]), (task_id, "scam", "open"))
-        self.assertEqual(len(FakeTg.calls), 1)
-        payload = FakeTg.calls[0]["json"]
+        send_calls = [c for c in FakeTg.calls if str(c["url"]).endswith("/sendMessage")]
+        self.assertEqual(len(send_calls), 1)
+        payload = send_calls[0]["json"]
         self.assertEqual(payload["chat_id"], CHAT)
         self.assertTrue(payload["text"].startswith("Жалоба #"))
         self.assertFalse(payload["text"].startswith("Тикет #"))

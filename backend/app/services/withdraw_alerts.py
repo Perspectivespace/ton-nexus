@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.models.user import User
 from app.services import gameday
-from app.services import tg_notify
+from app.services import support_topics
 from app.services import withdraw_limits as limits_cfg
 from app.services.economy import get_setting
 from app.services.withdraw import WithdrawView
@@ -111,7 +111,7 @@ async def notify_new_request(db: AsyncSession, view: WithdrawView, user: User | 
         if user is None:
             user = await db.get(User, view.user_id)
         text = format_card(view, user, review_threshold=limits_cfg.review_threshold(raw))
-        mid = await tg_notify.send_chat_message(int(chat_id), text)
+        mid = await support_topics.send_support_message("withdraws", text, db=db)
         if mid is None:
             log.warning("[withdraw] failed to send withdraw #%s alert to support chat", view.id)
     except Exception:

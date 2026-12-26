@@ -15,6 +15,7 @@ from app.models.task import Task
 from app.models.task_report import REASONS, STATUSES, TaskReport
 from app.models.user import User
 from app.services import gameday
+from app.services import support_topics
 from app.services import tg_notify
 from app.services.roles import is_admin, is_platform_owner
 
@@ -172,6 +173,7 @@ async def forward_to_chat(
     task: Task,
     author: User | None,
     reporter: User,
+    db: AsyncSession | None = None,
 ) -> tuple[int | None, int | None]:
     """Карточка в закрытый чат. Без настроек или при ошибке — (None, None), жалоба уже в БД."""
     chat_id = settings.support_chat_id
@@ -183,7 +185,12 @@ async def forward_to_chat(
         return None, None
 
     card = format_card(report, task, author, reporter)
-    mid = await tg_notify.send_chat_message(int(chat_id), card, reply_markup=report_keyboard(report.id))
+    mid = await support_topics.send_support_message(
+        "reports",
+        card,
+        reply_markup=report_keyboard(report.id),
+        db=db,
+    )
     if mid is None:
         log.warning("[reports] failed to forward report #%s to support chat", report.id)
         return None, None
@@ -260,7 +267,7 @@ async def create_report(
         raise ReportError("Вы уже жаловались на это задание", 409, "duplicate") from e
 
     author = await db.get(User, task.creator_id)
-    chat_id, message_id = await forward_to_chat(report, task, author, user)
+    chat_id, message_id = await forward_to_chat(report, task, author, user, db=db)
     report.chat_id = chat_id
     report.chat_message_id = message_id
     await db.flush()
