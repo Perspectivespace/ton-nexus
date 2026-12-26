@@ -49,8 +49,18 @@ def chat(cid=CHAT):
     return SimpleNamespace(id=cid, type="supergroup")
 
 
-def msg(*, mid=10, cid=CHAT, text=None):
-    return SimpleNamespace(message_id=mid, chat=chat(cid), text=text, caption=None, from_user=user(), reply_to_message=None)
+def msg(*, mid=10, cid=CHAT, text=None, message_thread_id=None, is_topic_message=False, forum_topic_created=None):
+    return SimpleNamespace(
+        message_id=mid,
+        chat=chat(cid),
+        text=text,
+        caption=None,
+        from_user=user(),
+        reply_to_message=None,
+        message_thread_id=message_thread_id,
+        is_topic_message=is_topic_message,
+        forum_topic_created=forum_topic_created,
+    )
 
 
 def query(*, data, message, from_user=None):
@@ -91,6 +101,30 @@ class CallbackTest(unittest.IsolatedAsyncioTestCase):
         actions = await h3.handle_callback(query(data="report:accept:5", message=msg(cid=CHAT, mid=3)))
         self.assertIn("не настроены", actions[0].text)
         self.assertEqual(api3.resolves, [])
+
+    async def test_buttons_inside_forum_topic_still_work(self):
+        h, api = handlers()
+        card = msg(
+            mid=101,
+            text="Жалоба #8 · Спам или реклама",
+            message_thread_id=12,
+            is_topic_message=True,
+        )
+        actions = await h.handle_callback(query(data="report:accept:8", message=card))
+        self.assertEqual(api.resolves[0]["decision"], "accepted")
+        self.assertEqual([a.kind for a in actions], ["answer_callback", "edit_markup", "send"])
+        self.assertEqual(actions[2].reply_to_message_id, 101)
+
+        rejected = await h.handle_callback(query(data="report:reject:8", message=card))
+        self.assertEqual(api.resolves[-1]["decision"], "rejected")
+        self.assertEqual(rejected[0].text, "Жалоба #8 отклонена")
+
+    async def test_forum_service_message_is_not_a_report_callback(self):
+        h, api = handlers()
+        created = msg(mid=2, text=None, message_thread_id=12, is_topic_message=True, forum_topic_created={"name": "Жалобы"})
+        actions = await h.handle_callback(query(data="ticket:close:8", message=created))
+        self.assertEqual(actions, [])
+        self.assertEqual(api.resolves, [])
 
     async def test_accept_and_reject_clear_markup_without_player_dm(self):
         h, api = handlers()

@@ -21,6 +21,10 @@ class EconomyAdminError(Exception):
     pass
 
 
+# Служебный ключ тем закрытого чата: в кабинет владельца не отдаём и руками не правим.
+INTERNAL_KEYS = frozenset({"support_chat_topics"})
+
+
 @dataclass
 class SettingView:
     key: str
@@ -55,6 +59,8 @@ async def list_settings(session: AsyncSession) -> list[SettingView]:
     rows = {r.key: r for r in result.scalars().all()}
     views: list[SettingView] = []
     for key in sorted(set(rows) | set(DEFAULTS)):
+        if key in INTERNAL_KEYS:
+            continue
         if key in rows:
             r = rows[key]
             views.append(
@@ -68,6 +74,8 @@ async def list_settings(session: AsyncSession) -> list[SettingView]:
 
 async def get_setting_admin(session: AsyncSession, key: str) -> SettingView:
     await seed_economy(session)
+    if key in INTERNAL_KEYS:
+        raise EconomyAdminError(f"unknown key: {key}")
     row = await session.scalar(select(EconomySetting).where(EconomySetting.key == key))
     if row:
         return SettingView(key=row.key, value=_fill_missing(row.key, json.loads(row.value_json)), description=row.description)
@@ -115,6 +123,8 @@ async def set_setting(
     value: Any,
     description: str | None = None,
 ) -> SettingView:
+    if key in INTERNAL_KEYS:
+        raise EconomyAdminError(f"unknown key: {key}")
     _validate_value(key, value)
     if key == tower_prizes.KEY:
         try:

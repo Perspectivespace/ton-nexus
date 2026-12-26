@@ -23,6 +23,7 @@ from app.core.config import settings
 from app.db.base import Base
 from app.models import User, WithdrawRequest
 from app.models.economy import EconomySetting
+from app.services import support_topics
 from app.services import withdraw as w
 from app.services import withdraw_alerts as alerts
 from app.services import withdraw_limits as wl
@@ -55,7 +56,22 @@ class FakeTg:
 
     async def post(self, url, json=None, data=None, files=None):
         FakeTg.calls.append({"url": url, "json": json, "data": data, "files": files})
-        return FakeTg.Resp(1000 + len(FakeTg.calls))
+        if str(url).endswith("/createForumTopic"):
+            return FakeTg.Topic(13)
+        n = sum(
+            1
+            for c in FakeTg.calls
+            if str(c["url"]).endswith("/sendMessage") or str(c["url"]).endswith("/sendPhoto")
+        )
+        return FakeTg.Resp(1000 + n)
+
+    class Topic:
+        def __init__(self, tid):
+            self.status_code = 200
+            self._tid = tid
+
+        def json(self):
+            return {"ok": True, "result": {"message_thread_id": self._tid}}
 
     class Resp:
         def __init__(self, mid):
@@ -132,6 +148,8 @@ class FormatTest(unittest.TestCase):
 class ApiAlertTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         FakeTg.calls = []
+        support_topics.reset()
+        self.addCleanup(support_topics.reset)
         self.engine = create_async_engine("sqlite+aiosqlite://")
         async with self.engine.begin() as c:
             await c.run_sync(Base.metadata.create_all)
@@ -165,7 +183,7 @@ class ApiAlertTest(unittest.IsolatedAsyncioTestCase):
             return await api.create_withdraw(api.CreateBody(amount=D(str(amount)), wallet_address=WALLET), user=u, db=s)
 
     def sent_texts(self) -> list[str]:
-        return [c["json"]["text"] for c in FakeTg.calls if c.get("json")]
+        return [c["json"]["text"] for c in FakeTg.calls if c.get("json") and "text" in c["json"]]
 
     async def test_sends_when_amount_meets_threshold(self):
         await self.limits(alerts_enabled=True, alert_threshold_ton="10", review_threshold_ton="10")
@@ -180,7 +198,8 @@ class ApiAlertTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("МСК", card)
         self.assertNotIn(WALLET, card)
         self.assertNotIn(str(TG_ID), card)
-        payload = FakeTg.calls[0]["json"]
+        send_calls = [c for c in FakeTg.calls if str(c["url"]).endswith("/sendMessage")]
+        payload = send_calls[0]["json"]
         self.assertNotIn("reply_markup", payload)
         self.assertEqual(payload["chat_id"], CHAT)
 

@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.i18n import user_lang
 from app.models.support_ticket import CATEGORIES, STATUSES, SupportTicket
 from app.models.user import User
+from app.services import support_topics
 from app.services import tg_notify
 
 log = logging.getLogger(__name__)
@@ -163,6 +164,7 @@ async def forward_to_chat(
     user: User,
     photo: bytes | None = None,
     mime: str | None = None,
+    db: AsyncSession | None = None,
 ) -> tuple[int | None, int | None]:
     """Пересылает карточку в закрытый чат. При ошибке или без настроек — (None, None), тикет уже в БД."""
     chat_id = settings.support_chat_id
@@ -178,18 +180,19 @@ async def forward_to_chat(
     mid: int | None = None
     if photo and mime:
         caption = card if len(card) <= CAPTION_LIMIT else short_caption(ticket, user)
-        mid = await tg_notify.send_photo(
-            int(chat_id),
+        mid = await support_topics.send_support_photo(
+            "tickets",
             photo,
             filename=f"ticket-{ticket.id}.{MIME_EXT[mime]}",
             mime=mime,
             caption=caption,
             reply_markup=kb,
+            db=db,
         )
         if mid is not None and caption != card:
-            await tg_notify.send_chat_message(int(chat_id), card)
+            await support_topics.send_support_message("tickets", card, db=db)
     else:
-        mid = await tg_notify.send_chat_message(int(chat_id), card, reply_markup=kb)
+        mid = await support_topics.send_support_message("tickets", card, reply_markup=kb, db=db)
     if mid is None:
         log.warning("[support] failed to forward ticket #%s to support chat", ticket.id)
         return None, None
@@ -224,7 +227,7 @@ async def create_ticket(
     db.add(ticket)
     await db.flush()
 
-    chat_id, message_id = await forward_to_chat(ticket, user, screenshot if mime else None, mime)
+    chat_id, message_id = await forward_to_chat(ticket, user, screenshot if mime else None, mime, db=db)
     ticket.chat_id = chat_id
     ticket.chat_message_id = message_id
     ticket.updated_at = utcnow()

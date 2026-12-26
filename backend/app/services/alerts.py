@@ -20,7 +20,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.core.config import settings
 from app.services import gameday
-from app.services import tg_notify
+from app.services import support_topics
 
 log = logging.getLogger(__name__)
 
@@ -147,7 +147,7 @@ async def _default_sender(text: str) -> None:
         return
     if not (settings.telegram_bot_token or "").strip():
         return
-    mid = await tg_notify.send_chat_message(int(chat_id), text)
+    mid = await support_topics.send_support_message("alerts", text)
     if mid is None:
         log.warning("[alerts] failed to send alert to support chat")
 

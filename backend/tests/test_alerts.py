@@ -132,7 +132,11 @@ class AlertStateTest(unittest.IsolatedAsyncioTestCase):
 
         with mock.patch.object(settings, "support_chat_id", CHAT), mock.patch.object(
             settings, "telegram_bot_token", BOT
-        ), mock.patch("app.services.tg_notify.send_chat_message", boom):
+        ), mock.patch("app.services.support_topics._cached_or_stored", mock.AsyncMock(return_value=None)), mock.patch(
+            "app.services.tg_notify.create_forum_topic", mock.AsyncMock(return_value=None)
+        ), mock.patch(
+            "app.services.tg_notify.send_chat_message", boom
+        ):
             with self.assertLogs("app.services.alerts", "WARNING"):
                 alerts.record_server_5xx("GET", "/api/v1/wallet", 500)
                 await _drain()

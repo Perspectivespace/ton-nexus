@@ -217,6 +217,23 @@ def message_text(msg: Any) -> str:
     return (getattr(msg, "text", None) or getattr(msg, "caption", None) or "").strip()
 
 
+_FORUM_SERVICE_ATTRS = (
+    "forum_topic_created",
+    "forum_topic_edited",
+    "forum_topic_closed",
+    "forum_topic_reopened",
+    "general_forum_topic_hidden",
+    "general_forum_topic_unhidden",
+)
+
+
+def is_forum_service(msg: Any) -> bool:
+    """Служебные сообщения форума (создание темы и т.п.) не являются карточкой тикета."""
+    if msg is None:
+        return False
+    return any(getattr(msg, attr, None) for attr in _FORUM_SERVICE_ATTRS)
+
+
 def _user_id(obj: Any) -> int | None:
     user = getattr(obj, "from_user", None)
     if user is None:
@@ -360,6 +377,11 @@ class SupportHandlers:
             return []
         reply_to = getattr(message, "reply_to_message", None)
         if reply_to is None:
+            return []
+        if is_forum_service(message):
+            return []
+        if is_forum_service(reply_to) and self.lookup_card(reply_to) is None and self.lookup_prompt(reply_to) is None:
+            # В теме форума обычное сообщение часто «отвечает» на служебное forum_topic_created.
             return []
         if not self.config.enabled:
             # В закрытом чате без настроек не спамим: обычные разговоры важнее.
