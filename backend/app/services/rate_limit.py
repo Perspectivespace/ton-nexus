@@ -65,7 +65,7 @@ SENSITIVE_POST_EXACT = frozenset({
     "/api/v1/support/tickets",
 })
 
-SENSITIVE_POST_RE = re.compile(r"^/api/v1/tasks/\d+/(buy|submit|proof-upload)$")
+SENSITIVE_POST_RE = re.compile(r"^/api/v1/tasks/\d+/(buy|submit|proof-upload|reports)$")
 
 DEFAULT: dict[str, Any] = {
     "enabled": True,

@@ -1,6 +1,7 @@
 """
 Thin Telegram bot — /start + Mini App button, plus support-ticket
-handlers in the closed support chat (see support.py).
+handlers in the closed support chat (see support.py) and report
+buttons on «Жалоба #N» cards (see reports.py).
 No economy logic; that lives in FastAPI.
 """
 
@@ -21,6 +22,7 @@ from aiogram.types import (
 )
 from dotenv import load_dotenv
 
+from reports import ReportApi, ReportHandlers
 from support import (
     HTTP_TIMEOUT,
     SupportConfig,
@@ -111,6 +113,7 @@ async def main() -> None:
 
     async with httpx.AsyncClient(timeout=httpx.Timeout(HTTP_TIMEOUT)) as http:
         SupportHandlers(cfg, TicketApi(cfg, http)).register(dp)
+        ReportHandlers(cfg, ReportApi(cfg, http)).register(dp)
         log.info(
             "starting thin bot; webapp=%s support_chat=%s api=%s",
             WEBAPP_URL or "(not set)",

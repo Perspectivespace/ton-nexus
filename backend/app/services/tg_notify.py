@@ -107,3 +107,60 @@ async def send_photo(
         return _message_id(r.json())
     except ValueError:
         return None
+
+
+async def _bot_call(method: str, payload: dict) -> bool:
+    token = _token()
+    if not token:
+        return False
+    try:
+        async with _async_client(timeout=10) as client:
+            r = await client.post(_API.format(token=token, method=method), json=payload)
+    except httpx.HTTPError as e:
+        log.warning("[tg] %s failed: %s", method, type(e).__name__)
+        return False
+    if r.status_code != 200:
+        log.info("[tg] %s status %s", method, r.status_code)
+        return False
+    try:
+        data = r.json()
+    except ValueError:
+        return False
+    return bool(isinstance(data, dict) and data.get("ok"))
+
+
+async def edit_message_text(
+    chat_id: int,
+    message_id: int,
+    text: str,
+    *,
+    reply_markup: dict | None = None,
+) -> bool:
+    if not chat_id or not message_id:
+        return False
+    payload: dict = {
+        "chat_id": int(chat_id),
+        "message_id": int(message_id),
+        "text": text[:4000],
+        "disable_web_page_preview": True,
+    }
+    if reply_markup is not None:
+        payload["reply_markup"] = reply_markup
+    return await _bot_call("editMessageText", payload)
+
+
+async def edit_reply_markup(
+    chat_id: int,
+    message_id: int,
+    *,
+    reply_markup: dict | None = None,
+) -> bool:
+    if not chat_id or not message_id:
+        return False
+    payload: dict = {
+        "chat_id": int(chat_id),
+        "message_id": int(message_id),
+        "reply_markup": reply_markup if reply_markup is not None else {"inline_keyboard": []},
+    }
+    return await _bot_call("editMessageReplyMarkup", payload)
+

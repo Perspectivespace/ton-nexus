@@ -8,6 +8,7 @@ from app.models.promo import DailyCheckIn, PromoCode, PromoRedemption
 from app.models.secret_promo import PromoFailedAttempt, SecretPromoAppearance, SecretPromoCampaign, SecretPromoClaim
 from app.models.support_ticket import SupportTicket
 from app.models.task import Task, TaskOwnerAction, TaskProof, TaskPurchase, TaskSubmission
+from app.models.task_report import TaskReport
 from app.models.client_error import ClientError
 from app.models.city_ad import CityAd, CityAdDay, CityAdEvent, CityAdImage, CityAdSpot
 from app.models.tower import TowerDailyAttempts, TowerGame, TowerMonth, TowerMonthlyBest, TowerMonthResult
@@ -40,6 +41,7 @@ __all__ = [
     "TaskPurchase",
     "TaskOwnerAction",
     "TaskProof",
+    "TaskReport",
     "CityAd",
     "CityAdDay",
     "CityAdEvent",

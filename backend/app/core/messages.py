@@ -250,6 +250,15 @@ EN: dict[str, str] = {
     "Слишком много обращений за сутки — попробуйте завтра": "Too many tickets today, try again tomorrow",
     "Текст ответа: от 1 до 4000 символов": "Reply text: 1 to 4000 characters",
     "Игрок не найден": "Player not found",
+    # ── жалобы на задания ──
+    "Неизвестная причина жалобы": "Unknown report reason",
+    "Для причины «Другое» нужен комментарий": "A comment is required for the “Other” reason",
+    "Комментарий: не длиннее 500 символов": "Comment: 500 characters max",
+    "Задание не найдено": "Task not found",
+    "Нельзя пожаловаться на своё задание": "You cannot report your own task",
+    "Вы уже жаловались на это задание": "You have already reported this task",
+    "Подождите минуту перед новой жалобой": "Please wait a minute before sending another report",
+    "Слишком много жалоб за сутки — попробуйте завтра": "Too many reports today, try again tomorrow",
 }
 
 

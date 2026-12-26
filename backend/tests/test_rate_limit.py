@@ -45,6 +45,7 @@ class RateLimitUnitTest(unittest.TestCase):
         self.assertIsNone(rl.classify_route("POST", "/health"))
         self.assertIsNone(rl.classify_route("POST", "/api/v1/support/internal/tickets/5/reply"))
         self.assertIsNone(rl.classify_route("POST", "/api/v1/support/internal/tickets/5/close"))
+        self.assertIsNone(rl.classify_route("POST", "/api/v1/support/internal/reports/5/resolve"))
         self.assertIsNone(rl.classify_route("POST", "/api/v1/admin/deploy"))
         self.assertIsNone(rl.classify_route("POST", "/api/v1/admin/deploy/"))
 
@@ -63,6 +64,7 @@ class RateLimitUnitTest(unittest.TestCase):
             "/api/v1/tasks/42/buy",
             "/api/v1/tasks/42/submit",
             "/api/v1/tasks/42/proof-upload",
+            "/api/v1/tasks/42/reports",
             "/api/v1/city-ads",
             "/api/v1/city-ads/quote",
             "/api/v1/city-ads/images",
