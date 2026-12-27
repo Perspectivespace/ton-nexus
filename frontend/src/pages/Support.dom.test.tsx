@@ -181,5 +181,12 @@ describe("кабинет: «Саппорт»", () => {
     expect(t).toMatch(/закрыто\s*7/);
     expect(t).toContain("всего 12");
     expect(el.querySelector(".ui-stat.focus")).not.toBeNull();
+    expect(t).toContain("Открыть тикеты");
+    expect(t).toContain("Отвечать можно прямо в приложении или в закрытом чате поддержки");
+    const links = [...el.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect(links).toContain("/inbox?tab=tickets&status=open");
+    expect(links).toContain("/inbox?tab=tickets&status=answered");
+    expect(links).toContain("/inbox?tab=tickets&status=closed");
+    expect(links).toContain("/inbox?tab=tickets");
   });
 });

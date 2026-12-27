@@ -26,11 +26,17 @@ import { BackLink } from "@/components/BackLink";
 import { ProofImage } from "@/components/tasks/ProofUpload";
 import { RejectReasonSheet } from "@/components/tasks/RejectReasonSheet";
 import { ReportsQueue } from "@/components/tasks/ReportsQueue";
+import { TicketsQueue } from "@/components/owner/TicketsQueue";
 import { REPORT_FILTERS, useAdminReports, type ReportFilter } from "@/api/reports";
+import { OWNER_TICKET_FILTERS, useOwnerTickets, type OwnerTicketFilter } from "@/api/support";
 import { t } from "@/i18n";
 
 function reportFilter(v: string | null): ReportFilter {
   return (REPORT_FILTERS as readonly string[]).includes(v ?? "") ? (v as ReportFilter) : "open";
+}
+
+function ticketFilter(v: string | null): OwnerTicketFilter {
+  return (OWNER_TICKET_FILTERS as readonly string[]).includes(v ?? "") ? (v as OwnerTicketFilter) : "open";
 }
 
 function SubmissionCard({
@@ -164,13 +170,17 @@ export function Inbox() {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const staff = !!(me?.is_owner || me?.is_admin);
+  const owner = !!me?.is_owner;
   const reportsTab = staff && params.get("tab") === "reports";
+  const ticketsTab = owner && params.get("tab") === "tickets";
   const reportStatus = reportFilter(params.get("status"));
+  const ticketStatus = ticketFilter(params.get("status"));
   const reports = useAdminReports("open", staff, 1);
+  const tickets = useOwnerTickets("open", owner, 1);
 
   const canModerate = me?.is_owner || me?.is_admin || me?.is_ambassador;
 
-  if (meLoading || (!reportsTab && subs.isLoading)) {
+  if (meLoading || (!reportsTab && !ticketsTab && subs.isLoading)) {
     return <LoadingPanel label={t("inbox.opening")} />;
   }
 
@@ -184,7 +194,7 @@ export function Inbox() {
     );
   }
 
-  if (!reportsTab && subs.isError) {
+  if (!reportsTab && !ticketsTab && subs.isError) {
     return <ErrorPanel message={t("inbox.queueFailed")} />;
   }
 
@@ -192,16 +202,15 @@ export function Inbox() {
   const pendingTasks = approvals.data || [];
   const showTaskQueue = me?.is_admin || me?.is_owner;
   const openReports = reports.data?.open_count ?? 0;
+  const openTickets = tickets.data?.open_count ?? 0;
 
-  const setInboxTab = (tab: "queue" | "reports") => {
+  const setInboxTab = (tab: "queue" | "reports" | "tickets") => {
     setParams(
       (p) => {
         const n = new URLSearchParams(p);
-        if (tab === "reports") n.set("tab", "reports");
-        else {
-          n.delete("tab");
-          n.delete("status");
-        }
+        if (tab === "reports" || tab === "tickets") n.set("tab", tab);
+        else n.delete("tab");
+        n.delete("status");
         return n;
       },
       { replace: true },
@@ -221,13 +230,39 @@ export function Inbox() {
     );
   };
 
+  const setTicketStatus = (status: OwnerTicketFilter) => {
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        n.set("tab", "tickets");
+        if (status === "open") n.delete("status");
+        else n.set("status", status);
+        return n;
+      },
+      { replace: true },
+    );
+  };
+
+  const inboxTab = ticketsTab ? "tickets" : reportsTab ? "reports" : "queue";
+  const tabItems = [
+    { value: "queue" as const, label: t("inbox.tabQueue") },
+    { value: "reports" as const, label: openReports ? `${t("inbox.tabReports")} · ${openReports}` : t("inbox.tabReports") },
+    ...(owner
+      ? [{ value: "tickets" as const, label: openTickets ? `${t("inbox.tabTickets")} · ${openTickets}` : t("inbox.tabTickets") }]
+      : []),
+  ];
+
   return (
     <div className="space-y-5">
       <ScreenHeader
         eyebrow={t("inbox.manage")}
         title={t("inbox.moderation")}
         action={
-          reportsTab ? (
+          ticketsTab ? (
+            <StatusPill tone={openTickets ? "warn" : "ok"}>
+              {openTickets} {t("inbox.ticketsOpen")}
+            </StatusPill>
+          ) : reportsTab ? (
             <StatusPill tone={openReports ? "warn" : "ok"}>
               {openReports} {t("inbox.reportsOpen")}
             </StatusPill>
@@ -240,16 +275,15 @@ export function Inbox() {
       {staff && (
         <Tabs
           label={t("inbox.moderation")}
-          items={[
-            { value: "queue", label: t("inbox.tabQueue") },
-            { value: "reports", label: openReports ? `${t("inbox.tabReports")} · ${openReports}` : t("inbox.tabReports") },
-          ]}
-          value={reportsTab ? "reports" : "queue"}
+          items={tabItems}
+          value={inboxTab}
           onChange={(v) => setInboxTab(v)}
         />
       )}
 
-      {reportsTab ? (
+      {ticketsTab ? (
+        <TicketsQueue status={ticketStatus} onStatus={setTicketStatus} />
+      ) : reportsTab ? (
         <ReportsQueue status={reportStatus} onStatus={setReportStatus} />
       ) : (
         <>
