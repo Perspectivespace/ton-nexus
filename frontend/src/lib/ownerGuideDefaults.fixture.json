@@ -692,7 +692,8 @@
       ]
     },
     "referral_reward": {
-      "ton": "0.04"
+      "ton": "0.05",
+      "target_level": 3
     },
     "soft_caps": {
       "power": 5,

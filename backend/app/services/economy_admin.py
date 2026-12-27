@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.economy import EconomySetting
 from app.services.arena_config import DEFAULT_COMMISSION_BPS, MAX_COMMISSION_BPS, MIN_COMMISSION_BPS
-from app.services import achievement_rules, city_ads, integrity_rules, rate_limit, ratings, task_tariff, tower_prizes, withdraw_limits
+from app.services import achievement_rules, city_ads, integrity_rules, rate_limit, ratings, referrals, task_tariff, tower_prizes, withdraw_limits
 from app.services.economy import get_setting
 from app.services.economy_seed import DEFAULTS, seed_economy
 
@@ -50,6 +50,8 @@ def _fill_missing(key: str, value: Any) -> Any:
         return withdraw_limits.merged(value)
     if key == rate_limit.KEY:
         return rate_limit.merged(value)
+    if key == referrals.KEY:
+        return referrals.merged(value)
     return value
 
 
@@ -178,6 +180,11 @@ async def set_setting(
         try:
             value = rate_limit.normalize(value)
         except rate_limit.RateLimitError as e:
+            raise EconomyAdminError(str(e)) from e
+    elif key == referrals.KEY:
+        try:
+            value = referrals.normalize(value)
+        except referrals.ReferralConfigError as e:
             raise EconomyAdminError(str(e)) from e
     baseline = False
     if key == achievement_rules.KEY:

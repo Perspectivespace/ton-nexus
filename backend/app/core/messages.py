@@ -222,6 +222,7 @@ EN: dict[str, str] = {
     "Усиление майнера": "Miner boost",
     "Рулетка": "Wheel",
     "Награда за достижение": "Achievement reward",
+    "Реферальная награда": "Referral reward",
     "Промокод": "Promo code",
     "Приз «Башни»": "Tower prize",
     "Ставка «Арены»": "Arena stake",

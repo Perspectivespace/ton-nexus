@@ -70,6 +70,7 @@ class KindTests(unittest.TestCase):
             ("debit", "arena_hold"): ("arena_hold", "spending"),
             ("credit", "arena_refund"): ("arena_refund", "earnings"),
             ("credit", "arena_prize"): ("arena_prize", "earnings"),
+            ("credit", "referral"): ("referral", "earnings"),
             ("credit", "something_new"): ("credit", "earnings"),
             ("debit", None): ("debit", "spending"),
         }

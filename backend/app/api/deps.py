@@ -4,18 +4,21 @@ from __future__ import annotations
 
 import secrets
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.telegram_auth import TelegramAuthError, validate_init_data
 from app.db.session import get_db
 from app.models.user import User
+from app.services.referrals import pick_ref_code
 from app.services.users import get_or_create_user
 
 
 async def get_current_user(
     x_telegram_init_data: str | None = Header(default=None, alias="X-Telegram-Init-Data"),
+    x_referral_code: str | None = Header(default=None, alias="X-Referral-Code"),
+    ref_code: str | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
 ) -> User:
     if not x_telegram_init_data:
@@ -36,6 +39,7 @@ async def get_current_user(
             first_name="Dev",
             last_name="Local",
             language_code="ru",
+            ref_code=pick_ref_code(x_referral_code, ref_code),
         )
         if user.is_banned:
             raise HTTPException(status_code=403, detail="Banned")
@@ -56,6 +60,7 @@ async def get_current_user(
         first_name=tg.get("first_name"),
         last_name=tg.get("last_name"),
         language_code=tg.get("language_code"),
+        ref_code=pick_ref_code(data.get("start_param"), x_referral_code, ref_code),
     )
     if user.is_banned:
         raise HTTPException(status_code=403, detail="Banned")
