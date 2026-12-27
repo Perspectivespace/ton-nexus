@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { useHelpFacts, useMe, type HelpFacts } from "@/api/hooks";
 import { BackLink } from "@/components/BackLink";
-import { IconAlert, IconChevron, IconGamepad, IconKey, IconLevel, IconRefresh, IconSpark, IconSupport, IconTasks, IconWallet } from "@/components/icons";
+import { IconAlert, IconChevron, IconGamepad, IconKey, IconLevel, IconReactor, IconRefresh, IconSpark, IconSupport, IconTasks, IconWallet } from "@/components/icons";
 import { List, ListRow, LoadingPanel, Num, Panel, ScreenHeader } from "@/components/ui";
 import { t, type Key } from "@/i18n";
 import { fillTimeout } from "@/lib/helpDuration";
@@ -21,7 +21,7 @@ export function isAmbassadorRole(me: { is_ambassador?: boolean; is_admin?: boole
   return !!me?.is_ambassador && !me.is_admin && !me.is_owner;
 }
 
-export type HelpSection = "balance" | "arena" | "tasks" | "amb" | "ads" | "level" | "device";
+export type HelpSection = "balance" | "miner" | "arena" | "tasks" | "amb" | "ads" | "level" | "device";
 
 /** Открыт по умолчанию — «Баланс»: про деньги спрашивают чаще всего. Открыт всегда один раздел или ни одного. */
 export const DEFAULT_OPEN: HelpSection = "balance";
@@ -58,6 +58,18 @@ function amounts(facts: HelpFacts, lang: "ru" | "en") {
     priceNeon: price.neon ?? "",
     priceFacade: price.facade_screen ?? "",
   };
+}
+
+const STATS = ["power", "capacity", "acceleration", "luck", "stability"] as const;
+
+function minerReady(m: HelpFacts["miner"]): m is NonNullable<HelpFacts["miner"]> {
+  if (!m || !m.base_rate_ton_per_hour || !m.boost_base_ton || !m.boost_step_ton || !m.boost_chance_percent) return false;
+  if (!Number.isFinite(m.level_max) || m.level_max <= 0 || !m.caps) return false;
+  return STATS.every((k) => Number.isFinite(m.caps[k]));
+}
+
+function dailyReady(d: HelpFacts["daily"]): d is NonNullable<HelpFacts["daily"]> {
+  return !!d && Array.isArray(d.days) && d.days.length === 7 && d.days.every((x) => !!x) && !!d.week_total_ton;
 }
 
 /* ── кирпичики раздела: шаги, строки «метка — значение», подзаголовок, заметка ── */
@@ -105,6 +117,12 @@ function Kv({ rows }: { rows: KvRow[] }) {
 const Ton = ({ v }: { v: string }) => (
   <span className="hp-ton">
     <span className="ui-num">{v}</span> TON
+  </span>
+);
+
+const Rate = ({ v }: { v: string }) => (
+  <span className="hp-ton">
+    <span className="ui-num">{v}</span> {t("help.minerRateUnit")}
   </span>
 );
 
@@ -233,6 +251,8 @@ export function HelpView({
   const raw = status === "ready" && facts ? amounts(facts, lang) : null;
   const ok = !!raw && !!raw.fillTimeout && !!raw.priceLine && !!raw.priceBanner && !!raw.priceNeon && !!raw.priceFacade;
   const v = ok ? raw : null;
+  const miner = v && minerReady(facts?.miner) ? facts!.miner : null;
+  const daily = v && dailyReady(facts?.daily) ? facts!.daily : null;
   const sec = (id: HelpSection, icon: ReactNode, title: Key, sub: Key, body: ReactNode) => (
     <Section id={id} icon={icon} title={t(title)} sub={t(sub)} open={open === id} onToggle={toggle}>
       {body}
@@ -302,6 +322,63 @@ export function HelpView({
         )}
 
         {sec(
+          "miner",
+          <IconReactor size={20} />,
+          "help.minerTitle",
+          "help.minerSub",
+          <>
+            <Lead>{t("help.minerIdea")}</Lead>
+            {miner && (
+              <Kv
+                rows={[
+                  [t("help.minerRateK"), <Rate v={miner.base_rate_ton_per_hour} />],
+                ]}
+              />
+            )}
+            {miner && (
+              <div className="hp-grp">
+                <Head>{t("help.minerCapsHead")}</Head>
+                <Kv
+                  rows={[
+                    [t("stat.power"), t("help.minerLevelMaxV", { n: String(miner.caps.power) })],
+                    [t("stat.capacity"), t("help.minerLevelMaxV", { n: String(miner.caps.capacity) })],
+                    [t("stat.acceleration"), t("help.minerLevelMaxV", { n: String(miner.caps.acceleration) })],
+                    [t("stat.luck"), t("help.minerLevelMaxV", { n: String(miner.caps.luck) })],
+                    [t("stat.stability"), t("help.minerLevelMaxV", { n: String(miner.caps.stability) })],
+                    [t("help.minerLevelMaxK"), t("help.minerLevelMaxV", { n: String(miner.level_max) })],
+                  ]}
+                />
+              </div>
+            )}
+            {miner && (
+              <div className="hp-grp">
+                <Head>{t("help.minerBoostHead")}</Head>
+                <Kv
+                  rows={[
+                    [t("help.minerBoostBaseK"), <Ton v={miner.boost_base_ton} />],
+                    [t("help.minerBoostStepK"), <Ton v={miner.boost_step_ton} />],
+                    [t("help.minerBoostChanceK"), t("help.minerBoostChanceV", { n: miner.boost_chance_percent })],
+                  ]}
+                />
+                <Note>{t("help.minerBoostNote")}</Note>
+              </div>
+            )}
+            {daily && (
+              <div className="hp-grp">
+                <Head>{t("help.dailyHead")}</Head>
+                <Kv
+                  rows={[
+                    ...daily.days.map((ton, i) => [t("help.dailyDayK", { n: String(i + 1) }), <Ton v={ton} />] as [string, ReactNode]),
+                    [t("help.dailyWeekK"), <Ton v={daily.week_total_ton} />],
+                  ]}
+                />
+                <Note>{t("help.dailyNote")}</Note>
+              </div>
+            )}
+          </>,
+        )}
+
+        {sec(
           "arena",
           <IconGamepad size={20} />,
           "help.arenaTitle",
@@ -367,6 +444,7 @@ export function HelpView({
               <Head>{t("help.createHead")}</Head>
               <Steps items={[t("help.createStep1"), t("help.createStep2")]} />
             </div>
+            <Note>{t("help.tasksReport")}</Note>
             {SHOW_FAIR_PLAY && (
               <div className="hp-grp">
                 <Head>{t("help.fairTitle")}</Head>
