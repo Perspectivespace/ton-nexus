@@ -7,6 +7,7 @@ import asyncio
 import itertools
 import unittest
 import warnings
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 import httpx
@@ -168,6 +169,74 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(r.json()["stack"], "at x")
             r = await c.delete("/api/v1/client-errors", headers={"X-Telegram-Init-Data": f"dev:{otg}"})
             self.assertEqual(r.json()["deleted"], 1)
+
+    async def test_period_filter_keeps_totals(self):
+        now = datetime.now(timezone.utc)
+        async with self.S() as s:
+            s.add(ClientError(
+                fingerprint="a" * 64, kind="error", message="fresh boom",
+                count=2, users=1, first_seen_at=now - timedelta(hours=2), last_seen_at=now - timedelta(hours=1),
+            ))
+            s.add(ClientError(
+                fingerprint="b" * 64, kind="error", message="old boom",
+                count=5, users=1, first_seen_at=now - timedelta(days=20), last_seen_at=now - timedelta(days=10),
+            ))
+            await s.commit()
+        with mock.patch.object(settings, "debug", True):
+            otg = await self._u(is_owner=True)
+            h = {"X-Telegram-Init-Data": f"dev:{otg}"}
+            r = await self.client.get("/api/v1/client-errors", headers=h)
+            self.assertEqual(r.status_code, 200)
+            data = r.json()
+            self.assertEqual((data["groups"], data["events"], data["groups_24h"], data["groups_7d"]), (2, 7, 1, 1))
+            self.assertEqual({it["message"] for it in data["items"]}, {"fresh boom", "old boom"})
+
+            r = await self.client.get("/api/v1/client-errors?days=7", headers=h)
+            data = r.json()
+            self.assertEqual((data["groups"], data["events"], data["groups_24h"], data["groups_7d"]), (2, 7, 1, 1))
+            self.assertEqual([it["message"] for it in data["items"]], ["fresh boom"])
+
+            r = await self.client.get("/api/v1/client-errors?scope=recent", headers=h)
+            self.assertEqual([it["message"] for it in r.json()["items"]], ["fresh boom"])
+
+            r = await self.client.get("/api/v1/client-errors?scope=all", headers=h)
+            self.assertEqual({it["message"] for it in r.json()["items"]}, {"fresh boom", "old boom"})
+
+            r = await self.client.get("/api/v1/client-errors?scope=week", headers=h)
+            self.assertEqual(r.status_code, 400)
+
+    async def test_clear_owner_only_and_older_than(self):
+        now = datetime.now(timezone.utc)
+        async with self.S() as s:
+            s.add(ClientError(
+                fingerprint="c" * 64, kind="error", message="keep me",
+                count=1, users=0, first_seen_at=now, last_seen_at=now,
+            ))
+            s.add(ClientError(
+                fingerprint="d" * 64, kind="error", message="drop me",
+                count=3, users=0, first_seen_at=now - timedelta(days=12), last_seen_at=now - timedelta(days=9),
+            ))
+            await s.commit()
+        with mock.patch.object(settings, "debug", True):
+            ptg = await self._u()
+            atg = await self._u(is_admin=True)
+            otg = await self._u(is_owner=True)
+            for tg in (ptg, atg):
+                r = await self.client.delete("/api/v1/client-errors", headers={"X-Telegram-Init-Data": f"dev:{tg}"})
+                self.assertEqual(r.status_code, 403)
+            h = {"X-Telegram-Init-Data": f"dev:{otg}"}
+            r = await self.client.delete("/api/v1/client-errors?older_than_days=7", headers=h)
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.json()["deleted"], 1)
+            r = await self.client.get("/api/v1/client-errors?scope=all", headers=h)
+            data = r.json()
+            self.assertEqual((data["groups"], data["events"]), (1, 1))
+            self.assertEqual(data["items"][0]["message"], "keep me")
+            r = await self.client.delete("/api/v1/client-errors", headers=h)
+            self.assertEqual(r.json()["deleted"], 1)
+            r = await self.client.get("/api/v1/client-errors", headers=h)
+            data = r.json()
+            self.assertEqual((data["groups"], data["events"], data["groups_24h"], data["groups_7d"], data["items"]), (0, 0, 0, 0, []))
 
     async def test_rate_limited_silently(self):
         # В этом тесте проверяем внутренний тихий лимит сервиса, без общего 429 middleware
