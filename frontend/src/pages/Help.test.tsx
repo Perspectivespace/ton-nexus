@@ -26,6 +26,20 @@ const facts: HelpFacts = {
   ads: { min_level: 4, min_days: 2, max_days: 14, price_per_day: { line: "2", banner: "0.8", neon: "0.4", facade_screen: "3" } },
   arena: { commission_bp: 500, commission_percent: "5", stake_ton: "0.2", fill_timeout_s: 180 },
   visit: { reward_ton: "0.02", commission_bp: 2500, commission_percent: "25" },
+  miner: {
+    base_rate_ton_per_hour: "0.0002",
+    caps: { power: 8, capacity: 9, acceleration: 11, luck: 12, stability: 13 },
+    level_max: 53,
+    boost_base_ton: "0.07",
+    boost_step_ton: "0.03",
+    boost_chance_percent: "60",
+  },
+  daily: {
+    days: ["0.001", "0.002", "0.003", "0.004", "0.005", "0.006", "0.007"],
+    min_ton: "0.001",
+    max_ton: "0.007",
+    week_total_ton: "0.028",
+  },
 };
 
 function markup(node: ReactNode, seed: Record<string, unknown> = {}) {
@@ -104,10 +118,14 @@ describe("Помощь", () => {
     expect(html).not.toContain("Главное в цифрах");
     expect(html).not.toContain("0.2");
     expect(html).not.toContain("0.01");
+    expect(html).not.toContain("0.00013889");
+    expect(html).not.toContain("0.0002");
     expect(html).not.toContain("{");
     expect(html).not.toContain("Минимум");
     expect(html).not.toMatch(/\d\s*TON/);
     expect(html).not.toMatch(/\d\s*%/);
+    expect(html).toContain("Майнер копит TON");
+    expect(html).toContain("Пожаловаться");
     // разделы без чисел на месте
     expect(html).toContain("Баланс живёт в приложении");
     expect(html).toContain("Правила и выплаты");
@@ -139,8 +157,8 @@ describe("Помощь", () => {
     expect(DEFAULT_OPEN).toBe("balance");
     const html = markup(<HelpView status="ready" facts={facts} ambassador={false} lang="ru" />);
     const expanded = [...html.matchAll(/aria-expanded="(true|false)"/g)].map((m) => m[1]);
-    expect(expanded).toEqual(["true", "false", "false", "false", "false", "false"]);
-    expect((html.match(/role="region"[^>]*hidden=""/g) ?? []).length).toBe(5);
+    expect(expanded).toEqual(["true", "false", "false", "false", "false", "false", "false"]);
+    expect((html.match(/role="region"[^>]*hidden=""/g) ?? []).length).toBe(6);
     expect(html).toContain('href="/support"');
     expect(html).toContain('href="/wallet"');
     expect(text(html)).toContain("Не нашёл ответ");
@@ -169,6 +187,36 @@ describe("Помощь", () => {
       "Это не твой уровень.",
       "Neon Nexus открывается внутри Telegram.",
       "«Обновить» на этом экране не сбрасывает матч.",
+      "Майнер и награды",
+      "Пожаловаться",
     ]) expect(t).toContain(s);
+  });
+
+  it("майнер и ежедневка — живые числа из сводки", () => {
+    const t = render(<Help />, { help: facts, me });
+    expect(t).toContain("0.0002");
+    expect(t).toContain("TON/ч");
+    expect(t).toContain("8 ур.");
+    expect(t).toContain("53 ур.");
+    expect(t).toContain("0.07");
+    expect(t).toContain("0.03");
+    expect(t).toContain("60%");
+    expect(t).toContain("День 1");
+    expect(t).toContain("0.001");
+    expect(t).toContain("День 7");
+    expect(t).toContain("0.007");
+    expect(t).toContain("0.028");
+    expect(t).not.toContain("0.00013889");
+  });
+
+  it("старый сервер без miner/daily — без запасных цифр майнера", () => {
+    const { miner: _m, daily: _d, ...old } = facts;
+    const t = render(<Help />, { help: old, me });
+    expect(t).toContain("Майнер копит TON");
+    expect(t).not.toContain("0.00013889");
+    expect(t).not.toContain("0.0002");
+    expect(t).not.toContain("Базовая добыча");
+    expect(t).not.toContain("За неделю");
+    expect(t).toContain("0.4");
   });
 });

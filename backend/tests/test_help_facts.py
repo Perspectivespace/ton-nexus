@@ -123,7 +123,27 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r.status_code, 200, r.text)
         data = r.json()
         self._assert_clean(r.text, data)
-        self.assertEqual(set(data), {"deposit", "withdraw", "ads", "arena", "visit"})
+        self.assertEqual(set(data), {"deposit", "withdraw", "ads", "arena", "visit", "miner", "daily"})
+        self.assertEqual(
+            data["miner"],
+            {
+                "base_rate_ton_per_hour": "0.00013889",
+                "caps": {"power": 5, "capacity": 6, "acceleration": 20, "luck": 20, "stability": 25},
+                "level_max": 76,
+                "boost_base_ton": "0.02",
+                "boost_step_ton": "0.015",
+                "boost_chance_percent": "75",
+            },
+        )
+        self.assertEqual(
+            data["daily"],
+            {
+                "days": ["0.0003", "0.00045", "0.0006", "0.00075", "0.0009", "0.00105", "0.0015"],
+                "min_ton": "0.0003",
+                "max_ton": "0.0015",
+                "week_total_ton": "0.00555",
+            },
+        )
         self.assertEqual(data["deposit"], {"enabled": False, "min_ton": "0.1", "max_ton": "10000"})
         self.assertEqual(data["deposit"]["max_ton"], format(MAX_DEPOSIT_TON, "f"))
         self.assertEqual(
@@ -205,6 +225,8 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
             {"line": "2", "banner": "0.8", "neon": "0.4", "facade_screen": "3"},
         )
         self.assertEqual(data["visit"], {"reward_ton": "0.02", "commission_bp": 2500, "commission_percent": "25"})
+        self.assertEqual(data["miner"]["base_rate_ton_per_hour"], "0.00013889")
+        self.assertEqual(data["daily"]["week_total_ton"], "0.00555")
 
         over = await self.client.get(
             "/api/v1/deposits/tx-payload",
@@ -255,3 +277,53 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r.status_code, 200, r.text)
         self.assertEqual(r.json()["arena"]["stake_ton"], "0.2")
         self._assert_clean(r.text, r.json())
+
+    async def test_miner_and_daily_follow_economy_settings(self):
+        daily = {
+            "day_1": {"ton": "0.001", "xp": 5},
+            "day_2": {"ton": "0.002", "xp": 8},
+            "day_3": {"ton": "0.003", "xp": 10},
+            "day_4": {"ton": "0.004", "xp": 12},
+            "day_5": {"ton": "0.005", "xp": 15},
+            "day_6": {"ton": "0.006", "xp": 18},
+            "day_7": {"ton": "0.010", "xp": 25, "focus": 1},
+        }
+        rows = [
+            ("miner_base_rate", {"ton_per_hour": "0.0002"}),
+            ("soft_caps", {"power": 8, "capacity": 9, "acceleration": 11, "luck": 12, "stability": 13}),
+            ("upgrade_base_cost", {"ton": "0.07"}),
+            ("upgrade_cost_scale", {"per_total_levels": "0.03"}),
+            ("upgrade_success_base_bp", {"base": 6000, "min": 1500}),
+            ("daily_rewards", daily),
+        ]
+        async with self.S() as s:
+            for key, value in rows:
+                s.add(EconomySetting(key=key, value_json=json.dumps(value)))
+            await s.commit()
+
+        r = await self._get(next(_TG))
+        self.assertEqual(r.status_code, 200, r.text)
+        data = r.json()
+        self._assert_clean(r.text, data)
+        self.assertEqual(
+            data["miner"],
+            {
+                "base_rate_ton_per_hour": "0.0002",
+                "caps": {"power": 8, "capacity": 9, "acceleration": 11, "luck": 12, "stability": 13},
+                "level_max": 53,
+                "boost_base_ton": "0.07",
+                "boost_step_ton": "0.03",
+                "boost_chance_percent": "60",
+            },
+        )
+        self.assertEqual(
+            data["daily"],
+            {
+                "days": ["0.001", "0.002", "0.003", "0.004", "0.005", "0.006", "0.01"],
+                "min_ton": "0.001",
+                "max_ton": "0.01",
+                "week_total_ton": "0.031",
+            },
+        )
+        self.assertNotIn("review_threshold", r.text)
+        self.assertNotIn("integrity", r.text)
