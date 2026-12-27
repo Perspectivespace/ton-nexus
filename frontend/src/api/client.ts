@@ -46,6 +46,9 @@ async function rawError(res: Response): Promise<ApiError> {
   if (res.status === 429 && msg === "rate_limited") {
     emitToast({ kind: "amber", title: t("ui.rateLimited", { s: retryAfter ?? 1 }) });
   }
+  if (res.status === 503 && (msg === "city_paused" || (body && typeof body === "object" && (body as { detail?: unknown }).detail === "city_paused"))) {
+    window.dispatchEvent(new Event("tn-city-paused"));
+  }
   return new ApiError(res.status, msg, retryAfter);
 }
 
