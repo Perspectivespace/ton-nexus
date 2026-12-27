@@ -1577,9 +1577,14 @@ export type ClientErrorItem = {
   stack?: string | null;
 };
 export type ClientErrorsOut = { groups: number; events: number; groups_24h: number; groups_7d: number; items: ClientErrorItem[] };
+export type ClientErrorsScope = "recent" | "all";
 
-export function useClientErrors() {
-  return useQuery({ queryKey: ["owner", "client-errors"], queryFn: () => api<ClientErrorsOut>("/api/v1/client-errors") });
+export function useClientErrors(scope: ClientErrorsScope = "recent") {
+  const qs = scope === "recent" ? "?days=7" : "?scope=all";
+  return useQuery({
+    queryKey: ["owner", "client-errors", scope],
+    queryFn: () => api<ClientErrorsOut>(`/api/v1/client-errors${qs}`),
+  });
 }
 
 export function useClientErrorDetail(id: number | null) {

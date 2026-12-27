@@ -202,7 +202,25 @@ def row_out(r: ClientError, with_stack: bool = False) -> dict:
     return out
 
 
-async def summary(db: AsyncSession, limit: int = 50, now: datetime | None = None) -> dict:
+def resolve_list_days(days: int | None = None, scope: str | None = None) -> int | None:
+    """Период списка: None — все записи (обратная совместимость). ``scope=recent`` без days — 7 дней."""
+    if scope is not None and scope not in ("recent", "all"):
+        raise ValueError("scope")
+    if scope == "all":
+        return None
+    if days is not None:
+        return days
+    if scope == "recent":
+        return 7
+    return None
+
+
+async def summary(
+    db: AsyncSession,
+    limit: int = 50,
+    now: datetime | None = None,
+    days: int | None = None,
+) -> dict:
     from datetime import timedelta
 
     now = now or datetime.now(timezone.utc)
@@ -211,19 +229,32 @@ async def summary(db: AsyncSession, limit: int = 50, now: datetime | None = None
     total = (await db.execute(select(func.count(), func.coalesce(func.sum(ClientError.count), 0)))).one()
     d_cnt = (await db.execute(select(func.count()).where(ClientError.last_seen_at >= day))).scalar_one()
     w_cnt = (await db.execute(select(func.count()).where(ClientError.last_seen_at >= week))).scalar_one()
-    rows = (await db.execute(select(ClientError).order_by(ClientError.last_seen_at.desc()).limit(limit))).scalars().all()
+    q = select(ClientError).order_by(ClientError.last_seen_at.desc())
+    if days is not None:
+        q = q.where(ClientError.last_seen_at >= now - timedelta(days=days))
+    rows = (await db.execute(q.limit(limit))).scalars().all()
     return {
         "groups": int(total[0]), "events": int(total[1]), "groups_24h": int(d_cnt), "groups_7d": int(w_cnt),
         "items": [row_out(r) for r in rows],
     }
 
 
-async def clear(db: AsyncSession, error_id: int | None = None) -> int:
+async def clear(
+    db: AsyncSession,
+    error_id: int | None = None,
+    older_than_days: int | None = None,
+    now: datetime | None = None,
+) -> int:
+    from datetime import timedelta
+
     from sqlalchemy import delete
 
     q = delete(ClientError)
     if error_id is not None:
         q = q.where(ClientError.id == error_id)
+    elif older_than_days is not None:
+        cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=older_than_days)
+        q = q.where(ClientError.last_seen_at < cutoff)
     res = await db.execute(q)
     await db.commit()
     return int(res.rowcount or 0)

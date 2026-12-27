@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -54,9 +54,18 @@ def _require_owner(user: User) -> None:
 
 
 @router.get("")
-async def summary(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+async def summary(
+    days: int | None = Query(default=None, ge=1, le=3650),
+    scope: str | None = Query(default=None, max_length=16),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
     _require_owner(user)
-    return await svc.summary(db)
+    try:
+        list_days = svc.resolve_list_days(days, scope)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="bad scope") from None
+    return await svc.summary(db, days=list_days)
 
 
 @router.get("/{error_id}")
@@ -71,9 +80,13 @@ async def detail(error_id: int, user: User = Depends(get_current_user), db: Asyn
 
 
 @router.delete("")
-async def clear_all(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> dict[str, int]:
+async def clear_all(
+    older_than_days: int | None = Query(default=None, ge=1, le=3650),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, int]:
     _require_owner(user)
-    return {"deleted": await svc.clear(db)}
+    return {"deleted": await svc.clear(db, older_than_days=older_than_days)}
 
 
 @router.delete("/{error_id}")
