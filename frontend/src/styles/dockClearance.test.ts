@@ -34,7 +34,8 @@ describe("док: подложка не накрывает последнюю с
 
   it("deep-подложка растворяется к фону темы без резкой полки .92", () => {
     const css = components.replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(css).toMatch(/\.ui-dock\.deep::after\s*\{[^}]*color-mix\(in srgb, var\(--bg\)/);
+    expect(css).toMatch(/\.ui-dock\.deep::after\s*\{[^}]*color-mix\(in srgb, var\(--city-floor\)/);
+    expect(css).toMatch(/\.ui-lift \+ \*/);
     expect(css).not.toMatch(/ui-dock\.deep::after[^}]*rgba\(238,\s*241,\s*246,\s*\.92\)/);
     expect(css).not.toMatch(/ui-dock\.deep::after[^}]*rgba\(5,\s*7,\s*12,\s*\.92\)/);
     expect(css).not.toMatch(/backdrop-filter/);
@@ -50,5 +51,8 @@ describe("вторичные подписи: контраст ≥ 4.5:1 на ф�
     expect(ratio(token(dark, "--text-3"), token(dark, "--bg"))).toBeGreaterThanOrEqual(4.5);
     expect(ratio(token(light, "--text-2"), token(light, "--bg"))).toBeGreaterThanOrEqual(4.5);
     expect(ratio(token(light, "--text-3"), token(light, "--bg"))).toBeGreaterThanOrEqual(4.5);
+    // светлая щель 0.86 поверх тёмного города ≈ rgb(215,218,223): text-3 тоже должен читаться
+    expect(ratio(token(light, "--text-3"), [215, 218, 223])).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(token(light, "--text-2"), [215, 218, 223])).toBeGreaterThanOrEqual(4.5);
   });
 });

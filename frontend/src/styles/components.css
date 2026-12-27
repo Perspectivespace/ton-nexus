@@ -131,6 +131,13 @@ html { --gap-plate: rgba(8, 10, 17, .82); }
 [data-theme="light"] { --gap-plate: rgba(246, 248, 252, .86); }
 [data-theme="light"] .ui-lift::after { background: var(--gap-plate); }
 .ui-lift.l2::after { top: -12px; bottom: -22px; }
+/* плита щели свисает на 22 px ниже карточки и иначе накрывает следующую подпись
+   (на Профиле — «Видно только команде» сразу под списком). Текст держим выше подложки. */
+.ui-lift + *,
+.app-stage :is(p, .ui-sec, .ui-fhint, .ui-label, .ui-onbg, .label-meta) {
+  position: relative;
+  z-index: 1;
+}
 /* «окно в город»: подложка только в щели под героем, не за стеклом */
 .ui-lift:has(> .ui-cut.see)::after {
   top: auto; bottom: -22px; height: 22px;
@@ -347,9 +354,9 @@ html { --gap-plate: rgba(8, 10, 17, .82); }
    На экранах с лентой выше — закрывает круг «Игры». Без резкой полки на 40–60% высоты:
    в светлой теме прежний стоп .92 давал серую полосу поверх последней подписи. */
 .ui-dock::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: calc(88px + var(--safe-b, 0px)); z-index: -1; pointer-events: none;
-  background: linear-gradient(180deg, transparent, var(--bg) 82%); }
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--city-floor) 88%, transparent) 82%); }
 .ui-dock.deep::after { height: calc(148px + var(--safe-b, 0px));
-  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--bg) 38%, transparent) 52%, var(--bg) 100%); }
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--city-floor) 42%, transparent) 55%, var(--city-floor) 100%); }
 /* кнопка «Игры»: круг 62 над средним слотом, низ круга на 10 px выше подписи (тёмное кольцо 4 px → 6 px зазора).
    Касание — круг и подпись под ним (62 × 92). */
 .dock-games { position: fixed; z-index: 32; left: 50%; bottom: calc(22px + var(--safe-b, 0px)); width: 62px; height: 92px; margin-left: -31px;
