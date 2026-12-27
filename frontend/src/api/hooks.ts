@@ -586,6 +586,21 @@ export type HelpFacts = {
   ads: { min_level: number; min_days: number; max_days: number; price_per_day: Record<string, string> };
   arena: { commission_bp: number; commission_percent: string; stake_ton: string; fill_timeout_s: number };
   visit: { reward_ton: string; commission_bp: number; commission_percent: string };
+  /** Старый сервер блоков miner/daily не шлёт — экран тогда молчит про эти суммы. */
+  miner?: {
+    base_rate_ton_per_hour: string;
+    caps: { power: number; capacity: number; acceleration: number; luck: number; stability: number };
+    level_max: number;
+    boost_base_ton: string;
+    boost_step_ton: string;
+    boost_chance_percent: string;
+  };
+  daily?: {
+    days: string[];
+    min_ton: string;
+    max_ton: string;
+    week_total_ton: string;
+  };
 };
 
 /** Числа для «Помощи». Ошибка не подменяется умолчаниями — экран тогда молчит про суммы. */
