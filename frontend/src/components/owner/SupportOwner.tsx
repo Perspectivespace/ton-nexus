@@ -1,9 +1,10 @@
+import { Link } from "react-router-dom";
 import { useSupportStats } from "@/api/support";
 import { Button, ErrorPanel, LoadingPanel, SectionLabel, StatTile } from "@/components/ui";
 
 /**
- * «Саппорт» в кабинете владельца — только числа (решение 17.11): сами обращения живут в закрытом
- * Telegram-чате поддержки. Главное число — открытые: их ещё никто не ответил. Кабинет — на русском.
+ * «Саппорт» в кабинете владельца: числа и переход во вкладку «Тикеты».
+ * Отвечать можно в приложении или в закрытом чате — статусы синхронны. Кабинет — на русском.
  */
 export function SupportOwner() {
   const { data, isLoading, error, refetch, isFetching } = useSupportStats();
@@ -23,11 +24,22 @@ export function SupportOwner() {
       {data && (
         <>
           <div className="grid grid-cols-3 gap-2">
-            <StatTile label="открыто" value={data.open_count} sub="ждут ответа" state={data.open_count > 0 ? "focus" : undefined} />
-            <StatTile label="отвечено" value={data.answered_count} sub="ждут закрытия" />
-            <StatTile label="закрыто" value={data.closed_count} sub={`всего ${data.total_count}`} />
+            <Link to="/inbox?tab=tickets&status=open" className="ow-support-tile">
+              <StatTile label="открыто" value={data.open_count} sub="ждут ответа" state={data.open_count > 0 ? "focus" : undefined} />
+            </Link>
+            <Link to="/inbox?tab=tickets&status=answered" className="ow-support-tile">
+              <StatTile label="отвечено" value={data.answered_count} sub="ждут закрытия" />
+            </Link>
+            <Link to="/inbox?tab=tickets&status=closed" className="ow-support-tile">
+              <StatTile label="закрыто" value={data.closed_count} sub={`всего ${data.total_count}`} />
+            </Link>
           </div>
-          <p className="ui-sec ui-onbg !text-[12px] !leading-[16px]">Сами обращения — в закрытом чате поддержки: там отвечают и закрывают.</p>
+          <Link to="/inbox?tab=tickets" className="ui-btn secondary block">
+            Открыть тикеты
+          </Link>
+          <p className="ui-sec ui-onbg !text-[12px] !leading-[16px]">
+            Отвечать можно прямо в приложении или в закрытом чате поддержки — всё синхронно.
+          </p>
         </>
       )}
     </div>

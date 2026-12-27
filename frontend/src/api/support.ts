@@ -71,6 +71,96 @@ export function useSupportStats() {
   });
 }
 
+export const OWNER_TICKET_FILTERS = ["open", "answered", "closed", "all"] as const;
+export type OwnerTicketFilter = (typeof OWNER_TICKET_FILTERS)[number];
+export const OWNER_TICKET_LIMIT = 50;
+export const TICKET_REPLY_MAX = 4000;
+
+export type OwnerTicketAuthor = {
+  id: number | null;
+  username: string | null;
+  display_name: string | null;
+};
+
+export type OwnerTicketItem = {
+  id: number;
+  status: TicketStatus | string;
+  category: TicketCategory | string;
+  message: string;
+  reply_text: string | null;
+  has_screenshot: boolean;
+  created_at: string;
+  replied_at: string | null;
+  updated_at: string;
+  author: OwnerTicketAuthor;
+};
+
+export type OwnerTicketList = {
+  items: OwnerTicketItem[];
+  total: number;
+  limit: number;
+  status: string;
+  open_count: number;
+  answered_count: number;
+  closed_count: number;
+  total_count: number;
+};
+
+export type OwnerTicketReplyOut = {
+  ticket: OwnerTicketItem;
+  delivered: boolean;
+};
+
+/** Очередь тикетов владельца */
+export function useOwnerTickets(status: OwnerTicketFilter, enabled = true, limit = OWNER_TICKET_LIMIT) {
+  return useQuery({
+    queryKey: ["owner", "support-tickets", status, limit],
+    enabled,
+    queryFn: () => api<OwnerTicketList>(`/api/v1/admin/support/tickets?status=${status}&limit=${limit}`),
+  });
+}
+
+export function useOwnerTicketReply() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, text, expectedStatus }: { id: number; text: string; expectedStatus: string }) =>
+      api<OwnerTicketReplyOut>(`/api/v1/admin/support/tickets/${id}/reply`, {
+        method: "POST",
+        body: JSON.stringify({ text: text.trim(), expected_status: expectedStatus }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["owner", "support-tickets"] });
+      qc.invalidateQueries({ queryKey: ["owner", "support-stats"] });
+    },
+  });
+}
+
+export function useOwnerTicketClose() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      api<OwnerTicketItem>(`/api/v1/admin/support/tickets/${id}/close`, { method: "POST" }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["owner", "support-tickets"] });
+      qc.invalidateQueries({ queryKey: ["owner", "support-stats"] });
+    },
+  });
+}
+
+/** 409: тикет уже разобрали в чате или в приложении — в detail.ticket актуальное состояние */
+export function parseOwnerTicketConflict(e: unknown): { code: string; message: string; ticket: OwnerTicketItem | null } | null {
+  if (!(e instanceof ApiError) || e.status !== 409) return null;
+  try {
+    const d = JSON.parse(e.message) as { code?: string; message?: string; ticket?: OwnerTicketItem };
+    if (d && typeof d === "object") {
+      return { code: String(d.code ?? "status_conflict"), message: String(d.message ?? ""), ticket: d.ticket ?? null };
+    }
+  } catch {
+    /* detail — обычная строка */
+  }
+  return { code: "status_conflict", message: e.message, ticket: null };
+}
+
 /** Ошибка API тикетов: detail = {code, message} или строка */
 export type TicketErr = { status: number; code: string; message: string };
 

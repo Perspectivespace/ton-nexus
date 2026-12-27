@@ -3,7 +3,8 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from fastapi.encoders import jsonable_encoder
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -173,6 +174,131 @@ async def support_stats(
     from app.services import support_tickets as tickets
 
     return SupportStatsOut(**(await tickets.stats(db)))
+
+
+def _require_owner(user: User) -> None:
+    if not is_platform_owner(user):
+        raise HTTPException(status_code=403, detail="owner only")
+
+
+def _raise_ticket(err) -> None:
+    detail = jsonable_encoder({"code": err.code, "message": err.message, **err.extra})
+    raise HTTPException(status_code=err.status, detail=detail) from err
+
+
+class OwnerTicketAuthorOut(BaseModel):
+    id: int | None
+    username: str | None
+    display_name: str | None
+
+
+class OwnerTicketOut(BaseModel):
+    id: int
+    status: str
+    category: str
+    message: str
+    reply_text: str | None
+    has_screenshot: bool
+    created_at: datetime
+    replied_at: datetime | None
+    updated_at: datetime
+    author: OwnerTicketAuthorOut
+
+
+class OwnerTicketListOut(BaseModel):
+    items: list[OwnerTicketOut]
+    total: int
+    limit: int
+    status: str
+    open_count: int
+    answered_count: int
+    closed_count: int
+    total_count: int
+
+
+class OwnerTicketReplyIn(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    expected_status: str | None = None
+
+
+class OwnerTicketReplyOut(BaseModel):
+    ticket: OwnerTicketOut
+    delivered: bool
+
+
+@router.get("/support/tickets", response_model=OwnerTicketListOut)
+async def owner_support_tickets(
+    status: str = Query(default="open"),
+    limit: int = Query(default=50, ge=1, le=50),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_owner(user)
+    from app.services import support_tickets as tickets
+
+    try:
+        data = await tickets.list_owner_tickets(db, status=status, limit=limit)
+    except tickets.TicketError as e:
+        _raise_ticket(e)
+    return OwnerTicketListOut(**data)
+
+
+@router.post("/support/tickets/{ticket_id}/reply", response_model=OwnerTicketReplyOut)
+async def owner_support_reply(
+    ticket_id: int,
+    body: OwnerTicketReplyIn,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_owner(user)
+    from app.services import support_tickets as tickets
+
+    ticket = await tickets.get_ticket_locked(db, ticket_id)
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="ticket not found")
+    try:
+        result = await tickets.owner_reply_ticket(
+            db,
+            ticket,
+            reply_text=body.text,
+            expected_status=body.expected_status,
+            replied_by_tg_id=user.telegram_id,
+        )
+    except tickets.TicketError as e:
+        await db.rollback()
+        _raise_ticket(e)
+    await db.commit()
+    await db.refresh(ticket)
+    await tickets.sync_chat_after_app(ticket, tickets.APP_REPLY_NOTE.format(id=ticket.id), db=db)
+    await db.commit()
+    return OwnerTicketReplyOut(
+        ticket=OwnerTicketOut(**(await tickets.owner_ticket_out(db, ticket))),
+        delivered=bool(result["delivered"]),
+    )
+
+
+@router.post("/support/tickets/{ticket_id}/close", response_model=OwnerTicketOut)
+async def owner_support_close(
+    ticket_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_owner(user)
+    from app.services import support_tickets as tickets
+
+    ticket = await tickets.get_ticket_locked(db, ticket_id)
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="ticket not found")
+    try:
+        await tickets.owner_close_ticket(db, ticket)
+    except tickets.TicketError as e:
+        await db.rollback()
+        _raise_ticket(e)
+    await db.commit()
+    await db.refresh(ticket)
+    await tickets.sync_chat_after_app(ticket, tickets.APP_CLOSE_NOTE.format(id=ticket.id), db=db)
+    await db.commit()
+    return OwnerTicketOut(**(await tickets.owner_ticket_out(db, ticket)))
 
 
 

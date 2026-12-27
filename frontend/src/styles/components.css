@@ -1078,6 +1078,9 @@ button.ui-stat.scan:disabled { opacity: 1; }
 .rp-meta dd { margin: 0; font: 500 13px/18px var(--f-sans); color: var(--text); overflow-wrap: anywhere; }
 .rp-task-link { color: var(--neon); text-decoration: none; }
 .rp-task-link:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+.ow-support-tile { display: block; min-height: 44px; color: inherit; text-decoration: none; }
+.ow-support-tile:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+.ow-support-tile .ui-stat { height: 100%; }
 
 /* ── экран сбоя приложения (P6, AppErrorBoundary): без данных и роутера, только токены «Ночного контура» ── */
 .crash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 32px 28px calc(32px + env(safe-area-inset-bottom)); text-align: center; color: var(--text);

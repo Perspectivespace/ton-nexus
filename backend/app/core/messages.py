@@ -250,6 +250,11 @@ EN: dict[str, str] = {
     "Слишком много обращений за сутки — попробуйте завтра": "Too many tickets today, try again tomorrow",
     "Текст ответа: от 1 до 4000 символов": "Reply text: 1 to 4000 characters",
     "Игрок не найден": "Player not found",
+    "Неизвестный статус фильтра": "Unknown filter status",
+    "Неизвестный ожидаемый статус": "Unknown expected status",
+    "Тикет уже обработан в другом месте": "This ticket was already handled elsewhere",
+    "Тикет уже закрыт": "This ticket is already closed",
+    "На тикет уже ответили": "This ticket already has a reply",
     # ── жалобы на задания ──
     "Неизвестная причина жалобы": "Unknown report reason",
     "Для причины «Другое» нужен комментарий": "A comment is required for the “Other” reason",
