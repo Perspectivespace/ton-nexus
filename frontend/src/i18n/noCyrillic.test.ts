@@ -22,6 +22,7 @@ const STAFF = [
   "pages/WithdrawQueue.tsx",
   "pages/Kit.tsx", // витрина компонентов, только dev-сборка
   "components/owner/",
+  "lib/cityReset.ts", // контрольная фраза полного сброса — только экран деплоера
   "components/DeployPanel.tsx",
   "components/DepositsAdmin.tsx",
   "components/RolesPanel.tsx",
