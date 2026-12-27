@@ -22,7 +22,7 @@ class EconomyAdminError(Exception):
 
 
 # Служебные ключи: в кабинет «Экономика» не отдаём и руками не правим.
-INTERNAL_KEYS = frozenset({"support_chat_topics", "city_pause"})
+INTERNAL_KEYS = frozenset({"support_chat_topics", "city_pause", "launch_checklist"})
 
 
 @dataclass

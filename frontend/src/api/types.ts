@@ -54,6 +54,43 @@ export type CityPauseOut = {
   can_toggle: boolean;
 };
 
+export type CityResetPreview = {
+  phrase: string;
+  keep: string[];
+  wipe: string[];
+  summary: {
+    users: number;
+    nonzero_balances: number;
+    tasks: number;
+    games: number;
+    wheel_ops: number;
+    deposits: number;
+    withdraws: number;
+    promos: number;
+    ads: number;
+    tickets: number;
+    wallets: number;
+    client_errors: number;
+  };
+};
+
+export type CityResetResult = {
+  ok: boolean;
+  city_paused: boolean;
+  reason: string;
+  checklist_active: boolean;
+  reset_at: string | null;
+};
+
+export type LaunchChecklistOut = {
+  active: boolean;
+  reset_at: string | null;
+  auto: { id: string; label: string; ok: boolean; detail: string }[];
+  manual: { id: string; label: string; done: boolean }[];
+  city_paused: boolean;
+  can_edit: boolean;
+};
+
 export type TaskOut = {
   id: number;
   title: string;

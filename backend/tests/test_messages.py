@@ -34,6 +34,9 @@ STAFF: dict[str, object] = {
     "services/withdraw_limits.py": "*",  # настройка «Лимиты вывода» — только владелец
     "services/rate_limit.py": "*",  # настройка «Ограничение частоты записи» — только владелец
     "services/city_pause.py": "*",  # пауза города — только владелец и деплоер
+    "services/city_reset.py": "*",  # полный сброс города — только деплоер
+    "services/launch_checklist.py": "*",  # чеклист запуска — владелец и деплоер
+    "api/city_reset.py": "*",
     "services/achievement_rules.py": "*",  # настройка достижений — только владелец
     "services/achievements.py": {"approve", "reject", "_award"},  # решения владельца по наградам  # настройка «Честности» — только владелец
     "services/ratings.py": {"normalize_friend_rule"},

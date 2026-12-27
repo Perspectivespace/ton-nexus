@@ -220,3 +220,4 @@ class CityPauseApiTest(unittest.IsolatedAsyncioTestCase):
         keys = {row["key"] for row in r.json()}
         self.assertNotIn("city_pause", keys)
         self.assertNotIn("support_chat_topics", keys)
+        self.assertNotIn("launch_checklist", keys)
