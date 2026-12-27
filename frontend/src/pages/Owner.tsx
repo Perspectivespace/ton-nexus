@@ -18,6 +18,7 @@ import { SecretPromosOwner } from "@/components/owner/SecretPromosOwner";
 import { ClientErrorsOwner } from "@/components/owner/ClientErrorsOwner";
 import { AchievementsOwner } from "@/components/owner/AchievementsOwner";
 import { SupportOwner } from "@/components/owner/SupportOwner";
+import { CityPauseToggle } from "@/components/owner/CityPauseToggle";
 import { KassaOwner } from "@/components/owner/KassaOwner";
 import {
   StatusPill,
@@ -330,6 +331,7 @@ export function Owner() {
 
       {tab === "overview" && (
         <div className="space-y-4">
+          <CityPauseToggle />
           <OverviewTab />
           <SupportOwner />
           <ClientErrorsOwner />

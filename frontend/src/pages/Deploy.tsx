@@ -2,6 +2,7 @@ import { useMe } from "@/api/hooks";
 import { ErrorPanel, LoadingPanel, StatusPill } from "@/components/ui";
 import { OwnerShell } from "@/components/owner/OwnerShell";
 import { DeployPanel } from "@/components/DeployPanel";
+import { CityPauseToggle } from "@/components/owner/CityPauseToggle";
 
 /** Деплой — отдельный экран рабочей зоны, только для деплойеров (права проверяет сервер). */
 export function Deploy() {
@@ -16,6 +17,7 @@ export function Deploy() {
   }
   return (
     <OwnerShell eyebrow="Управление" title="Деплой" status={<StatusPill tone="ok">в сети</StatusPill>}>
+      <CityPauseToggle />
       <DeployPanel />
     </OwnerShell>
   );

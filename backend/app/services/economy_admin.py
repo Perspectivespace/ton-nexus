@@ -21,8 +21,8 @@ class EconomyAdminError(Exception):
     pass
 
 
-# Служебный ключ тем закрытого чата: в кабинет владельца не отдаём и руками не правим.
-INTERNAL_KEYS = frozenset({"support_chat_topics"})
+# Служебные ключи: в кабинет «Экономика» не отдаём и руками не правим.
+INTERNAL_KEYS = frozenset({"support_chat_topics", "city_pause"})
 
 
 @dataclass

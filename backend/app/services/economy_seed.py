@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.economy import EconomySetting
-from app.services import achievement_rules, integrity_rules, rate_limit, withdraw_limits
+from app.services import achievement_rules, city_pause, integrity_rules, rate_limit, withdraw_limits
 
 _PRIZES_OFF: dict = {
     "enabled": False,
@@ -214,6 +214,10 @@ DEFAULTS: dict[str, tuple[object, str]] = {
     rate_limit.KEY: (
         rate_limit.defaults(),
         "Ограничение частоты записи API: окно, лимиты общей записи, чувствительных запросов и отчётов об ошибках (0 — выкл.)",
+    ),
+    city_pause.KEY: (
+        city_pause.defaults(),
+        "Пауза города: закрыть игру для всех, кроме владельца и деплоера",
     ),
 }
 

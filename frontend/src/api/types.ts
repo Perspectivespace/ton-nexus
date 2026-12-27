@@ -43,6 +43,15 @@ export type MeOut = {
   /** знакомство: пройдены ли вводные экраны и какие подсказки разделов показаны (на сервере, для всех устройств) */
   onboarding?: { intro_done: boolean; hints: string[]; owner_tour_done?: boolean } | null;
   miner: MinerOut | null;
+  /** пауза города; нет у старого сервера — считаем открытым */
+  city_paused?: boolean;
+  city_pause_reason?: string;
+};
+
+export type CityPauseOut = {
+  paused: boolean;
+  reason: string;
+  can_toggle: boolean;
 };
 
 export type TaskOut = {

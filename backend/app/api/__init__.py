@@ -4,6 +4,7 @@ from app.api.achievements import router as achievements_router
 from app.api.admin import router as admin_router
 from app.api.arena import router as arena_router
 from app.api.city_ads import router as city_ads_router
+from app.api.city_pause import router as city_pause_router
 from app.api.client_errors import router as client_errors_router
 from app.api.deploy import router as deploy_router
 from app.api.economy import router as economy_router
@@ -26,6 +27,7 @@ from app.api.support import router as support_router
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(me_router)
+api_router.include_router(city_pause_router)
 api_router.include_router(miner_router)
 api_router.include_router(tasks_router)
 api_router.include_router(admin_router)

@@ -12,6 +12,7 @@ from app.core.i18n import SUPPORTED, normalize, user_lang
 from app.db.session import get_db
 from app.models.miner import Miner
 from app.models.user import User
+from app.services import city_pause as city_pause_svc
 from app.services import onboarding as onb
 from app.services.roles import can_deploy, is_deployer, is_platform_owner
 
@@ -58,6 +59,9 @@ class MeOut(BaseModel):
     # знакомство: пройдены ли вводные экраны и какие подсказки разделов уже показаны
     onboarding: "OnboardingOut | None" = None
     miner: MinerOut | None
+    # пауза города: фронт сразу понимает, показывать ли заглушку
+    city_paused: bool = False
+    city_pause_reason: str = ""
 
     model_config = {"from_attributes": True}
 
@@ -68,6 +72,7 @@ async def me(
     db: AsyncSession = Depends(get_db),
 ):
     miner = await db.scalar(select(Miner).where(Miner.user_id == user.id))
+    pause = await city_pause_svc.load(db)
     return MeOut(
         id=user.id,
         telegram_id=user.telegram_id,
@@ -88,6 +93,8 @@ async def me(
         lang_chosen=normalize(user.lang) is not None,
         onboarding=OnboardingOut(**onb.state(user)),
         miner=MinerOut.model_validate(miner) if miner else None,
+        city_paused=bool(pause.get("paused")),
+        city_pause_reason=str(pause.get("reason") or ""),
     )
 
 

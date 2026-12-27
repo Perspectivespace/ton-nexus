@@ -1,0 +1,142 @@
+/* Пауза города: заглушка игрока и плашка команды. Без backdrop-filter, свечение не анимируется. */
+
+.cp-stub {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 20px) 20px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  background:
+    radial-gradient(80% 46% at 50% 18%, var(--neon-soft), transparent 70%),
+    var(--bg);
+  overflow: auto;
+}
+.cp-stub-card {
+  width: min(100%, 22.5rem);
+  padding: 22px 18px 18px;
+  text-align: center;
+}
+.cp-stub-kicker {
+  margin: 0 0 10px;
+  font: 600 11px/1 var(--f-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.cp-stub-title {
+  margin: 0;
+  font: 700 26px/1.15 var(--f-display);
+  color: var(--text);
+  text-wrap: balance;
+}
+.cp-stub-lead {
+  margin: 12px 0 0;
+  font: 400 15px/1.45 var(--f-sans);
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.cp-stub-reason {
+  margin: 16px 0 0;
+  padding: 12px 12px 10px;
+  text-align: left;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.cp-stub-reason .k {
+  display: block;
+  margin-bottom: 4px;
+  font: 600 11px/1.2 var(--f-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.cp-stub-reason .v {
+  margin: 0;
+  font: 500 15px/1.4 var(--f-sans);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.cp-stub-scan {
+  height: 2px;
+  margin: 18px 0 0;
+  background: linear-gradient(90deg, transparent, var(--neon), transparent);
+  transform: translate3d(-30%, 0, 0);
+  opacity: 0.7;
+  animation: cp-scan 2.8s ease-in-out infinite;
+}
+.cp-stub .ui-btn {
+  margin-top: 18px;
+  min-height: 48px;
+  width: 100%;
+}
+@keyframes cp-scan {
+  0%, 100% { transform: translate3d(-28%, 0, 0); opacity: 0.35; }
+  50% { transform: translate3d(28%, 0, 0); opacity: 0.85; }
+}
+html.low-end .cp-stub-scan {
+  animation: none;
+  transform: none;
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp-stub-scan { animation: none; transform: none; opacity: 0.55; }
+}
+
+.cp-banner {
+  position: relative;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% - 32px);
+  max-width: calc(32rem - 32px);
+  margin: 8px auto 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  color: #E6EBF5;
+  text-decoration: none;
+  /* плашка лежит на городе: тёмная плита в любой теме, как .ui-onbg.night */
+  background: rgba(6, 8, 14, 0.92);
+  box-shadow: inset 0 0 0 1px #FFB547;
+}
+.cp-banner span {
+  flex: 1;
+  min-width: 0;
+  font: 600 12px/1.35 var(--f-sans);
+  color: #E6EBF5;
+}
+.cp-banner b {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 700 12px/1 var(--f-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #FFB547;
+}
+
+.cp-toggle { scroll-margin-top: 12px; }
+.cp-toggle-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.cp-toggle-row .ui-btn {
+  min-height: 44px;
+  width: 100%;
+  padding: 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  white-space: normal;
+  line-height: 1.2;
+}
+.cp-toggle-actions { display: flex; gap: 8px; }
+.cp-toggle-actions .ui-btn { flex: 1; min-height: 44px; }
+@media (max-width: 390px) {
+  .cp-banner { width: calc(100% - 24px); align-items: flex-start; }
+  .cp-stub-title { font-size: 24px; }
+}

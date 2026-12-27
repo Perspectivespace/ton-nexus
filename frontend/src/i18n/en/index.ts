@@ -11,6 +11,7 @@ import { home } from "./home";
 import { inbox } from "./inbox";
 import { miner } from "./miner";
 import { onboarding } from "./onboarding";
+import { pause } from "./pause";
 import { partner } from "./partner";
 import { promo } from "./promo";
 import { proof } from "./proof";
@@ -38,6 +39,7 @@ export const en = {
   ...inbox,
   ...miner,
   ...onboarding,
+  ...pause,
   ...partner,
   ...promo,
   ...proof,

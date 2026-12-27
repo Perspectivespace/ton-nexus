@@ -144,8 +144,9 @@ class GuideApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("project_address", r.text)
         self.assertNotIn("payout_wallet", r.text)
         st = r.json()["settings"]
+        from app.services.economy_admin import INTERNAL_KEYS
         from app.services.economy_seed import DEFAULTS
-        self.assertEqual(set(st), set(DEFAULTS) | {"withdraw_limits"})
+        self.assertEqual(set(st), (set(DEFAULTS) - set(INTERNAL_KEYS)) | {"withdraw_limits"})
         self.assertEqual(st["ton_deposits"], {"enabled": True, "min_ton": "0.3", "poll_seconds": 20, "address_set": True})
         self.assertTrue(st["ton_payouts"]["address_set"])
         self.assertEqual(st["miner_base_rate"], {"ton_per_hour": "0.0002"})
