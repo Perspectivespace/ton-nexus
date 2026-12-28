@@ -24,6 +24,7 @@ from app.models.deposit import TonDeposit
 from app.models.integrity import IntegrityEvent
 from app.models.miner import Miner, MinerUpgradeLog
 from app.models.promo import DailyCheckIn, PromoCode, PromoRedemption
+from app.models.referral import ReferralReward
 from app.models.secret_promo import PromoFailedAttempt, SecretPromoAppearance, SecretPromoCampaign, SecretPromoClaim
 from app.models.support_ticket import SupportTicket
 from app.models.task import Task, TaskOwnerAction, TaskProof, TaskPurchase, TaskSubmission
@@ -61,6 +62,7 @@ WIPE = (
     "Задания, выполнения, жалобы и скриншоты",
     "Купленная реклама в городе",
     "Промокоды и секретные промо",
+    "Реферальные связи и награды",
     "Ошибки клиента",
 )
 
@@ -178,6 +180,7 @@ async def execute(session: AsyncSession, *, user_id: int, phrase: Any, confirmed
 
         await _wipe(session, AchievementAward)
         await _wipe(session, IntegrityEvent)
+        await _wipe(session, ReferralReward)
         await _wipe(session, XpEvent)
         await _wipe(session, DailyCheckIn)
         await _wipe(session, MinerUpgradeLog)
@@ -211,6 +214,7 @@ async def execute(session: AsyncSession, *, user_id: int, phrase: Any, confirmed
                 block_tokens=0,
                 success_boost_bp=0,
                 ach_pin=None,
+                referred_by_id=None,
                 integrity=start,
                 integrity_tier=tier,
                 integrity_updated_at=None,

@@ -29,7 +29,12 @@ class ReportIn(BaseModel):
 async def _optional_user(x_telegram_init_data: str | None, db: AsyncSession) -> User | None:
     """Ошибка могла случиться до входа (нет или протух initData) — такой отчёт принимаем без игрока."""
     try:
-        return await get_current_user(x_telegram_init_data, db)
+        return await get_current_user(
+            x_telegram_init_data=x_telegram_init_data,
+            x_referral_code=None,
+            ref_code=None,
+            db=db,
+        )
     except HTTPException:
         return None
 

@@ -38,6 +38,7 @@ STAFF: dict[str, object] = {
     "services/launch_checklist.py": "*",  # чеклист запуска — владелец и деплоер
     "api/city_reset.py": "*",
     "services/achievement_rules.py": "*",  # настройка достижений — только владелец
+    "services/referrals.py": {"normalize", "_ton", "_target_level"},  # настройка рефералов — только владелец
     "services/achievements.py": {"approve", "reject", "_award"},  # решения владельца по наградам  # настройка «Честности» — только владелец
     "services/ratings.py": {"normalize_friend_rule"},
     "services/secret_promo.py": {"create_campaign", "disable", "list_campaigns"},

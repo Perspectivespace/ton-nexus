@@ -37,6 +37,7 @@ const ICON: Record<string, (p: { size?: number }) => ReactNode> = {
   wheel: IconWheel,
   promo: IconKey,
   tower_prize: IconTower,
+  referral: IconCoins,
   credit: IconCoins,
   debit: IconCoins,
 };

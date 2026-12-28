@@ -49,4 +49,8 @@ async def add_xp(
         user.xp -= need
         user.level = int(user.level or 1) + 1
         gained += 1
+    if session is not None and getattr(user, "id", None) is not None:
+        from app.services.referrals import maybe_award
+
+        await maybe_award(session, user)
     return gained

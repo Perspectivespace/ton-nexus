@@ -27,6 +27,7 @@ from app.models.economy import EconomySetting
 from app.models.integrity import IntegrityEvent
 from app.models.miner import Miner, MinerUpgradeLog
 from app.models.promo import DailyCheckIn, PromoCode, PromoRedemption
+from app.models.referral import ReferralReward
 from app.models.role_change import RoleChange
 from app.models.secret_promo import SecretPromoCampaign
 from app.models.support_ticket import SupportTicket
@@ -186,6 +187,19 @@ class CityResetApiTest(unittest.IsolatedAsyncioTestCase):
                 )
             )
             s.add(ChainCursor(key="deposits", last_hash="b" * 64, lt=99))
+            guest = User(telegram_id=next(_TG), first_name="Гость", referred_by_id=player.id)
+            s.add(guest)
+            await s.flush()
+            s.add(Miner(user_id=guest.id))
+            s.add(
+                ReferralReward(
+                    inviter_id=player.id,
+                    invitee_id=guest.id,
+                    target_level=3,
+                    amount_ton=Decimal("0.05"),
+                    awarded_at=now,
+                )
+            )
             await s.commit()
         return {
             "owner": owner.id,
@@ -294,6 +308,9 @@ class CityResetApiTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await n(TowerGame), 0)
             self.assertEqual(await n(CityAd), 0)
             self.assertEqual(await n(ClientError), 0)
+            self.assertEqual(await n(ReferralReward), 0)
+            bound = (await s.scalars(select(User).where(User.referred_by_id.is_not(None)))).all()
+            self.assertEqual(bound, [])
             self.assertGreaterEqual(await n(SupportTicket), 1)
             self.assertGreaterEqual(await n(RoleChange), 1)
             self.assertGreaterEqual(await n(UserWallet), 1)

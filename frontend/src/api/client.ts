@@ -1,4 +1,5 @@
 import { getInitData } from "@/lib/telegram";
+import { getReferralCode } from "@/lib/referral";
 import { getLang, t } from "@/i18n/core";
 import { emitToast } from "@/components/ui/Toast";
 
@@ -30,6 +31,14 @@ function parseRetryAfter(body: unknown, res: Response): number | undefined {
   return undefined;
 }
 
+function applyAuthHeaders(headers: Headers): void {
+  const initData = getInitData();
+  if (initData) headers.set("X-Telegram-Init-Data", initData);
+  const ref = getReferralCode();
+  if (ref) headers.set("X-Referral-Code", ref);
+  headers.set("X-Lang", getLang()); // язык ответов сервера (ошибки) — текущий язык интерфейса
+}
+
 async function rawError(res: Response): Promise<ApiError> {
   let detail = res.statusText;
   let body: unknown = null;
@@ -55,9 +64,7 @@ async function rawError(res: Response): Promise<ApiError> {
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set("Content-Type", "application/json");
-  const initData = getInitData();
-  if (initData) headers.set("X-Telegram-Init-Data", initData);
-  headers.set("X-Lang", getLang()); // язык ответов сервера (ошибки) — текущий язык интерфейса
+  applyAuthHeaders(headers);
 
   const res = await fetch(`${BASE}${path}`, { ...options, headers });
   if (!res.ok) throw await rawError(res);
@@ -69,9 +76,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
 export async function apiUpload<T>(path: string, file: Blob): Promise<T> {
   const headers = new Headers();
   headers.set("Content-Type", file.type || "application/octet-stream");
-  const initData = getInitData();
-  if (initData) headers.set("X-Telegram-Init-Data", initData);
-  headers.set("X-Lang", getLang()); // язык ответов сервера (ошибки) — текущий язык интерфейса
+  applyAuthHeaders(headers);
   const res = await fetch(`${BASE}${path}`, { method: "POST", body: file, headers });
   if (!res.ok) throw await rawError(res);
   return res.json() as Promise<T>;
@@ -80,9 +85,7 @@ export async function apiUpload<T>(path: string, file: Blob): Promise<T> {
 /** Отправка формы multipart/form-data (поля + файл): Content-Type с границей ставит сам браузер. */
 export async function apiForm<T>(path: string, form: FormData): Promise<T> {
   const headers = new Headers();
-  const initData = getInitData();
-  if (initData) headers.set("X-Telegram-Init-Data", initData);
-  headers.set("X-Lang", getLang()); // язык ответов сервера (ошибки) — текущий язык интерфейса
+  applyAuthHeaders(headers);
   const res = await fetch(`${BASE}${path}`, { method: "POST", body: form, headers });
   if (!res.ok) throw await rawError(res);
   return res.json() as Promise<T>;
@@ -91,9 +94,7 @@ export async function apiForm<T>(path: string, form: FormData): Promise<T> {
 /** Закрытая картинка (только с заголовком авторизации) → Blob; в <img> её отдают через URL.createObjectURL. */
 export async function apiBlob(path: string): Promise<Blob> {
   const headers = new Headers();
-  const initData = getInitData();
-  if (initData) headers.set("X-Telegram-Init-Data", initData);
-  headers.set("X-Lang", getLang()); // язык ответов сервера (ошибки) — текущий язык интерфейса
+  applyAuthHeaders(headers);
   const res = await fetch(`${BASE}${path}`, { headers, cache: "no-store" });
   if (!res.ok) throw await rawError(res);
   return res.blob();

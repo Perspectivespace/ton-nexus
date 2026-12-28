@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     debug: bool = False
     database_url: str = "postgresql+asyncpg://nexus:nexus@localhost:5432/ton_nexus"
     telegram_bot_token: str = ""
+    # Username бота без @ — для готовой ссылки-приглашения. Пусто: API отдаёт invite_url = null.
+    telegram_bot_username: str = ""
     telegram_owner_ids: str = ""
     # Деплойеры из настроек сервера (через запятую): всегда деплойеры, из приложения не снимаются.
     telegram_deployer_ids: str = ""

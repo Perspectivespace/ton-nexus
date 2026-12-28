@@ -42,6 +42,7 @@ _KINDS: dict[str, tuple[str, str]] = {
     "city_ads": ("city_ad_refund", "city_ad"),
     "city_ads_refund": ("city_ad_refund", "city_ad_refund"),
     "achievement": ("achievement", "achievement"),
+    "referral": ("referral", "referral"),
 }
 
 LABELS: dict[str, str] = {
@@ -65,6 +66,7 @@ LABELS: dict[str, str] = {
     "city_ad": "Реклама в городе",
     "city_ad_refund": "Возврат за рекламу в городе",
     "achievement": "Награда за достижение",
+    "referral": "Реферальная награда",
     "credit": "Начисление",
     "debit": "Списание",
 }
