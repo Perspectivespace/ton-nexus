@@ -2,6 +2,7 @@
    Движение — только transform и opacity. Тач-таргеты от 44 px. */
 
 .oc-note { margin: 0; font: 400 13px/18px var(--f-sans); color: var(--text-2); }
+.oc-warn { margin: 0; padding: 10px 12px; font: 400 13px/18px var(--f-sans); color: var(--text); background: var(--amber-soft); box-shadow: inset 2px 0 0 var(--amber); }
 .oc-hero { display: grid; gap: 10px; padding: 14px 16px; }
 .oc-hero-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .oc-metric { display: grid; gap: 2px; min-width: 0; }

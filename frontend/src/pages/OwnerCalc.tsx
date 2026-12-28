@@ -133,7 +133,9 @@ export function OwnerCalcView({
   facts?: GuideFacts | null;
   factsFailed?: boolean;
 }) {
-  const live = useMemo(() => economyFromGuide(facts ?? null), [facts]);
+  const loaded = useMemo(() => economyFromGuide(facts ?? null), [facts]);
+  const live = loaded?.economy ?? null;
+  const missing = loaded?.missing ?? [];
   const [scenario, setScenario] = useState<CalcScenario>(DEFAULT_SCENARIO);
   const [draft, setDraft] = useState<CalcEconomy | null>(null);
   const [tonUsd, setTonUsd] = useState(0);
@@ -148,7 +150,7 @@ export function OwnerCalcView({
       </OwnerShell>
     );
   }
-  if (factsFailed || !live) {
+  if (factsFailed) {
     return (
       <OwnerShell eyebrow="Кабинет владельца" title="Калькулятор экономики" back="/owner">
         <ErrorPanel message="Не удалось загрузить текущие настройки экономики" />
@@ -161,11 +163,16 @@ export function OwnerCalcView({
   const result = computeEconomy(scenario, economy, days);
   const usd = (ton: number) => usdOf(ton, tonUsd);
   const patchS = (p: Partial<CalcScenario>) => setScenario((s) => ({ ...s, ...p }));
-  const patchE = (p: Partial<CalcEconomy>) => setDraft((s) => ({ ...(s ?? live), ...p }));
+  const patchE = (p: Partial<CalcEconomy>) => setDraft((s) => ({ ...(s ?? economy), ...p }));
 
   return (
     <OwnerShell eyebrow="Кабинет владельца" title="Калькулятор экономики" back="/owner">
       <p className="oc-note">Песочница: цифры считаются на экране и в базу не пишутся. Стартовые параметры экономики взяты из текущих настроек.</p>
+      {missing.length > 0 && (
+        <p className="oc-warn">
+          Часть настроек не нашлась — подставлен 0, можно ввести вручную: {missing.join(", ")}.
+        </p>
+      )}
 
       <Tabs kind="blocks" label="Период расчёта" items={PERIODS} value={period} onChange={setPeriod} />
 
@@ -286,7 +293,7 @@ export function OwnerCalc() {
       allowed={allowed}
       loading={meLoading || (allowed && q.isLoading)}
       facts={q.data}
-      factsFailed={allowed && (q.isError || (q.isSuccess && !economyFromGuide(q.data)))}
+      factsFailed={allowed && q.isError}
     />
   );
 }

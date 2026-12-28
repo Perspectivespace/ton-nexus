@@ -48,9 +48,23 @@ describe("экран «Калькулятор экономики»", () => {
     expect(html).not.toContain("backdrop-filter");
   });
 
-  it("без настроек не подставляет запасные цифры экономики", () => {
+  it("ошибку загрузки показывает только при упавшем запросе", () => {
     const t = text(markup(<OwnerCalcView allowed loading={false} factsFailed />));
     expect(t).toContain("Не удалось загрузить текущие настройки экономики");
     expect(t).not.toContain("0,00013889");
+  });
+
+  it("при успешном ответе без одного поля не падает и показывает предупреждение", () => {
+    const partial = {
+      ...facts,
+      settings: { ...facts.settings, upgrade_base_cost: {} },
+    };
+    const html = markup(<OwnerCalcView allowed loading={false} facts={partial} />);
+    const t = text(html);
+    expect(t).not.toContain("Не удалось загрузить текущие настройки экономики");
+    expect(t).toContain("Часть настроек не нашлась — подставлен 0, можно ввести вручную");
+    expect(t).toContain("Средняя цена усиления");
+    expect(t).toContain("Доход проекта");
+    expect(t).toContain("Базовая ставка майнера");
   });
 });
