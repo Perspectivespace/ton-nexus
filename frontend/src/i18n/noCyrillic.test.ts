@@ -17,6 +17,8 @@ const read = (f: string) => fs.readFileSync(new URL(f, SRC), "utf8");
 /** Кабинет владельца и инструменты команды — на русском (решение владельца) */
 const STAFF = [
   "pages/Owner.tsx",
+  "pages/OwnerCalc.tsx",
+  "lib/economyCalc.ts",
   "pages/Deploy.tsx",
   "pages/Roles.tsx",
   "pages/WithdrawQueue.tsx",

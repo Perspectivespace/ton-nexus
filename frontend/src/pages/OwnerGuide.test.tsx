@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import type { GuideFacts } from "@/lib/ownerGuide";
-import { CALC_URL } from "@/lib/ownerGuideContent";
+import { CALC_PATH } from "@/lib/ownerGuideContent";
 import defaults from "@/lib/ownerGuideDefaults.fixture.json";
 import { GUIDE_SHOTS } from "@/lib/ownerGuideShots";
 import { OwnerGuideView } from "./OwnerGuide";
@@ -92,7 +92,9 @@ describe("экран «Гид владельца»", () => {
 
   it("глава «Деньги проекта»: ссылка на калькулятор и цифры майнера", () => {
     const html = markup(<OwnerGuideView allowed loading={false} facts={facts} initialOpen="money" />);
-    expect(html).toContain(`href="${CALC_URL}"`);
+    expect(html).toContain(`href="${CALC_PATH}"`);
+    expect(html).not.toContain("target=\"_blank\"");
+    expect(html).not.toContain("cursor.com/canvas");
     const t = text(html);
     expect(t).toContain("скорость 0,00013889 TON в час");
     expect(t).toContain("около 0,1 TON за 30 дней");

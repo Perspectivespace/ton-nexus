@@ -26,6 +26,7 @@ export default function App() {
           <Route path="/achievements/wall" element={route("achWall")} />
           <Route path="/wheel" element={route("wheel")} />
           <Route path="/owner" element={route("owner")} />
+          <Route path="/owner-calc" element={route("ownerCalc")} />
           <Route path="/inbox" element={route("inbox")} />
           <Route path="/withdraws" element={route("withdraws")} />
           <Route path="/owner-guide" element={route("ownerGuide")} />

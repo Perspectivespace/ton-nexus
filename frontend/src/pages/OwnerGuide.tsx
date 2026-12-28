@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { useMe, useOnboardingSave } from "@/api/hooks";
@@ -228,7 +228,15 @@ function Blocks({ blocks, vars, onJump, settings, highlightedCard, onZoom }: {
               </div>
             );
           case "link":
-            return (
+            return b.href.startsWith("/") ? (
+              <Link key={i} className="og-link" to={b.href} onClick={() => haptic.tap()}>
+                <span className="main">
+                  <span className="ttl">{b.label}</span>
+                  <span className="sub">{b.sub}</span>
+                </span>
+                <IconChevron size={18} className="chev" />
+              </Link>
+            ) : (
               <a key={i} className="og-link" href={b.href} target="_blank" rel="noopener noreferrer">
                 <span className="main">
                   <span className="ttl">{b.label}</span>

@@ -334,19 +334,44 @@ export function Owner() {
         <div className="space-y-4">
           <CityPauseToggle />
           <LaunchChecklist />
+          <List>
+            <ListRow
+              to="/owner-calc"
+              title="Калькулятор экономики"
+              sub="Доход, выплаты и прибыль по текущим настройкам"
+            />
+          </List>
           <OverviewTab />
           <SupportOwner />
           <ClientErrorsOwner />
           <FpsToggle />
         </div>
       )}
-      {tab === "summary" && <KassaOwner />}
+      {tab === "summary" && (
+        <div className="space-y-4">
+          <List>
+            <ListRow
+              to="/owner-calc"
+              title="Калькулятор экономики"
+              sub="Песочница: доход, выплаты и ориентир 110%"
+            />
+          </List>
+          <KassaOwner />
+        </div>
+      )}
       {tab === "tasks" && <TasksTab />}
       {tab === "promos" && <PromosTab />}
       {tab === "ads" && <CityAdsOwner />}
       {tab === "achievements" && <AchievementsOwner />}
       {tab === "economy" && (
-        <>
+        <div className="space-y-4">
+          <List>
+            <ListRow
+              to="/owner-calc"
+              title="Калькулятор экономики"
+              sub="Проверить настройки до сохранения"
+            />
+          </List>
           {isLoading && <LoadingPanel label="Загрузка настроек…" />}
           {error && (
             <ErrorPanel message="Не удалось загрузить настройки экономики" />
@@ -354,7 +379,7 @@ export function Owner() {
           {!isLoading && !error && data && (
             <SettingsList items={data} onSaved={() => refetch()} />
           )}
-        </>
+        </div>
       )}
     </OwnerShell>
   );
