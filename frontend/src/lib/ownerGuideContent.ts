@@ -26,7 +26,8 @@ export type GuideBlock =
 
 export type GuideChapter = { id: string; title: string; sub: string; blocks: GuideBlock[] };
 
-export const CALC_URL = "https://cursor.com/canvas/store-26dbf302-c530-47de-9272-b4797550cd40/31605b6f-c3d1-433d-bfbe-8b818c2d96aa";
+/** Внутренний экран калькулятора экономики (только владелец). */
+export const CALC_PATH = "/owner-calc";
 
 export const CHAPTERS: GuideChapter[] = [
   {
@@ -110,7 +111,7 @@ export const CHAPTERS: GuideChapter[] = [
       { t: "note", text: "Пополнения и выводы не доход и не расход проекта: это деньги игроков, которые они вносят и забирают." },
       { t: "head", text: "Как проверить, выгодна ли экономика" },
       { t: "lead", text: "Калькулятор экономики считает доход проекта, выплаты игрокам и прибыль при разных настройках майнера, усиления, наград и рекламы. Откройте его, прежде чем менять настройки экономики." },
-      { t: "link", label: "Калькулятор экономики", sub: "Откроется в браузере", href: CALC_URL },
+      { t: "link", label: "Калькулятор экономики", sub: "Откроется в приложении", href: CALC_PATH },
       { t: "head", text: "Вкладка «Сводка» в кабинете" },
       { t: "lead", text: "Сводка по деньгам и экономике живёт в «Кабинете владельца» на вкладке «Сводка» (видит только владелец). Можно выбрать период: сегодня (с 00:00 МСК), 7 дней, 30 дней или всё время." },
       { t: "dots", items: [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fillGuide, guideTokens, guideVars, ruNum, UNKNOWN, type GuideFacts } from "./ownerGuide";
-import { CALC_URL, CHAPTERS } from "./ownerGuideContent";
+import { CALC_PATH, CHAPTERS } from "./ownerGuideContent";
 
 const facts: GuideFacts = {
   deposit: { enabled: true, min_ton: "0.1" },
@@ -94,6 +94,6 @@ describe("гид владельца: значения из настроек", ()
       "start", "limits", "miner", "upgrade", "rewards", "tasks", "ads", "games", "levels", "wallets", "money", "kassa",
     ]);
     const money = CHAPTERS.find((c) => c.id === "money")!;
-    expect(money.blocks.some((b) => b.t === "link" && b.href === CALC_URL)).toBe(true);
+    expect(money.blocks.some((b) => b.t === "link" && b.href === CALC_PATH)).toBe(true);
   });
 });

@@ -30,6 +30,7 @@ const LOADERS: Record<string, Loader> = {
   upgrade: () => import("@/components/UpgradeStand").then((m) => m.UpgradeStand),
   wheel: () => import("@/pages/Wheel").then((m) => m.Wheel),
   owner: () => import("@/pages/Owner").then((m) => m.Owner),
+  ownerCalc: () => import("@/pages/OwnerCalc").then((m) => m.OwnerCalc),
   inbox: () => import("@/pages/Inbox").then((m) => m.Inbox),
   withdraws: () => import("@/pages/WithdrawQueue").then((m) => m.WithdrawQueue),
   ownerGuide: () => import("@/pages/OwnerGuide").then((m) => m.OwnerGuide),
@@ -103,6 +104,7 @@ export function routeKey(path: string): Key | null {
   if (p === "/support") return "support";
   if (p === "/wheel") return "wheel";
   if (p === "/owner") return "owner";
+  if (p === "/owner-calc") return "ownerCalc";
   if (p === "/inbox") return "inbox";
   if (p === "/withdraws") return "withdraws";
   if (p === "/owner-guide") return "ownerGuide";
