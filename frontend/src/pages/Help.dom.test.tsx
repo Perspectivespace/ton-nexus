@@ -30,6 +30,7 @@ const facts: HelpFacts = {
     max_ton: "0.007",
     week_total_ton: "0.028",
   },
+  referral: { reward_ton: "0.08", target_level: 4 },
 };
 
 let root: Root;
@@ -154,5 +155,20 @@ describe("Помощь — аккордеон", () => {
     act(() => head("tasks").click());
     expect(body("tasks").textContent).toContain("Report");
     expect(body("tasks").textContent).toContain("Moderators");
+  });
+
+  it("приглашения: живые цифры; EN те же числа", () => {
+    setLang("ru");
+    mount();
+    act(() => head("invite").click());
+    expect(openIds()).toEqual(["invite"]);
+    expect(body("invite").textContent).toContain("0.08");
+    expect(body("invite").textContent).toContain("4 ур.");
+    setLang("en");
+    mount();
+    expect(head("invite").textContent).toContain("Invite friends");
+    act(() => head("invite").click());
+    expect(body("invite").textContent).toContain("0.08");
+    expect(body("invite").textContent).toContain("4 lvl");
   });
 });

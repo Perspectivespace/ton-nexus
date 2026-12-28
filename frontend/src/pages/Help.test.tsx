@@ -40,6 +40,7 @@ const facts: HelpFacts = {
     max_ton: "0.007",
     week_total_ton: "0.028",
   },
+  referral: { reward_ton: "0.08", target_level: 4 },
 };
 
 function markup(node: ReactNode, seed: Record<string, unknown> = {}) {
@@ -157,8 +158,8 @@ describe("Помощь", () => {
     expect(DEFAULT_OPEN).toBe("balance");
     const html = markup(<HelpView status="ready" facts={facts} ambassador={false} lang="ru" />);
     const expanded = [...html.matchAll(/aria-expanded="(true|false)"/g)].map((m) => m[1]);
-    expect(expanded).toEqual(["true", "false", "false", "false", "false", "false", "false"]);
-    expect((html.match(/role="region"[^>]*hidden=""/g) ?? []).length).toBe(6);
+    expect(expanded).toEqual(["true", "false", "false", "false", "false", "false", "false", "false"]);
+    expect((html.match(/role="region"[^>]*hidden=""/g) ?? []).length).toBe(7);
     expect(html).toContain('href="/support"');
     expect(html).toContain('href="/wallet"');
     expect(text(html)).toContain("Не нашёл ответ");
@@ -189,7 +190,24 @@ describe("Помощь", () => {
       "«Обновить» на этом экране не сбрасывает матч.",
       "Майнер и награды",
       "Пожаловаться",
+      "Пригласить друзей",
+      "Ссылка и код — в Профиле",
     ]) expect(t).toContain(s);
+  });
+
+  it("приглашения — живые цифры из сводки; 0 скрывает сумму", () => {
+    const t = render(<Help />, { help: facts, me });
+    expect(t).toContain("0.08");
+    expect(t).toContain("4 ур.");
+    expect(t).toContain("Награда приходит один раз");
+    const off = render(<Help />, { help: { ...facts, referral: { reward_ton: "0", target_level: 4 } }, me });
+    expect(off).toContain("Награда сейчас выключена");
+    expect(off).not.toContain("0.08");
+    const { referral: _r, ...old } = facts;
+    const stale = render(<Help />, { help: old, me });
+    expect(stale).toContain("Пригласить друзей");
+    expect(stale).not.toContain("Награда за друга");
+    expect(stale).not.toContain("0.05");
   });
 
   it("майнер и ежедневка — живые числа из сводки", () => {

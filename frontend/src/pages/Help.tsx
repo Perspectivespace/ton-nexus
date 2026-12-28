@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { useHelpFacts, useMe, type HelpFacts } from "@/api/hooks";
 import { BackLink } from "@/components/BackLink";
-import { IconAlert, IconChevron, IconGamepad, IconKey, IconLevel, IconReactor, IconRefresh, IconSpark, IconSupport, IconTasks, IconWallet } from "@/components/icons";
+import { IconAlert, IconChevron, IconGamepad, IconGift, IconKey, IconLevel, IconReactor, IconRefresh, IconSpark, IconSupport, IconTasks, IconWallet } from "@/components/icons";
 import { List, ListRow, LoadingPanel, Num, Panel, ScreenHeader } from "@/components/ui";
 import { t, type Key } from "@/i18n";
 import { fillTimeout } from "@/lib/helpDuration";
@@ -21,7 +21,7 @@ export function isAmbassadorRole(me: { is_ambassador?: boolean; is_admin?: boole
   return !!me?.is_ambassador && !me.is_admin && !me.is_owner;
 }
 
-export type HelpSection = "balance" | "miner" | "arena" | "tasks" | "amb" | "ads" | "level" | "device";
+export type HelpSection = "balance" | "miner" | "arena" | "tasks" | "amb" | "ads" | "level" | "invite" | "device";
 
 /** Открыт по умолчанию — «Баланс»: про деньги спрашивают чаще всего. Открыт всегда один раздел или ни одного. */
 export const DEFAULT_OPEN: HelpSection = "balance";
@@ -70,6 +70,10 @@ function minerReady(m: HelpFacts["miner"]): m is NonNullable<HelpFacts["miner"]>
 
 function dailyReady(d: HelpFacts["daily"]): d is NonNullable<HelpFacts["daily"]> {
   return !!d && Array.isArray(d.days) && d.days.length === 7 && d.days.every((x) => !!x) && !!d.week_total_ton;
+}
+
+function referralReady(r: HelpFacts["referral"]): r is NonNullable<HelpFacts["referral"]> {
+  return !!r && r.reward_ton !== undefined && r.reward_ton !== "" && Number.isFinite(Number(r.reward_ton)) && Number.isFinite(r.target_level) && r.target_level >= 2;
 }
 
 /* ── кирпичики раздела: шаги, строки «метка — значение», подзаголовок, заметка ── */
@@ -253,6 +257,8 @@ export function HelpView({
   const v = ok ? raw : null;
   const miner = v && minerReady(facts?.miner) ? facts!.miner : null;
   const daily = v && dailyReady(facts?.daily) ? facts!.daily : null;
+  const referral = v && referralReady(facts?.referral) ? facts!.referral : null;
+  const inviteOn = !!referral && Number(referral.reward_ton) > 0;
   const sec = (id: HelpSection, icon: ReactNode, title: Key, sub: Key, body: ReactNode) => (
     <Section id={id} icon={icon} title={t(title)} sub={t(sub)} open={open === id} onToggle={toggle}>
       {body}
@@ -517,6 +523,26 @@ export function HelpView({
             </div>
             <Dots items={[t("help.levelOpens"), t("help.levelFee")]} />
             <Note>{t("help.levelAchievements")}</Note>
+          </>,
+        )}
+
+        {sec(
+          "invite",
+          <IconGift size={20} />,
+          "help.inviteTitle",
+          "help.inviteSub",
+          <>
+            <Lead>{t("help.inviteLead")}</Lead>
+            {referral && inviteOn && (
+              <Kv
+                rows={[
+                  [t("help.inviteRewardK"), <Ton v={referral.reward_ton} />],
+                  [t("help.inviteLevelK"), t("help.minerLevelMaxV", { n: String(referral.target_level) })],
+                ]}
+              />
+            )}
+            {referral && !inviteOn && <Note>{t("help.inviteOff")}</Note>}
+            {referral && inviteOn && <Note>{t("help.inviteNote")}</Note>}
           </>,
         )}
 

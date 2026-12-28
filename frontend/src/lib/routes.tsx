@@ -21,6 +21,7 @@ const LOADERS: Record<string, Loader> = {
   taskDetail: () => import("@/pages/TaskDetail").then((m) => m.TaskDetail),
   taskCreate: () => import("@/pages/TaskCreate").then((m) => m.TaskCreate),
   wallet: () => import("@/pages/Wallet").then((m) => m.Wallet),
+  referrals: () => import("@/pages/Referrals").then((m) => m.Referrals),
   help: () => import("@/pages/Help").then((m) => m.Help),
   support: () => import("@/pages/Support").then((m) => m.Support),
   achievements: () => import("@/pages/Achievements").then((m) => m.Achievements),
@@ -97,6 +98,7 @@ export function routeKey(path: string): Key | null {
   if (p === "/tasks/new") return "taskCreate";
   if (p.startsWith("/tasks/")) return "taskDetail";
   if (p === "/wallet") return "wallet";
+  if (p === "/referrals") return "referrals";
   if (p === "/help") return "help";
   if (p === "/support") return "support";
   if (p === "/wheel") return "wheel";
