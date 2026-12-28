@@ -19,6 +19,8 @@ from app.services.city_ads import load_config
 from app.services.daily import week_rewards
 from app.services.economy import dec, get_setting
 from app.services.economy_seed import DEFAULTS
+from app.services.referrals import load_config as load_referral_config
+from app.services.referrals import ton_out as referral_ton
 from app.services.task_tariff import DEFAULT as TARIFF_DEFAULT
 from app.services.task_tariff import KEY as TARIFF_KEY
 from app.services.task_tariff import TaskTariffError, nano_to_ton, normalize
@@ -159,6 +161,15 @@ async def _daily(session: AsyncSession) -> dict[str, Any]:
     }
 
 
+async def _referral(session: AsyncSession) -> dict[str, Any]:
+    """Награда и целевой уровень так, как их читает GET /referrals. Кодов и списка друзей здесь нет."""
+    cfg = await load_referral_config(session)
+    return {
+        "reward_ton": referral_ton(cfg["ton"]),
+        "target_level": int(cfg["target_level"]),
+    }
+
+
 async def facts(session: AsyncSession) -> dict[str, Any]:
     """Числа для «Помощи». Настройки владельца читаются так же, как экраны, которые их применяют."""
     deposits = await get_setting(session, "ton_deposits") or {}
@@ -186,4 +197,5 @@ async def facts(session: AsyncSession) -> dict[str, Any]:
         "visit": await _visit(session),
         "miner": await _miner(session),
         "daily": await _daily(session),
+        "referral": await _referral(session),
     }

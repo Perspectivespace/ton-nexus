@@ -129,7 +129,25 @@ describe("«Профиль»", () => {
     expect(t.indexOf("Поддержка")).toBeGreaterThan(t.indexOf("Помощь"));
     expect(html).toContain('href="/help"');
     expect(html).toContain('href="/support"');
+    expect(html).toContain('href="/referrals"');
     expect(routeKey("/support")).toBe("support");
+    expect(routeKey("/referrals")).toBe("referrals");
+  });
+  it("карточка приглашений: живая награда и без обещания при нуле", () => {
+    const live = text(render(<Wallet />, "/wallet", {
+      me: player, "withdraw/mine": [], "withdraw/limits": { min_ton: "0.2" },
+      referrals: { ref_code: "ref_1", bot_username: "nexusbot", invite_url: "https://t.me/nexusbot?start=ref_1", reward_ton: "0.05", target_level: 3, total_invited: 2, rewarded_count: 1, in_progress_count: 1, total_earned_ton: "0.05", invitees: [] },
+    }));
+    expect(live).toContain("Пригласить друзей");
+    expect(live).toContain("0.05 TON");
+    expect(live).toContain("3-м уровне");
+    expect(live).toContain("Приглашено 2");
+    const off = text(render(<Wallet />, "/wallet", {
+      me: player, "withdraw/mine": [], "withdraw/limits": { min_ton: "0.2" },
+      referrals: { ref_code: "ref_1", bot_username: null, invite_url: null, reward_ton: "0", target_level: 3, total_invited: 0, rewarded_count: 0, in_progress_count: 0, total_earned_ton: "0", invitees: [] },
+    }));
+    expect(off).toContain("Награда сейчас выключена");
+    expect(off).not.toContain("0.05 TON");
   });
   it("команда: «Управление» последним, с подписью о видимости", () => {
     const t = text(render(<Wallet />, "/wallet", { me: owner, "withdraw/mine": [], "withdraw/limits": { min_ton: "0.2" } }));

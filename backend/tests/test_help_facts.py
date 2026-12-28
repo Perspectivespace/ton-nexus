@@ -123,7 +123,8 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r.status_code, 200, r.text)
         data = r.json()
         self._assert_clean(r.text, data)
-        self.assertEqual(set(data), {"deposit", "withdraw", "ads", "arena", "visit", "miner", "daily"})
+        self.assertEqual(set(data), {"deposit", "withdraw", "ads", "arena", "visit", "miner", "daily", "referral"})
+        self.assertEqual(data["referral"], {"reward_ton": "0.05", "target_level": 3})
         self.assertEqual(
             data["miner"],
             {
@@ -327,3 +328,32 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertNotIn("review_threshold", r.text)
         self.assertNotIn("integrity", r.text)
+
+    async def test_referral_follows_economy_settings(self):
+        async with self.S() as s:
+            s.add(EconomySetting(key="referral_reward", value_json=json.dumps({"ton": "0.12", "target_level": 5})))
+            await s.commit()
+        r = await self._get(next(_TG))
+        self.assertEqual(r.status_code, 200, r.text)
+        data = r.json()
+        self._assert_clean(r.text, data)
+        self.assertEqual(data["referral"], {"reward_ton": "0.12", "target_level": 5})
+        self.assertNotIn("invite_url", r.text)
+        self.assertNotIn("ref_code", r.text)
+        self.assertNotIn("invitee", r.text)
+
+    async def test_referral_zero_reward_and_broken_setting(self):
+        async with self.S() as s:
+            s.add(EconomySetting(key="referral_reward", value_json=json.dumps({"ton": "0", "target_level": 4})))
+            await s.commit()
+        r = await self._get(next(_TG))
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.json()["referral"], {"reward_ton": "0", "target_level": 4})
+
+        async with self.S() as s:
+            row = await s.scalar(select(EconomySetting).where(EconomySetting.key == "referral_reward"))
+            row.value_json = json.dumps({"ton": "nope", "target_level": 1})
+            await s.commit()
+        broken = await self._get(next(_TG))
+        self.assertEqual(broken.status_code, 200, broken.text)
+        self.assertEqual(broken.json()["referral"], {"reward_ton": "0.05", "target_level": 3})

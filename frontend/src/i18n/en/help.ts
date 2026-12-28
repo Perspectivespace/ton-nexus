@@ -4,7 +4,7 @@ import type { help as ru } from "../ru/help";
 export const help: Record<keyof typeof ru, string> = {
   "help.title": "Help",
   "help.row": "Help",
-  "help.rowSub": "Balance, miner, arena, tasks, ads",
+  "help.rowSub": "Balance, miner, friends, arena, tasks, ads",
   "help.loadFailed": "The amounts did not load. Open this screen again.",
   "help.factsLabel": "Key numbers",
   "help.tileWithdraw": "Withdraw from",
@@ -143,6 +143,14 @@ export const help: Record<keyof typeof ru, string> = {
   "help.levelOpens": "Level unlocks tasks and ads that have a threshold.",
   "help.levelFee": "It doesn't lower fees.",
   "help.levelAchievements": "Achievements are separate: tiers, badges and rewards. They aren't your level.",
+
+  "help.inviteTitle": "Invite friends",
+  "help.inviteSub": "Link, level and reward",
+  "help.inviteLead": "The link and code are in Profile, on the Invite friends screen.",
+  "help.inviteRewardK": "Reward per friend",
+  "help.inviteLevelK": "Friend reaches level",
+  "help.inviteOff": "The reward is currently off. You can still invite friends.",
+  "help.inviteNote": "The reward is paid once, when the invited friend reaches this level.",
 
   "help.deviceTitle": "If something didn't open",
   "help.deviceSub": "Close and reopen",

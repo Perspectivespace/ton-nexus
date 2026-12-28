@@ -601,7 +601,51 @@ export type HelpFacts = {
     max_ton: string;
     week_total_ton: string;
   };
+  /** Старый сервер блок referral не шлёт — экран тогда молчит про сумму и уровень. */
+  referral?: {
+    reward_ton: string;
+    target_level: number;
+  };
 };
+
+export type ReferralInvitee = {
+  id: number;
+  name: string;
+  username: string | null;
+  invited_at: string | null;
+  level: number;
+  xp: number;
+  progress_pct: number;
+  xp_current: number;
+  xp_target: number;
+  status: "in_progress" | "rewarded" | string;
+  awarded_ton: string | null;
+  awarded_at: string | null;
+};
+
+export type ReferralsOut = {
+  ref_code: string;
+  bot_username: string | null;
+  invite_url: string | null;
+  reward_ton: string;
+  target_level: number;
+  total_invited: number;
+  rewarded_count: number;
+  in_progress_count: number;
+  total_earned_ton: string;
+  invitees: ReferralInvitee[];
+};
+
+/** Сводка приглашений текущего игрока. Ошибка не подменяется умолчаниями. */
+export function useReferrals() {
+  return useQuery({
+    queryKey: ["referrals"],
+    queryFn: () => api<ReferralsOut>("/api/v1/referrals"),
+    retry: false,
+    staleTime: 15_000,
+    refetchOnMount: "always",
+  });
+}
 
 /** Числа для «Помощи». Ошибка не подменяется умолчаниями — экран тогда молчит про суммы. */
 export function useHelpFacts() {

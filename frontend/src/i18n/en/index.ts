@@ -16,6 +16,7 @@ import { partner } from "./partner";
 import { promo } from "./promo";
 import { proof } from "./proof";
 import { ratings } from "./ratings";
+import { referrals } from "./referrals";
 import { reactor } from "./reactor";
 import { task } from "./task";
 import { support } from "./support";
@@ -44,6 +45,7 @@ export const en = {
   ...promo,
   ...proof,
   ...ratings,
+  ...referrals,
   ...reactor,
   ...task,
   ...support,
