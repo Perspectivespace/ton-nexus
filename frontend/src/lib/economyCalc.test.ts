@@ -45,24 +45,66 @@ const economy: CalcEconomy = {
 
 describe("economyFromGuide", () => {
   it("читает живые настройки варианта A без запасных чисел", () => {
-    const eco = economyFromGuide(facts);
-    expect(eco).not.toBeNull();
-    expect(eco!.minerRateTonPerHour).toBeCloseTo(0.00013889, 8);
-    expect(eco!.upgradePriceTon).toBeCloseTo(0.02, 8);
-    expect(eco!.upgradeChancePct).toBeCloseTo(75, 5);
-    expect(eco!.dailyCycleTon).toBeCloseTo(0.00555, 8);
-    expect(eco!.referralRewardTon).toBeCloseTo(0.05, 8);
-    expect(eco!.taskCommissionPct).toBeCloseTo(10, 5);
-    expect(eco!.arenaCommissionPct).toBeCloseTo(10, 5);
-    expect(eco!.avgAdSlotTon).toBeCloseTo((1 + 0.5 + 0.3 + 1.5) / 4, 8);
-    expect(eco!.otherPayoutsTonMonth).toBe(0);
+    const loaded = economyFromGuide(facts);
+    expect(loaded).not.toBeNull();
+    expect(loaded!.missing).toEqual([]);
+    const eco = loaded!.economy;
+    expect(eco.minerRateTonPerHour).toBeCloseTo(0.00013889, 8);
+    expect(eco.upgradePriceTon).toBeCloseTo(0.02, 8);
+    expect(eco.upgradeChancePct).toBeCloseTo(75, 5);
+    expect(eco.dailyCycleTon).toBeCloseTo(0.00555, 8);
+    expect(eco.referralRewardTon).toBeCloseTo(0.05, 8);
+    expect(eco.taskCommissionPct).toBeCloseTo(10, 5);
+    expect(eco.arenaCommissionPct).toBeCloseTo(10, 5);
+    expect(eco.avgAdSlotTon).toBeCloseTo((1 + 0.5 + 0.3 + 1.5) / 4, 8);
+    expect(eco.otherPayoutsTonMonth).toBe(0);
   });
 
-  it("без settings или без обязательного поля возвращает null", () => {
+  it("без ответа возвращает null, без поля ставит 0 и пишет его в missing", () => {
     expect(economyFromGuide(null)).toBeNull();
-    expect(economyFromGuide({ ...facts, settings: undefined })).toBeNull();
-    const broken = { ...facts, settings: { ...facts.settings, upgrade_base_cost: {} } };
-    expect(economyFromGuide(broken)).toBeNull();
+    const noSettings = economyFromGuide({ ...facts, settings: undefined });
+    expect(noSettings).not.toBeNull();
+    expect(noSettings!.economy.minerRateTonPerHour).toBeCloseTo(0.00013889, 8);
+    expect(noSettings!.economy.dailyCycleTon).toBeCloseTo(0.00555, 8);
+    expect(noSettings!.economy.upgradePriceTon).toBe(0);
+    expect(noSettings!.missing).toContain("Средняя цена усиления");
+    const broken = economyFromGuide({ ...facts, settings: { ...facts.settings, upgrade_base_cost: {} } });
+    expect(broken!.economy.upgradePriceTon).toBe(0);
+    expect(broken!.economy.minerRateTonPerHour).toBeCloseTo(0.00013889, 8);
+    expect(broken!.missing).toEqual(["Средняя цена усиления"]);
+  });
+
+  it("старая city_ads без prices считает среднее по spots.*.price_day", () => {
+    const oldAds = {
+      ...facts,
+      settings: {
+        ...facts.settings,
+        city_ads: {
+          spots: {
+            tower_line: { price_day: "1", enabled: true },
+            banner_sky: { price_day: "0.5", enabled: true },
+            banner_street: { price_day: "0.5", enabled: true },
+            neon_left: { price_day: "0.3", enabled: true },
+            neon_right: { price_day: "0.3", enabled: true },
+          },
+        },
+      },
+    };
+    const loaded = economyFromGuide(oldAds);
+    expect(loaded!.missing).toEqual([]);
+    expect(loaded!.economy.avgAdSlotTon).toBeCloseTo((1 + 0.5 + 0.5 + 0.3 + 0.3) / 5, 8);
+  });
+
+  it("ежедневный круг читается из settings.daily_rewards, если в daily нет дней 4–6", () => {
+    const shortDaily = {
+      day_1: facts.daily.day_1,
+      day_2: facts.daily.day_2,
+      day_3: facts.daily.day_3,
+      day_7: facts.daily.day_7,
+    };
+    const loaded = economyFromGuide({ ...facts, daily: shortDaily });
+    expect(loaded!.missing).toEqual([]);
+    expect(loaded!.economy.dailyCycleTon).toBeCloseTo(0.00555, 8);
   });
 });
 

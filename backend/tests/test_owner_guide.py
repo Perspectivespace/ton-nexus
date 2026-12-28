@@ -156,11 +156,63 @@ class GuideApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("start_at", st["achievements"])
         self.assertEqual(st["achievements"]["manual_from_ton"], "10")
         self.assertIn("pool_ton", st["achievements"])
+        for key in (
+            "miner_base_rate",
+            "upgrade_base_cost",
+            "upgrade_success_base_bp",
+            "referral_reward",
+            "task_tariff",
+            "arena",
+            "city_ads",
+            "daily_rewards",
+        ):
+            self.assertIn(key, st)
+        self.assertEqual(st["upgrade_success_base_bp"]["base"], 7500)
+        self.assertEqual(st["referral_reward"]["ton"], "0.05")
+        self.assertEqual(st["task_tariff"]["visit"]["commission_bp"], 1000)
+        self.assertEqual(st["arena"]["commission_bp"], 1000)
+        self.assertIn("prices", st["city_ads"])
+        self.assertIn("spots", st["city_ads"])
         admin = next(_TG)
         await self._make_admin(admin)
         r = await self._get(admin)
         self.assertEqual(r.status_code, 200, r.text)
         self.assertIsNone(_WALLET_RE.search(r.text))
+
+    async def test_old_city_ads_without_prices_and_short_daily(self):
+        old_ads = {
+            "min_level": 3,
+            "min_days": 1,
+            "max_days": 30,
+            "body_max": 500,
+            "spots": {
+                "tower_line": {"price_day": "1", "enabled": True},
+                "banner_sky": {"price_day": "0.5", "enabled": True},
+                "banner_street": {"price_day": "0.5", "enabled": True},
+                "neon_left": {"price_day": "0.3", "enabled": True},
+                "neon_right": {"price_day": "0.3", "enabled": True},
+            },
+            "limits": {"line": {"title_max": 60}, "banner": {"title_max": 14, "subtitle_max": 18}, "neon": {"title_max": 12}},
+        }
+        short_daily = {
+            "day_1": {"ton": "0.0003", "xp": 5},
+            "day_2": {"ton": "0.00045", "xp": 8},
+            "day_3": {"ton": "0.0006", "xp": 10},
+            "day_7": {"ton": "0.0015", "xp": 25, "focus": 1},
+        }
+        async with self.S() as s:
+            s.add(EconomySetting(key="city_ads", value_json=json.dumps(old_ads)))
+            s.add(EconomySetting(key="daily_rewards", value_json=json.dumps(short_daily)))
+            await s.commit()
+        data = (await self._get(OWNER)).json()
+        self.assertEqual(len(data["daily"]), 7)
+        self.assertEqual(data["daily"]["day_4"]["ton"], "0.00075")
+        ads = data["settings"]["city_ads"]
+        self.assertEqual(ads["spots"]["tower_line"]["price_day"], "1")
+        self.assertIn("prices", ads)
+        self.assertEqual(ads["prices"]["line"]["price_day"], "1")
+        self.assertEqual(ads["prices"]["facade_screen"]["price_day"], "1.5")
+        self.assertEqual(len(data["settings"]["daily_rewards"]), 7)
 
 
 if __name__ == "__main__":

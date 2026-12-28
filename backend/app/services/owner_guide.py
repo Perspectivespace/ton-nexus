@@ -13,8 +13,9 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services import achievement_rules, economy_admin, withdraw_limits as wl
+from app.services import achievement_rules, city_ads, economy_admin, withdraw_limits as wl
 from app.services.economy import get_setting
+from app.services.economy_seed import DEFAULTS
 from app.services.help_facts import _ton
 from app.services.ton_deposits import deposits_enabled
 from app.services.ton_payouts import get_config as payout_config
@@ -45,15 +46,19 @@ async def facts(session: AsyncSession) -> dict[str, Any]:
     mode = limits.get("mode") if limits.get("mode") in ("manual", "auto") else wl.DEFAULT["mode"]
 
     daily_out: dict[str, dict[str, Any]] = {}
-    if isinstance(daily, dict):
-        for day in range(1, 8):
-            row = daily.get(f"day_{day}")
-            if isinstance(row, dict):
-                daily_out[f"day_{day}"] = {
-                    "ton": _num(row.get("ton", 0), 0),
-                    "xp": int(row.get("xp") or 0) if str(row.get("xp") or 0).lstrip("-").isdigit() else 0,
-                    "focus": int(row.get("focus") or 0) if str(row.get("focus") or 0).isdigit() else 0,
-                }
+    # Старая запись без дней 4–6: кабинет и игра подставляют умолчание, гид отдаёт те же 7 дней.
+    week = DEFAULTS["daily_rewards"][0]
+    daily_src = daily if isinstance(daily, dict) else {}
+    for day in range(1, 8):
+        key = f"day_{day}"
+        row = daily_src.get(key)
+        if not isinstance(row, dict):
+            row = week[key]
+        daily_out[key] = {
+            "ton": _num(row.get("ton", 0), 0),
+            "xp": int(row.get("xp") or 0) if str(row.get("xp") or 0).lstrip("-").isdigit() else 0,
+            "focus": int(row.get("focus") or 0) if str(row.get("focus") or 0).isdigit() else 0,
+        }
 
     result = {
         "deposit": {
@@ -106,6 +111,49 @@ def _strip(value: Any, drop: tuple[str, ...] = ()) -> Any:
     return value
 
 
+def _city_ads_for_guide(value: Any) -> Any:
+    """Старая запись city_ads без prices: цены типов собираем из spots.*.price_day, spots не затираем."""
+    if not isinstance(value, dict):
+        return value
+    prices = value.get("prices")
+    spots = value.get("spots") if isinstance(value.get("spots"), dict) else {}
+    has_prices = isinstance(prices, dict) and bool(prices)
+    has_spots = bool(spots)
+    if has_prices and has_spots:
+        return value
+    out = dict(value)
+    if not has_prices:
+        derived: dict[str, dict[str, str]] = {}
+        defaults = city_ads.DEFAULT["prices"]
+        for fmt in city_ads.FORMATS:
+            found: list[Any] = []
+            for key, spot_fmt, _, _ in city_ads.SPOTS:
+                if spot_fmt != fmt:
+                    continue
+                row = spots.get(key)
+                if isinstance(row, dict) and row.get("price_day") not in (None, ""):
+                    found.append(row.get("price_day"))
+            if found:
+                total = Decimal(0)
+                n = 0
+                for raw in found:
+                    try:
+                        total += Decimal(str(raw).strip().replace(",", "."))
+                        n += 1
+                    except (InvalidOperation, ValueError, AttributeError):
+                        pass
+                derived[fmt] = {"price_day": _num(total / n, defaults[fmt]["price_day"])} if n else dict(defaults[fmt])
+            else:
+                derived[fmt] = dict(defaults[fmt])
+        out["prices"] = derived
+    if not has_spots:
+        try:
+            out["spots"] = city_ads.normalize(value)["spots"]
+        except Exception:  # noqa: BLE001 — битая реклама не должна ломать гид
+            pass
+    return out
+
+
 def _pool(branches: dict[str, Any]) -> str:
     total = Decimal(0)
     for b in branches.values():
@@ -127,6 +175,8 @@ async def all_settings(session: AsyncSession) -> dict[str, Any]:
         value = copy.deepcopy(view.value)
         if view.key == "achievements":
             value = achievement_rules.merged(value) if isinstance(value, dict) else value
+        if view.key == "city_ads":
+            value = _city_ads_for_guide(value)
         out[view.key] = _strip(value, HIDDEN_FIELDS.get(view.key, ()))
 
     pay = await payout_config(session)

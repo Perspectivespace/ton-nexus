@@ -90,29 +90,45 @@ function asNum(v: unknown): number | null {
   return null;
 }
 
+function dayTon(row: unknown): number | null {
+  const rec = asRecord(row);
+  return asNum(rec?.ton ?? row);
+}
+
 function dailyCycleFromFacts(facts: GuideFacts): number | null {
-  const days = facts.daily ?? {};
+  const top = asRecord(facts.daily) ?? {};
+  const stored = asRecord(asRecord(facts.settings)?.daily_rewards) ?? {};
   let sum = 0;
   for (let d = 1; d <= 7; d++) {
-    const ton = asNum(days[`day_${d}`]?.ton);
+    const key = `day_${d}`;
+    const ton = dayTon(top[key]) ?? dayTon(stored[key]);
     if (ton == null) return null;
     sum += ton;
   }
   return sum;
 }
 
-function avgAdSlot(settings: Record<string, unknown> | undefined): number | null {
-  const ads = asRecord(settings?.city_ads);
-  const prices = asRecord(ads?.prices);
-  if (!prices) return null;
+function priceValues(rows: Record<string, unknown> | null): number[] {
+  if (!rows) return [];
   const vals: number[] = [];
-  for (const row of Object.values(prices)) {
+  for (const row of Object.values(rows)) {
     const rec = asRecord(row);
     const n = asNum(rec?.price_day ?? rec?.price_ton ?? row);
     if (n != null && n >= 0) vals.push(n);
   }
+  return vals;
+}
+
+function avgOf(vals: number[]): number | null {
   if (!vals.length) return null;
   return vals.reduce((a, b) => a + b, 0) / vals.length;
+}
+
+/** Средняя цена слота: сначала city_ads.prices, иначе spots.*.price_day (старая тестовая БД). */
+export function avgAdSlot(settings: Record<string, unknown> | undefined): number | null {
+  const ads = asRecord(settings?.city_ads);
+  if (!ads) return null;
+  return avgOf(priceValues(asRecord(ads.prices))) ?? avgOf(priceValues(asRecord(ads.spots)));
 }
 
 function taskCommissionPct(settings: Record<string, unknown> | undefined): number | null {
@@ -125,43 +141,64 @@ function taskCommissionPct(settings: Record<string, unknown> | undefined): numbe
   return legacyBp != null ? legacyBp / 100 : null;
 }
 
+export const GUIDE_FIELD_LABELS = {
+  minerRateTonPerHour: "Базовая ставка майнера",
+  upgradePriceTon: "Средняя цена усиления",
+  upgradeChancePct: "Средний шанс усиления",
+  dailyCycleTon: "Сумма ежедневного круга",
+  referralRewardTon: "Реферальная награда",
+  taskCommissionPct: "Комиссия заданий",
+  arenaCommissionPct: "Комиссия Арены",
+  avgAdSlotTon: "Средняя цена рекламного слота",
+} as const;
+
+export type GuideEconomyLoad = {
+  economy: CalcEconomy;
+  missing: string[];
+};
+
+function takeNum(value: number | null, label: string, missing: string[], scale: (n: number) => number): number {
+  if (value == null) {
+    missing.push(label);
+    return 0;
+  }
+  return scale(value);
+}
+
 /**
  * Живые параметры экономики из `GET /api/v1/owner-guide`.
- * Нет обязательного числа — null, запасных цифр нет.
+ * Успешный ответ всегда даёт объект: найденные поля как есть, недостающие — 0 и в `missing`.
+ * `null` только если ответа нет.
  */
-export function economyFromGuide(facts: GuideFacts | null | undefined): CalcEconomy | null {
+export function economyFromGuide(facts: GuideFacts | null | undefined): GuideEconomyLoad | null {
   if (!facts) return null;
   const settings = facts.settings;
+  const missing: string[] = [];
   const minerRate = asNum(facts.miner?.ton_per_hour) ?? asNum(asRecord(settings?.miner_base_rate)?.ton_per_hour);
-  const upgradePrice = asNum(asRecord(settings?.upgrade_base_cost)?.ton);
-  const chanceBp = asNum(asRecord(settings?.upgrade_success_base_bp)?.base);
+  const upgradeCost = settings?.upgrade_base_cost;
+  const upgradePrice = asNum(asRecord(upgradeCost)?.ton) ?? asNum(upgradeCost);
+  const chanceRaw = settings?.upgrade_success_base_bp;
+  const chanceBp = asNum(asRecord(chanceRaw)?.base) ?? asNum(chanceRaw);
   const dailyCycle = dailyCycleFromFacts(facts);
-  const referral = asNum(asRecord(settings?.referral_reward)?.ton);
+  const referralRaw = settings?.referral_reward;
+  const referral = asNum(asRecord(referralRaw)?.ton) ?? asNum(referralRaw);
   const taskPct = taskCommissionPct(settings);
-  const arenaBp = asNum(asRecord(settings?.arena)?.commission_bp);
+  const arenaRaw = settings?.arena;
+  const arenaBp = asNum(asRecord(arenaRaw)?.commission_bp) ?? asNum(arenaRaw);
   const adSlot = avgAdSlot(settings);
-  if (
-    minerRate == null ||
-    upgradePrice == null ||
-    chanceBp == null ||
-    dailyCycle == null ||
-    referral == null ||
-    taskPct == null ||
-    arenaBp == null ||
-    adSlot == null
-  ) {
-    return null;
-  }
   return {
-    minerRateTonPerHour: Math.max(0, minerRate),
-    upgradePriceTon: Math.max(0, upgradePrice),
-    upgradeChancePct: clampPct(chanceBp / 100),
-    dailyCycleTon: Math.max(0, dailyCycle),
-    referralRewardTon: Math.max(0, referral),
-    taskCommissionPct: clampPct(taskPct),
-    arenaCommissionPct: clampPct(arenaBp / 100),
-    avgAdSlotTon: Math.max(0, adSlot),
-    otherPayoutsTonMonth: 0,
+    economy: {
+      minerRateTonPerHour: takeNum(minerRate, GUIDE_FIELD_LABELS.minerRateTonPerHour, missing, (n) => Math.max(0, n)),
+      upgradePriceTon: takeNum(upgradePrice, GUIDE_FIELD_LABELS.upgradePriceTon, missing, (n) => Math.max(0, n)),
+      upgradeChancePct: takeNum(chanceBp, GUIDE_FIELD_LABELS.upgradeChancePct, missing, (n) => clampPct(n / 100)),
+      dailyCycleTon: takeNum(dailyCycle, GUIDE_FIELD_LABELS.dailyCycleTon, missing, (n) => Math.max(0, n)),
+      referralRewardTon: takeNum(referral, GUIDE_FIELD_LABELS.referralRewardTon, missing, (n) => Math.max(0, n)),
+      taskCommissionPct: takeNum(taskPct, GUIDE_FIELD_LABELS.taskCommissionPct, missing, (n) => clampPct(n)),
+      arenaCommissionPct: takeNum(arenaBp, GUIDE_FIELD_LABELS.arenaCommissionPct, missing, (n) => clampPct(n / 100)),
+      avgAdSlotTon: takeNum(adSlot, GUIDE_FIELD_LABELS.avgAdSlotTon, missing, (n) => Math.max(0, n)),
+      otherPayoutsTonMonth: 0,
+    },
+    missing,
   };
 }
 
