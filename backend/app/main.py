@@ -187,6 +187,17 @@ async def localized_http_error(request: Request, exc: StarletteHTTPException):
     return await http_exception_handler(request, exc)
 
 
+@app.exception_handler(Exception)
+async def unhandled_error(request: Request, exc: Exception):
+    """Необработанное исключение: traceback и путь без query (там бывают токены)."""
+    logging.getLogger(__name__).exception(
+        "Unhandled %s %s",
+        request.method,
+        request.url.path,
+    )
+    return JSONResponse({"detail": "Internal Server Error"}, status_code=500)
+
+
 @app.get("/health")
 async def health():
     return {

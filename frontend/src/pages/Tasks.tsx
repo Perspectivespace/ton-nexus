@@ -123,6 +123,16 @@ function TaskFeed() {
                     <Tag tone="amber" dot={false}>
                       +{task.xp_reward} XP
                     </Tag>
+                    {task.my_status === "pending" && (
+                      <Tag tone="amber" dot={false}>
+                        {t("tasks.minePending")}
+                      </Tag>
+                    )}
+                    {task.my_status === "approved" && (
+                      <Tag tone="ok" dot={false}>
+                        {t("tasks.mineDone")}
+                      </Tag>
+                    )}
                   </div>
                 </Panel>
               </Link>

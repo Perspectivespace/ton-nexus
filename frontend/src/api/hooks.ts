@@ -243,6 +243,7 @@ export type TaskDetail = {
   purchased?: boolean | null;
   proof_required?: boolean;
   creator_badge?: TaskOut["creator_badge"];
+  my_status?: TaskOut["my_status"];
 };
 
 export type PurchaseOut = {

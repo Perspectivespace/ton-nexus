@@ -11,6 +11,7 @@ from app.db.session import get_db
 from app.models.user import User
 from app.services import miner as miner_svc
 from app.services import upgrade as upgrade_svc
+from app.services.users import ensure_miner
 from app.services.balance import InsufficientBalanceError
 from app.services.miner import MinerBusyError, MinerError, MinerNotReadyError
 from app.services.upgrade import SoftCapError, UpgradeError
@@ -86,6 +87,7 @@ async def get_miner(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    await ensure_miner(db, user.id)
     view = await miner_svc.get_miner_view(db, user.id)
     await db.commit()
     return _miner_out(view)
