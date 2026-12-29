@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,6 +10,7 @@ from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models.user import User
 from app.services import miner as miner_svc
+from app.services import miner_preview as preview_svc
 from app.services import upgrade as upgrade_svc
 from app.services.users import ensure_miner
 from app.services.balance import InsufficientBalanceError
@@ -60,6 +61,35 @@ class UpgradeOut(BaseModel):
     burned: bool
 
 
+class StatPreviewOut(BaseModel):
+    key: str
+    level: int
+    cap: int
+    at_cap: bool
+    effect: dict
+    next_effect: dict | None
+    drop_chance_bp: int
+    success_chance_bp: int
+
+
+class UpgradePreviewOut(BaseModel):
+    upgrade_cost: Decimal
+    focus_tokens: int
+    block_tokens: int
+    success_boost_bp: int
+    expected_success_bp: int
+    stats: list[StatPreviewOut]
+
+
+def _effect_json(effect: dict | None) -> dict | None:
+    if effect is None:
+        return None
+    out = {}
+    for key, value in effect.items():
+        out[key] = str(value) if isinstance(value, Decimal) else value
+    return out
+
+
 def _miner_out(v: miner_svc.MinerView) -> MinerOut:
     return MinerOut(
         power=v.power,
@@ -91,6 +121,46 @@ async def get_miner(
     view = await miner_svc.get_miner_view(db, user.id)
     await db.commit()
     return _miner_out(view)
+
+
+@router.get("/upgrade-preview", response_model=UpgradePreviewOut)
+async def get_upgrade_preview(
+    use_focus_on: str | None = Query(default=None, description="power|capacity|..."),
+    block_type: str | None = Query(default=None, description="exclude type for this roll"),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await ensure_miner(db, user.id)
+    try:
+        preview = await preview_svc.get_upgrade_preview(
+            db,
+            user,
+            use_focus_on=use_focus_on or None,
+            block_type=block_type or None,
+        )
+        await db.commit()
+        return UpgradePreviewOut(
+            upgrade_cost=preview.upgrade_cost,
+            focus_tokens=preview.focus_tokens,
+            block_tokens=preview.block_tokens,
+            success_boost_bp=preview.success_boost_bp,
+            expected_success_bp=preview.expected_success_bp,
+            stats=[
+                StatPreviewOut(
+                    key=s.key,
+                    level=s.level,
+                    cap=s.cap,
+                    at_cap=s.at_cap,
+                    effect=_effect_json(s.effect) or {},
+                    next_effect=_effect_json(s.next_effect),
+                    drop_chance_bp=s.drop_chance_bp,
+                    success_chance_bp=s.success_chance_bp,
+                )
+                for s in preview.stats
+            ],
+        )
+    except (UpgradeError, MinerError) as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.post("/start", response_model=MinerOut)

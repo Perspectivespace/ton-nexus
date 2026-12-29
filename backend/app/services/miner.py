@@ -114,20 +114,52 @@ async def _rate_params(session: AsyncSession) -> tuple[Decimal, Decimal, Decimal
     return rate, p_mult, c_mult
 
 
-def _ton_per_hour(miner: Miner, base_rate: Decimal, power_mult: Decimal) -> Decimal:
-    factor = Decimal("1") + power_mult * Decimal(max(0, miner.power - 1))
+# Ускорение: +6% длительности цикла за уровень выше 1. В «Экономике» отдельной настройки нет.
+ACCEL_PER_LEVEL = 0.06
+
+
+def ton_per_hour_at(power: int, base_rate: Decimal, power_mult: Decimal) -> Decimal:
+    factor = Decimal("1") + power_mult * Decimal(max(0, power - 1))
     return (base_rate * factor).quantize(Decimal("0.0000000001"))
 
 
-def _cycle_hours(miner: Miner, base_hours: float) -> float:
+def cycle_hours_at(acceleration: int, base_hours: float) -> float:
     """Acceleration INCREASES cycle length — fewer visits."""
-    acc = max(1, miner.acceleration)
-    return base_hours * (1.0 + 0.06 * (acc - 1))
+    acc = max(1, acceleration)
+    return base_hours * (1.0 + ACCEL_PER_LEVEL * (acc - 1))
+
+
+def cap_factor_at(capacity: int, capacity_mult: Decimal) -> Decimal:
+    """Ёмкость: множитель добычи за цикл, +capacity_mult за каждый уровень выше 1."""
+    return Decimal("1") + capacity_mult * Decimal(max(0, capacity - 1))
+
+
+def storage_cap_at(
+    *,
+    power: int,
+    capacity: int,
+    acceleration: int,
+    base_rate: Decimal,
+    power_mult: Decimal,
+    capacity_mult: Decimal,
+    base_hours: float,
+) -> Decimal:
+    rate = ton_per_hour_at(power, base_rate, power_mult)
+    cycle_h = cycle_hours_at(acceleration, base_hours)
+    full_cycle = rate * Decimal(str(cycle_h))
+    return (full_cycle * cap_factor_at(capacity, capacity_mult)).quantize(Decimal("0.00000001"))
+
+
+def _ton_per_hour(miner: Miner, base_rate: Decimal, power_mult: Decimal) -> Decimal:
+    return ton_per_hour_at(miner.power, base_rate, power_mult)
+
+
+def _cycle_hours(miner: Miner, base_hours: float) -> float:
+    return cycle_hours_at(miner.acceleration, base_hours)
 
 
 def _cap_factor(miner: Miner, capacity_mult: Decimal) -> Decimal:
-    """Ёмкость: множитель добычи за цикл, +capacity_mult за каждый уровень выше 1."""
-    return Decimal("1") + capacity_mult * Decimal(max(0, miner.capacity - 1))
+    return cap_factor_at(miner.capacity, capacity_mult)
 
 
 LUCK_FULL_BP = 500  # шкала как раньше: (удача − 1) × 20 bp, полный диапазон с 26-го уровня
