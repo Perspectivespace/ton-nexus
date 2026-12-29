@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useMe, useMiner, useMinerUpgrade, type UpgradeOut } from "@/api/hooks";
+import { useMe, useMiner, useMinerUpgrade, useMinerUpgradePreview, type UpgradeOut } from "@/api/hooks";
+import type { MinerStatKey, MinerStatPreview } from "@/api/types";
 import { LoadingPanel, ErrorPanel, Readout, Panel, Num, Tag, Chip, Button, DialGauge, cx } from "@/components/ui";
 import { prefersReducedMotion } from "@/components/ui/press";
 import { haptic } from "@/lib/haptics";
@@ -10,6 +11,12 @@ import { reactorLevel, tierFor } from "@/lib/reactorTiers";
 import { ReactorTierPanel } from "@/components/ReactorTierPanel";
 import { useQueryClient } from "@tanstack/react-query";
 import { t } from "@/i18n";
+import {
+  bpToPctLabel,
+  effectNowLabel,
+  levelFill,
+  schemaValue,
+} from "@/lib/upgradePreview";
 
 export const TYPE_RU: Record<string, string> = {
   get power() { return t("stat.power"); },
@@ -30,9 +37,119 @@ const TYPE_SHORT: Record<string, string> = {
 
 export const TYPES = ["power", "capacity", "acceleration", "luck", "stability"] as const;
 
+const BLURB: Record<MinerStatKey, () => string> = {
+  power: () => t("upgrade.blurbPower"),
+  capacity: () => t("upgrade.blurbCapacity"),
+  acceleration: () => t("upgrade.blurbAcceleration"),
+  luck: () => t("upgrade.blurbLuck"),
+  stability: () => t("upgrade.blurbStability"),
+};
+
+const SCHEMA: Record<MinerStatKey, () => string> = {
+  power: () => t("upgrade.schemaPower"),
+  capacity: () => t("upgrade.schemaCapacity"),
+  acceleration: () => t("upgrade.schemaAcceleration"),
+  luck: () => t("upgrade.schemaLuck"),
+  stability: () => t("upgrade.schemaStability"),
+};
+
 type Phase = "idle" | "wait" | "scan" | "needle" | "done";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const pctFmt = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(Math.round(n * 100) / 100)}%`;
+
+function effectLabels() {
+  return {
+    tonPerHour: t("upgrade.tonPerHour"),
+    tonPerCycle: t("upgrade.tonPerCycle"),
+    hours: t("upgrade.hoursShort"),
+    noSpread: t("upgrade.noSpread"),
+    relief: t("upgrade.relief"),
+    success: t("upgrade.successTail"),
+  };
+}
+
+function StatCard({
+  stat,
+  focusN,
+  blockN,
+  focused,
+  blocked,
+  busy,
+  onFocus,
+  onBlock,
+}: {
+  stat: MinerStatPreview;
+  focusN: number;
+  blockN: number;
+  focused: boolean;
+  blocked: boolean;
+  busy: boolean;
+  onFocus: () => void;
+  onBlock: () => void;
+}) {
+  const labels = effectLabels();
+  const fill = levelFill(stat.level, stat.cap);
+  const ceiling = stat.effect.effect_ceiling_level;
+  const showStabCap = stat.key === "stability" && ceiling != null && stat.level >= ceiling;
+  return (
+    <Panel className="us-card p-4">
+      <p className="ui-label">{t("upgrade.cardTitle")}</p>
+      <p className="ui-h mt-1 !text-[18px]">{TYPE_RU[stat.key]}</p>
+      <p className="ui-sec mt-1 !text-[12px] !leading-[16px]">{BLURB[stat.key]()}</p>
+      <div className="mt-3 flex items-baseline justify-between gap-2">
+        <span className="ui-num text-[var(--text)]">{t("upgrade.levelCap", { level: stat.level, cap: stat.cap })}</span>
+        {stat.at_cap && <Tag tone="neon">{t("upgrade.maximum")}</Tag>}
+      </div>
+      <div className="ui-bar mt-2" aria-hidden="true">
+        <i style={{ transform: `scaleX(${fill})` }} />
+      </div>
+      <div className="mt-3 space-y-2">
+        <div className="min-w-0">
+          <p className="ui-label">{t("upgrade.now")}</p>
+          <p className="ui-num mt-1 break-words text-[15px] leading-5 text-[var(--text)]">{effectNowLabel(stat.key, stat.effect, labels)}</p>
+        </div>
+        <div className="min-w-0">
+          <p className="ui-label">{t("upgrade.next")}</p>
+          <p className="ui-num mt-1 break-words text-[15px] leading-5 text-[var(--text)]">
+            {stat.at_cap || !stat.next_effect ? t("upgrade.maximum") : effectNowLabel(stat.key, stat.next_effect, labels)}
+          </p>
+        </div>
+      </div>
+      {showStabCap && (
+        <p className="ui-sec mt-2 !text-[12px] !leading-[16px]">{t("upgrade.stabilityCap", { level: ceiling })}</p>
+      )}
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <div className="min-w-0">
+          <p className="ui-label">{t("upgrade.dropChance")}</p>
+          <p className="ui-num mt-1 text-[19px] font-bold text-[var(--text)]">{bpToPctLabel(stat.drop_chance_bp)}</p>
+        </div>
+        <div className="min-w-0">
+          <p className="ui-label">{t("upgrade.successChance")}</p>
+          <p className="ui-num mt-1 text-[19px] font-bold text-[var(--text)]">{bpToPctLabel(stat.success_chance_bp)}</p>
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Button
+          kind={focused ? "primary" : "secondary"}
+          block
+          disabled={busy || (!focused && focusN < 1) || stat.at_cap}
+          aria-pressed={focused}
+          onClick={onFocus}
+        >
+          {focused ? t("upgrade.focusOn") : t("upgrade.focusBtn", { n: focusN })}
+        </Button>
+        <Button
+          kind={blocked ? "primary" : "secondary"}
+          block
+          disabled={busy || (!blocked && blockN < 1)}
+          aria-pressed={blocked}
+          onClick={onBlock}
+        >
+          {blocked ? t("upgrade.blockOn") : t("upgrade.blockBtn", { n: blockN })}
+        </Button>
+      </div>
+    </Panel>
+  );
+}
 
 /**
  * Стойка усиления реактора (DESIGN.md п. 8.2): циферблат шанса, «Стойка параметров» (Фокус/Запрет),
@@ -48,6 +165,8 @@ export function UpgradeStand() {
   const cycleLeft = useCountdown(Number.isFinite(cycleEnd) ? cycleEnd : null, 0, () => qc.invalidateQueries({ queryKey: ["miner"] }));
   const [focusOn, setFocusOn] = useState<string | null>(null);
   const [blockType, setBlockType] = useState<string | null>(null);
+  const [picked, setPicked] = useState<MinerStatKey>("power");
+  const preview = useMinerUpgradePreview({ use_focus_on: focusOn, block_type: blockType, enabled: true });
   const [last, setLast] = useState<UpgradeOut | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [scanAt, setScanAt] = useState<string | null>(null);
@@ -90,6 +209,8 @@ export function UpgradeStand() {
       return;
     }
     if (!alive.current) return;
+    setFocusOn(null);
+    setBlockType(null);
     if (!prefersReducedMotion()) {
       setLast(null);
       setPhase("scan");
@@ -139,13 +260,14 @@ export function UpgradeStand() {
   const canFocus = focusN > 0;
   const canBlock = blockN > 0;
 
-  const chance = last && phase !== "scan" ? last.success_chance_bp / 10000 : null;
+  const previewData = preview.data;
+  const pickedStat = previewData?.stats.find((s) => s.key === picked) ?? null;
+  const expected = previewData ? previewData.expected_success_bp / 10000 : null;
+  const chance = last && phase !== "scan" ? last.success_chance_bp / 10000 : phase === "idle" || phase === "done" ? expected : null;
   const boost = (me?.success_boost_bp ?? 0) / 100;
   const level = reactorLevel(m);
   const tier = tierFor(level);
-  const capBonus = m.capacity_bonus_pct ?? null;
-  const luckLo = m.luck_min_pct ?? null;
-  const luckHi = m.luck_max_pct ?? null;
+  const labels = effectLabels();
 
   return (
     <div
@@ -164,8 +286,11 @@ export function UpgradeStand() {
               ? t("upgrade.oddsAria", { chance: Math.round(chance * 100), v: 100 - Math.round(chance * 100) })
               : phase === "scan"
                 ? t("upgrade.picking")
-                : t("upgrade.oddsOnTry")}
+                : preview.isLoading
+                  ? t("upgrade.previewWait")
+                  : t("upgrade.oddsOnTry")}
           </p>
+          {chance != null && !last && <p className="ui-sys mt-1">{t("upgrade.expectedOdds")}</p>}
           {boost > 0 && (
             <p className="ui-sys mt-1">{t("upgrade.bonus")}{Number(boost.toFixed(1))}{t("upgrade.bonusTail")}</p>
           )}
@@ -186,60 +311,80 @@ export function UpgradeStand() {
             const focused = focusOn === ty;
             const blocked = blockType === ty;
             const scanned = scanAt === ty && (animating || phase === "done");
+            const drop = previewData?.stats.find((s) => s.key === ty)?.drop_chance_bp;
             return (
               <button
                 key={ty}
                 type="button"
-                disabled={busy || (!canFocus && !canBlock && !focused && !blocked)}
+                disabled={busy}
                 onClick={() => {
-                  // цикл пропускает метку, если жетонов нет: нельзя выбрать то, что сервер отклонит
-                  if (focused) {
-                    setFocusOn(null);
-                    if (canBlock) setBlockType(ty);
-                  } else if (blocked) {
-                    setBlockType(null);
-                  } else if (canFocus) {
-                    setFocusOn(ty);
-                    if (blockType === ty) setBlockType(null);
-                  } else if (canBlock) {
-                    setBlockType(ty);
-                  }
+                  setPicked(ty);
+                  haptic.select();
                 }}
                 title={TYPE_RU[ty]}
                 aria-label={t("upgrade.statAria", { ty: TYPE_RU[ty], val, blocked: focused ? t("upgrade.focusAria") : blocked ? t("upgrade.blockAria") : "" })}
-                aria-pressed={focused || blocked}
-                className={cx("ui-stat", focused && "focus", blocked && "blocked", scanned && "scan")}
+                aria-pressed={picked === ty}
+                className={cx("ui-stat", focused && "focus", blocked && "blocked", scanned && "scan", picked === ty && "picked")}
               >
                 <span className="k block">{TYPE_SHORT[ty]}</span>
                 <span className="v block">{val}</span>
-                <span className="p block">{focused ? t("upgrade.focusLower") : blocked ? t("upgrade.blockLower") : "\u00a0"}</span>
+                <span className="p block">{drop != null ? bpToPctLabel(drop) : focused ? t("upgrade.focusLower") : blocked ? t("upgrade.blockLower") : "\u00a0"}</span>
               </button>
             );
           })}
         </div>
-        <p className="ui-sec mt-3 !text-[12px] !leading-[16px]">
-          {canFocus || canBlock
-            ? t("upgrade.tapHint")
-            : t("upgrade.noTokens")}
-        </p>
-        {(capBonus != null || (luckLo != null && luckHi != null)) && (
-          <p className="ui-sec mt-1 !text-[12px] !leading-[16px]">
-            {capBonus != null && (
-              <>
-                {t("upgrade.capLvl")}{" "}{m.capacity}: <span className="ui-num text-[var(--text)]">{pctFmt(capBonus)}</span>{" "}{t("upgrade.tonPerCycle")}</>
-            )}
-            {capBonus != null && luckLo != null && luckHi != null && " · "}
-            {luckLo != null && luckHi != null && (
-              <>
-                {t("upgrade.luckLvl")}{" "}{m.luck}{t("upgrade.collect")}{" "}
-                <span className="ui-num text-[var(--text)]">
-                  {luckLo === 0 && luckHi === 0 ? t("upgrade.noSpread") : `${pctFmt(luckLo)}…${pctFmt(luckHi)}`}
-                </span>
-              </>
-            )}
-          </p>
+        <p className="ui-sec mt-3 !text-[12px] !leading-[16px]">{t("upgrade.tapHint")}</p>
+        <p className="ui-sec mt-1 !text-[12px] !leading-[16px]">{t("upgrade.tokenLegend")}</p>
+        {!canFocus && !canBlock && (
+          <p className="ui-sec mt-1 !text-[12px] !leading-[16px]">{t("upgrade.noTokens")}</p>
         )}
       </Panel>
+
+      {preview.isLoading && !previewData && <LoadingPanel label={t("upgrade.previewWait")} />}
+      {preview.isError && <ErrorPanel message={preview.error instanceof Error ? preview.error.message : t("upgrade.moduleFail")} />}
+
+      {pickedStat && (
+        <StatCard
+          stat={pickedStat}
+          focusN={focusN}
+          blockN={blockN}
+          focused={focusOn === picked}
+          blocked={blockType === picked}
+          busy={busy}
+          onFocus={() => {
+            if (focusOn === picked) {
+              setFocusOn(null);
+              return;
+            }
+            if (focusN < 1 || pickedStat.at_cap) return;
+            setFocusOn(picked);
+            if (blockType === picked) setBlockType(null);
+          }}
+          onBlock={() => {
+            if (blockType === picked) {
+              setBlockType(null);
+              return;
+            }
+            if (blockN < 1) return;
+            setBlockType(picked);
+            if (focusOn === picked) setFocusOn(null);
+          }}
+        />
+      )}
+
+      {previewData && (
+        <Panel className="us-map p-4">
+          <p className="ui-label">{t("upgrade.schema")}</p>
+          <ul className="mt-2 space-y-2">
+            {previewData.stats.map((stat) => (
+              <li key={stat.key} className="us-map-row">
+                <span className="ui-sec !text-[12px] !leading-[16px]">{SCHEMA[stat.key]()}</span>
+                <span className="ui-num text-[var(--text)]">{schemaValue(stat, labels)}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
 
       <Panel className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-3">
