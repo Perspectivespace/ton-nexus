@@ -102,6 +102,7 @@ describe("шторка усиления: наглядность", () => {
     expect(el.textContent).toContain("Мощность → TON/ч");
     expect(el.textContent).toContain("47.5%");
     expect(el.textContent).toContain("Фокус — выбранный параметр выпадает вдвое чаще");
+    expect(el.textContent).not.toContain("эффект Стабильности не растёт");
   });
 
   it("тап по плитке открывает карточку, Фокус в карточке", async () => {

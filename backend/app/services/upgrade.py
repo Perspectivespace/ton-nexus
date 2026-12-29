@@ -60,17 +60,14 @@ def _weighted_choice(weights: dict[str, float]) -> str:
     return items[-1][0]
 
 
-def stability_relief_bp(stability: int, decay: int) -> int:
-    """Смягчение снижения шанса: 10 bp за уровень Стабильности выше 1, не больше половины decay."""
-    return min(decay // 2, max(0, (stability - 1) * 10))
-
-
-def stability_effect_ceiling_level(decay: int) -> int:
-    """Уровень Стабильности, на котором relief перестаёт расти."""
+def stability_relief_bp(stability: int, decay: int, stability_cap: int) -> int:
+    """Максимум decay//2, равномерно по уровням 1..потолок. Округление вниз, в bp."""
     max_relief = max(0, decay // 2)
-    if max_relief <= 0:
-        return 1
-    return 1 + (max_relief + 9) // 10
+    span = int(stability_cap) - 1
+    if span <= 0 or max_relief <= 0:
+        return 0
+    steps = max(0, int(stability) - 1)
+    return min(max_relief, max_relief * steps // span)
 
 
 def success_chance_bp(
@@ -80,9 +77,10 @@ def success_chance_bp(
     decay: int,
     stat_level: int,
     stability: int,
+    stability_cap: int,
     success_boost_bp: int,
 ) -> int:
-    relief = stability_relief_bp(stability, decay)
+    relief = stability_relief_bp(stability, decay, stability_cap)
     effective_decay = max(0, decay - relief)
     bp = base - effective_decay * (stat_level - 1) + int(success_boost_bp or 0)
     return max(floor, min(9500, bp))
@@ -93,12 +91,14 @@ async def preview_success_bp(
 ) -> int:
     conf = await get_setting(session, "upgrade_success_base_bp")
     decay = int((await get_setting(session, "upgrade_success_decay_per_level_bp"))["decay"])
+    caps = await get_setting(session, "soft_caps")
     return success_chance_bp(
         base=int(conf["base"]),
         floor=int(conf["min"]),
         decay=decay,
         stat_level=getattr(miner, STAT_ATTR[upgrade_type]),
         stability=miner.stability,
+        stability_cap=int(caps.get("stability", 99)),
         success_boost_bp=int(user.success_boost_bp or 0),
     )
 

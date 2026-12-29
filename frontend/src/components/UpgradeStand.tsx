@@ -88,8 +88,6 @@ function StatCard({
 }) {
   const labels = effectLabels();
   const fill = levelFill(stat.level, stat.cap);
-  const ceiling = stat.effect.effect_ceiling_level;
-  const showStabCap = stat.key === "stability" && ceiling != null && stat.level >= ceiling;
   return (
     <Panel className="us-card p-4">
       <p className="ui-label">{t("upgrade.cardTitle")}</p>
@@ -114,9 +112,6 @@ function StatCard({
           </p>
         </div>
       </div>
-      {showStabCap && (
-        <p className="ui-sec mt-2 !text-[12px] !leading-[16px]">{t("upgrade.stabilityCap", { level: ceiling })}</p>
-      )}
       <div className="mt-3 grid grid-cols-2 gap-3">
         <div className="min-w-0">
           <p className="ui-label">{t("upgrade.dropChance")}</p>

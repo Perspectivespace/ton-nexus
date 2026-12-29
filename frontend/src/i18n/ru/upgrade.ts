@@ -69,6 +69,5 @@ export const upgrade = {
   "upgrade.hoursShort": "ч",
   "upgrade.relief": "падение шанса слабее на",
   "upgrade.successTail": "к успеху",
-  "upgrade.stabilityCap": "После ур. {level} эффект Стабильности не растёт.",
   "upgrade.previewWait": "Считаем эффекты и шансы…",
 };

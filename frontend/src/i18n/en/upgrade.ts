@@ -71,6 +71,5 @@ export const upgrade: Record<keyof typeof ru, string> = {
   "upgrade.hoursShort": "h",
   "upgrade.relief": "odds drop weaker by",
   "upgrade.successTail": "success",
-  "upgrade.stabilityCap": "After lvl {level} Stability no longer grows.",
   "upgrade.previewWait": "Calculating effects and odds…",
 };

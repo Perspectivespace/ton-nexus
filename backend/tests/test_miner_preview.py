@@ -101,31 +101,42 @@ class HelperMatchTest(unittest.IsolatedAsyncioTestCase):
             )
 
             stab = _stat(preview, "stability")
-            self.assertEqual(stab.effect["relief_bp"], upgrade_svc.stability_relief_bp(6, DECAY))
-            self.assertEqual(stab.effect["effect_ceiling_level"], 11)
-            self.assertEqual(stab.next_effect["relief_bp"], upgrade_svc.stability_relief_bp(7, DECAY))
+            self.assertEqual(stab.effect["relief_bp"], upgrade_svc.stability_relief_bp(6, DECAY, CAPS["stability"]))
+            self.assertEqual(stab.effect["effect_ceiling_level"], CAPS["stability"])
+            self.assertEqual(stab.next_effect["relief_bp"], upgrade_svc.stability_relief_bp(7, DECAY, CAPS["stability"]))
 
             for row in preview.stats:
                 self.assertEqual(row.success_chance_bp, await upgrade_svc.preview_success_bp(s, m, row.key, u))
                 self.assertEqual(row.cap, CAPS[row.key])
         await engine.dispose()
 
-    async def test_stability_relief_stops_at_ceiling(self):
+    async def test_stability_relief_grows_to_cap(self):
+        cap = CAPS["stability"]
+        self.assertEqual(upgrade_svc.stability_relief_bp(1, DECAY, cap), 0)
+        self.assertEqual(upgrade_svc.stability_relief_bp(cap, DECAY, cap), DECAY // 2)
+        prev = -1
+        for level in range(1, cap + 1):
+            relief = upgrade_svc.stability_relief_bp(level, DECAY, cap)
+            self.assertGreater(relief, prev)
+            prev = relief
+        self.assertEqual(upgrade_svc.stability_relief_bp(5, DECAY, 1), 0)
+
         engine, Session = await _env()
         async with Session() as s:
-            u, m = await _player(s, miner_kw={"stability": 11})
+            u, m = await _player(s, miner_kw={"power": 5, "stability": 11})
             preview = await preview_svc.get_upgrade_preview(s, u)
             stab = _stat(preview, "stability")
-            self.assertEqual(stab.effect["relief_bp"], stab.next_effect["relief_bp"])
-            self.assertEqual(stab.effect["effect_ceiling_level"], 11)
+            self.assertGreater(stab.next_effect["relief_bp"], stab.effect["relief_bp"])
+            self.assertEqual(stab.effect["effect_ceiling_level"], cap)
             self.assertEqual(
                 await upgrade_svc.preview_success_bp(s, m, "power", u),
                 _stat(preview, "power").success_chance_bp,
             )
-            m.stability = 20
+            m.stability = cap
             await s.flush()
             later = await preview_svc.get_upgrade_preview(s, u)
-            self.assertEqual(_stat(later, "stability").effect["relief_bp"], stab.effect["relief_bp"])
+            self.assertGreater(_stat(later, "stability").effect["relief_bp"], stab.effect["relief_bp"])
+            self.assertEqual(_stat(later, "stability").effect["relief_bp"], DECAY // 2)
         await engine.dispose()
 
 
@@ -185,6 +196,19 @@ class DropChanceTest(unittest.IsolatedAsyncioTestCase):
             weights = await upgrade_svc.resolve_upgrade_weights(s, m)
             success = {row.key: row.success_chance_bp for row in preview.stats}
             self.assertEqual(preview.expected_success_bp, preview_svc.expected_success_bp(weights, success))
+        await engine.dispose()
+
+    async def test_preview_success_matches_attempt(self):
+        engine, Session = await _env()
+        async with Session() as s:
+            u, m = await _player(s, miner_kw={"power": 5, "stability": 11})
+            preview = await preview_svc.get_upgrade_preview(s, u)
+            want = _stat(preview, "power").success_chance_bp
+            with mock.patch.object(upgrade_svc, "_weighted_choice", return_value="power"):
+                with mock.patch.object(upgrade_svc.random, "randint", return_value=1):
+                    result = await upgrade_svc.attempt_upgrade(s, user_id=u.id)
+            self.assertEqual(result.upgrade_type, "power")
+            self.assertEqual(result.success_chance_bp, want)
         await engine.dispose()
 
 
@@ -273,7 +297,7 @@ class PreviewApiTest(unittest.IsolatedAsyncioTestCase):
         luck = next(row for row in data["stats"] if row["key"] == "luck")
         self.assertIn("min_bp", luck["effect"])
         stab = next(row for row in data["stats"] if row["key"] == "stability")
-        self.assertEqual(stab["effect"]["effect_ceiling_level"], 11)
+        self.assertEqual(stab["effect"]["effect_ceiling_level"], 25)
 
         async with self.S() as s:
             user = await s.get(User, uid)
