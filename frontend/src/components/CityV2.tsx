@@ -108,9 +108,7 @@ export function CityV2({ tier }: { tier: number }) {
   const [prev, setPrev] = useState<string | null>(null);
 
   const { phase, upcoming } = useCityPhase();
-  // реклама в городе: если голо-баннер у мостовой продан, дневная декоративная панель на его месте не рисуется
   const { data: board } = useCityAds();
-  const streetSold = !!board?.spots.some((s) => s.key === "banner_street" && s.ad);
   // строка на башне продана — экран «МАЙНЕР» показывает сама строка (чередуется с рекламой)
   // свободную строку на башне тоже рисует строка (МАЙНЕР ↔ самореклама места), поэтому экран не нужен и тогда
   const towerSold = !!board?.spots.some((s) => s.key === "tower_line" && s.ad) || !!idleTower(board?.spots);
@@ -235,7 +233,7 @@ export function CityV2({ tier }: { tier: number }) {
           </>
         )}
         {/* ── днём: две небольшие светлые голо-панели со сменой слайдов (шаг 5) ── */}
-        {light && <CityAds hide={streetSold ? [1] : undefined} />}
+        {light && <CityAds />}
         {/* ── экран раздела «Майнер» на реакторной башне (на всех обликах, статичный) ── */}
         {!towerSold && <TowerScreen />}
         {/* ── реклама в городе: голо-баннеры и вывески, LED-строка на башне; касаемы только в «Прогулке» ── */}
