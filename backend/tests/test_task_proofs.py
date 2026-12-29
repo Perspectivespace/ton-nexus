@@ -245,8 +245,8 @@ class Access(Base_):
             with self.assertRaises(HTTPException) as cm:
                 await tasks_api.proof_image(999999, user=u, db=s)
             self.assertEqual(cm.exception.status_code, 404)
-            # непривязанную загрузку не отдаём никому
-            loose = await pf.store_upload(s, user=w, task=task, data=png(), declared="image/png")
+            # непривязанную загрузку не отдаём никому (другой игрок: у w заявка уже на проверке)
+            loose = await pf.store_upload(s, user=stranger, task=task, data=png(), declared="image/png")
             await s.commit()
             with self.assertRaises(HTTPException) as cm:
                 await tasks_api.proof_image(loose.id, user=await s.get(User, owner.id), db=s)

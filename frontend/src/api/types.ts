@@ -107,6 +107,8 @@ export type TaskOut = {
   proof_required?: boolean;
   /** высшая ступень ветки «Размещения амбассадора» у автора (значок на карточке) */
   creator_badge?: { branch: "ambassador"; tier: number; metal: "bronze" | "silver" | "gold" | "platinum" | "neon"; index: number; of: number } | null;
+  /** заявка текущего игрока: pending | approved | rejected */
+  my_status?: "pending" | "approved" | "rejected" | null;
 };
 
 export type DeployStatus = "queued" | "running" | "success" | "failed";

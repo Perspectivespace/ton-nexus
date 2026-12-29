@@ -3,7 +3,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint, false, func
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint, false, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -62,7 +62,18 @@ class Task(Base):
 class TaskSubmission(Base):
     __tablename__ = "task_submissions"
     # топ исполнителей: принятые за месяц (status, reviewed_at)
-    __table_args__ = (Index("ix_task_submissions_status_reviewed", "status", "reviewed_at"),)
+    # один игрок — одна открытая или одобренная заявка на задание (повтор после отказа разрешён)
+    __table_args__ = (
+        Index("ix_task_submissions_status_reviewed", "status", "reviewed_at"),
+        Index(
+            "uq_task_submissions_open_user",
+            "task_id",
+            "user_id",
+            unique=True,
+            sqlite_where=text("status IN ('pending', 'approved')"),
+            postgresql_where=text("status IN ('pending', 'approved')"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"), index=True)

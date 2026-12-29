@@ -22,6 +22,7 @@ const TASK = {
   min_level: 1,
   xp_reward: 5,
   creator_id: 9,
+  my_status: null as string | null,
 };
 
 const m = vi.hoisted(() => ({
@@ -49,6 +50,7 @@ beforeEach(() => {
   setLang("ru");
   sessionStorage.clear();
   m.me = { id: 1, is_owner: false, level: 3 };
+  TASK.my_status = null;
   el = document.createElement("div");
   document.body.appendChild(el);
   root = createRoot(el);
@@ -85,5 +87,27 @@ describe("TaskDetail — кнопка «Пожаловаться»", () => {
     await mount();
     expect(el.textContent).not.toContain("Пожаловаться");
     expect(el.textContent).toContain("ваше задание");
+  });
+});
+
+describe("TaskDetail — статус своей заявки", () => {
+  it("доступное задание показывает кнопку сдачи", async () => {
+    await mount();
+    expect(el.textContent).toContain("Сдать на проверку");
+    expect(el.textContent).toContain("готово к сдаче");
+  });
+
+  it("на проверке: статус, без кнопки сдачи", async () => {
+    TASK.my_status = "pending";
+    await mount();
+    expect(el.textContent).toContain("На проверке");
+    expect(el.textContent).not.toContain("Сдать на проверку");
+  });
+
+  it("выполнено: статус, без кнопки сдачи", async () => {
+    TASK.my_status = "approved";
+    await mount();
+    expect(el.textContent).toContain("Выполнено");
+    expect(el.textContent).not.toContain("Сдать на проверку");
   });
 });

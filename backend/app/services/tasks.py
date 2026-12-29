@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,6 +40,16 @@ class TaskStateError(TaskError):
 
 class TaskBudgetError(TaskError):
     """Не хватает денег на изменение бюджета или бюджет задания исчерпан."""
+
+
+# Заявка на проверке или уже одобрена: повторно сдавать и платить нельзя.
+# После отказа (rejected) повтор разрешён. Статус duplicate — лишняя одобренная
+# копия после миграции 037: деньги по ней уже в журнале, повторно не платим.
+OPEN_SUBMISSION = ("pending", "approved")
+BLOCKING_SUBMISSION = ("pending", "approved", "duplicate")
+MSG_PENDING_SUBMIT = "Это задание уже на проверке. Повторно сдать нельзя."
+MSG_APPROVED_SUBMIT = "Это задание уже выполнено и одобрено. Повторно сдать нельзя."
+MSG_ALREADY_PAID = "Это задание уже выполнено этим игроком. Повторная выплата не делается."
 
 
 # ── Бюджет задания ────────────────────────────────────────────────────────────
@@ -652,6 +662,61 @@ async def get_task(session: AsyncSession, task_id: int) -> TaskView:
     return _view(task)
 
 
+def _submit_block_message(status: str) -> str:
+    if status == "pending":
+        return MSG_PENDING_SUBMIT
+    return MSG_APPROVED_SUBMIT
+
+
+async def blocking_submission(
+    session: AsyncSession, *, task_id: int, user_id: int
+) -> TaskSubmission | None:
+    """Открытая, одобренная или дубль-заявка этого игрока. Несколько строк не роняют scalar()."""
+    rows = (
+        await session.scalars(
+            select(TaskSubmission)
+            .where(
+                TaskSubmission.task_id == task_id,
+                TaskSubmission.user_id == user_id,
+                TaskSubmission.status.in_(BLOCKING_SUBMISSION),
+            )
+            .order_by(TaskSubmission.id.asc())
+        )
+    ).all()
+    if not rows:
+        return None
+    for row in rows:
+        if row.status in ("approved", "duplicate"):
+            return row
+    return rows[0]
+
+
+async def my_submission_statuses(
+    session: AsyncSession, *, user_id: int, task_ids: list[int]
+) -> dict[int, str]:
+    """Статус заявки текущего игрока по заданиям: approved > pending > rejected."""
+    if not task_ids:
+        return {}
+    rank = {"approved": 3, "duplicate": 3, "pending": 2, "rejected": 1}
+    rows = (
+        await session.execute(
+            select(TaskSubmission.task_id, TaskSubmission.status).where(
+                TaskSubmission.user_id == user_id,
+                TaskSubmission.task_id.in_(task_ids),
+            )
+        )
+    ).all()
+    out: dict[int, str] = {}
+    for task_id, status in rows:
+        mapped = "approved" if status == "duplicate" else status
+        if mapped not in rank:
+            continue
+        prev = out.get(task_id)
+        if prev is None or rank[mapped] > rank.get(prev, 0):
+            out[task_id] = mapped
+    return out
+
+
 async def submit(
     session: AsyncSession,
     *,
@@ -661,7 +726,7 @@ async def submit(
     proof_url: str | None = None,
     proof_upload_id: int | None = None,
 ) -> TaskSubmission:
-    task = await session.get(Task, task_id)
+    task = await _lock_task(session, task_id)
     if task and task.task_type == PARTNER:
         raise TaskError("Это покупка: нажмите «Купить».")
     if not task or task.status != "active":
@@ -673,17 +738,9 @@ async def submit(
     if task.creator_id == user.id:
         raise TaskError("cannot submit own task")
 
-    existing = await session.scalar(
-        select(TaskSubmission).where(
-            and_(
-                TaskSubmission.task_id == task_id,
-                TaskSubmission.user_id == user.id,
-                TaskSubmission.status.in_(("pending", "approved")),
-            )
-        )
-    )
+    existing = await blocking_submission(session, task_id=task_id, user_id=user.id)
     if existing:
-        raise TaskStateError("already submitted")
+        raise TaskStateError(_submit_block_message(existing.status))
     if task.proof_required and proof_upload_id is None:
         raise TaskError("Приложите скриншот выполнения.")
     if not (proof_text or proof_url or proof_upload_id is not None):
@@ -697,7 +754,14 @@ async def submit(
         status="pending",
     )
     session.add(sub)
-    await session.flush()
+    try:
+        async with session.begin_nested():
+            await session.flush()
+    except IntegrityError:
+        existing = await blocking_submission(session, task_id=task_id, user_id=user.id)
+        if existing:
+            raise TaskStateError(_submit_block_message(existing.status)) from None
+        raise TaskStateError(MSG_PENDING_SUBMIT) from None
     if proof_upload_id is not None:
         from app.services import task_proofs as proofs_svc
 
@@ -761,6 +825,16 @@ async def review_submission(
     sub.review_note = note
 
     if approve:
+        already_paid = await session.scalar(
+            select(TaskSubmission.id).where(
+                TaskSubmission.task_id == task.id,
+                TaskSubmission.user_id == sub.user_id,
+                TaskSubmission.status.in_(("approved", "duplicate")),
+                TaskSubmission.id != sub.id,
+            )
+        )
+        if already_paid:
+            raise TaskStateError(MSG_ALREADY_PAID)
         if task.filled_slots >= task.total_slots:
             raise TaskStateError("no slots left")
         reward = Decimal(task.reward)
