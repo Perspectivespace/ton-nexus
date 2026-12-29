@@ -78,6 +78,12 @@ describe("OwnerTaskPanel", () => {
     expect(html).toContain("для следующих покупок");
   });
 
+  it("черновик, одобрение и отказ объясняют состояние", () => {
+    expect(view({ ...S, task: { ...task, status: "draft" } })).toContain("Черновик ещё не в ленте");
+    expect(view({ ...S, task: { ...task, status: "pending_approval" } })).toContain("На одобрении");
+    expect(view({ ...S, task: { ...task, status: "rejected" } })).toContain("Отклонено");
+  });
+
   it("отменённое — без действий", () => {
     const html = view({ ...S, task: { ...task, status: "cancelled" } });
     expect(html).toContain("отменено");

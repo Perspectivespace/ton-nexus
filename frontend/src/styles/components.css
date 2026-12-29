@@ -306,7 +306,7 @@ html { --gap-plate: rgba(8, 10, 17, .82); }
 [data-theme="light"] .ui-row .ic.magenta { background: var(--magenta-soft); }
 [data-theme="light"] .ui-row .ic.muted { background: var(--surface-3); }
 .ui-row .main { flex: 1; min-width: 0; }
-.ui-row .ttl { font: 500 15px/20px var(--f-sans); color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.ui-row .ttl { font: 500 15px/20px var(--f-sans); color: var(--text); overflow: hidden; text-overflow: ellipsis; overflow-wrap: anywhere; }
 .ui-row .sub { font: 400 13px/18px var(--f-sans); color: var(--text-2); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .ui-row .val { font: 500 15px var(--f-mono); font-variant-numeric: tabular-nums; color: var(--text); text-align: right; white-space: nowrap; }
 .ui-row .val.neon { color: var(--neon); } .ui-row .val.amber { color: var(--amber); } .ui-row .val.magenta { color: var(--magenta); }
@@ -319,9 +319,10 @@ html { --gap-plate: rgba(8, 10, 17, .82); }
   font: 700 13px var(--f-display); font-stretch: 80%; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c))); position: relative; }
 .ui-tab[aria-selected="true"] { color: var(--neon-ink); background: var(--btn-primary); box-shadow: var(--btn-primary-bevel); }
 .ui-tab:focus-visible, .ui-segline button:focus-visible { outline: 2px solid var(--neon); outline-offset: -2px; }
-.ui-segline { display: flex; gap: 20px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.ui-segline { display: flex; gap: 20px; border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  min-width: 0; max-width: 100%; width: 100%; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
 .ui-segline::-webkit-scrollbar { display: none; }
-.ui-segline button { padding: 10px 0; border: 0; background: none; cursor: pointer; white-space: nowrap; flex: none;
+.ui-segline button { padding: 10px 0; min-height: 44px; border: 0; background: none; cursor: pointer; white-space: nowrap; flex: none;
   font: 700 13px var(--f-display); font-stretch: 80%; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); position: relative; }
 .ui-segline button[aria-selected="true"] { color: var(--text); }
 .ui-segline button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--neon-core); box-shadow: 0 0 8px var(--neon); }
@@ -902,13 +903,14 @@ button.ui-stat.scan:disabled { opacity: 1; }
 .ow-about { padding: 12px 14px; box-shadow: inset 2px 0 0 var(--neon-dim); background: var(--neon-soft);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut-s)), calc(100% - var(--cut-s)) 100%, 0 100%); }
 .ow-about p + p { margin-top: 6px; }
-/* 4 раздела на 360px: ширина вкладки по подписи, без обрезки */
-.ow-tabs .ui-tab { flex: 1 1 auto; padding: 0 4px; }
-/* 6 разделов (с «Достижениями») в строку на 360–420px не влезают: сетка 3×2, кегль чуть мельче */
-@media (max-width: 420px) {
-  .ow-tabs .ui-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ow-tabs .ui-tab { height: 40px; padding: 0 2px; font-size: 12px; letter-spacing: .04em; }
-}
+/* Семь разделов кабинета в одну строку не влезают даже на 430–512 px: всегда сетка 3 колонки.
+   Раньше сетка включалась только до 420 px; выше вкладки сжимались, подписи обрезались, ряд чуть шире экрана. */
+.ow-tabs { min-width: 0; max-width: 100%; }
+.ow-tabs .ui-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ow-tabs .ui-tab { flex: none; min-width: 0; height: 44px; padding: 0 4px; font-size: 12px; letter-spacing: .04em;
+  white-space: normal; line-height: 1.15; text-align: center; }
+/* шесть фильтров заданий на телефоне не влезают в ряд; перенос надёжнее скрытой горизонтальной прокрутки */
+.ow-task-filters.ui-segline { flex-wrap: wrap; overflow-x: visible; gap: 4px 16px; }
 
 /* Кабинет → «Достижения»: таблица ступеней ветки (порог · TON · XP · вкл · убрать) */
 .ach-ow-title { margin: 0; font: 700 16px/20px var(--f-display); color: var(--text); }

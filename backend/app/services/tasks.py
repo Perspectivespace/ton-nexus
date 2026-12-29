@@ -617,6 +617,16 @@ async def publish_task(session: AsyncSession, *, task_id: int, actor: User) -> T
     return _view(task)
 
 
+async def draft_publish_cost(session: AsyncSession, task: Task | TaskView) -> Decimal | None:
+    """Сумма, которую спишет publish_task с автора черновика: выплаты + комиссия. Партнёрка — 0. Не черновик — None."""
+    if task.status != "draft":
+        return None
+    if task.task_type == PARTNER:
+        return Decimal("0")
+    payout = _q(Decimal(task.reward) * task.total_slots)
+    return payout + await _commission(session, payout, bp=task.commission_bp)
+
+
 async def pause_task(session: AsyncSession, *, task_id: int, actor: User) -> TaskView:
     task = await session.get(Task, task_id)
     if not task:

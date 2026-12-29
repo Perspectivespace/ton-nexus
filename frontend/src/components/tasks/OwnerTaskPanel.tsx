@@ -116,11 +116,27 @@ export function OwnerTaskPanelView({
   const reasonLeft = 500 - reason.trim().length;
 
   return (
-    <div className="ui-cut space-y-4 p-5" data-testid="owner-panel">
-      <div className="flex items-center justify-between">
+    <div className="ui-cut space-y-4 p-5 min-w-0 max-w-full" data-testid="owner-panel">
+      <div className="flex items-center justify-between gap-2 min-w-0">
         <p className="eyebrow">Управление</p>
         <StatusPill tone={final ? "neutral" : "live"}>владелец</StatusPill>
       </div>
+
+      {t.status === "pending_approval" && (
+        <p className="text-[13px] leading-relaxed text-[var(--text-dim)]" data-testid="owner-status-hint">
+          На одобрении: после одобрения автор оплатит бюджет и опубликует задание.
+        </p>
+      )}
+      {t.status === "rejected" && (
+        <p className="text-[13px] leading-relaxed text-[var(--text-dim)]" data-testid="owner-status-hint">
+          Отклонено: автор может исправить задание и снова отправить на одобрение.
+        </p>
+      )}
+      {t.status === "draft" && (
+        <p className="text-[13px] leading-relaxed text-[var(--text-dim)]" data-testid="owner-status-hint">
+          Черновик ещё не в ленте. Пока автор не оплатит бюджет, выполнять задание нельзя.
+        </p>
+      )}
 
       {!isPartner && (
         <div className="grid grid-cols-2 gap-3">
@@ -139,9 +155,9 @@ export function OwnerTaskPanelView({
         <>
           <div className="space-y-2">
             <p className="ui-label">{isPartner ? "Добавить продажи" : "Добавить выполнения"}</p>
-            <div className="grid grid-cols-[1fr_auto] gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
               <input
-                className="ui-input"
+                className="ui-input min-w-0"
                 inputMode="numeric"
                 aria-label="Сколько добавить"
                 value={count}
@@ -175,9 +191,9 @@ export function OwnerTaskPanelView({
 
           <div className="space-y-2">
             <p className="ui-label">{isPartner ? "Цена для покупателя" : "Награда за выполнение"}</p>
-            <div className="grid grid-cols-[1fr_auto] gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
               <input
-                className="ui-input"
+                className="ui-input min-w-0"
                 inputMode="decimal"
                 aria-label="Новая цена, TON"
                 value={price}
