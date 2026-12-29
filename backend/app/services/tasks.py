@@ -50,6 +50,7 @@ BLOCKING_SUBMISSION = ("pending", "approved", "duplicate")
 MSG_PENDING_SUBMIT = "Это задание уже на проверке. Повторно сдать нельзя."
 MSG_APPROVED_SUBMIT = "Это задание уже выполнено и одобрено. Повторно сдать нельзя."
 MSG_ALREADY_PAID = "Это задание уже выполнено этим игроком. Повторная выплата не делается."
+MSG_DRAFT_AUTHOR_ONLY = "Опубликовать черновик может только его автор."
 
 
 # ── Бюджет задания ────────────────────────────────────────────────────────────
@@ -566,6 +567,9 @@ async def publish_task(session: AsyncSession, *, task_id: int, actor: User) -> T
     task = await _lock_task(session, task_id)
     if not task:
         raise TaskError("task not found")
+    # Черновик публикует только автор: админ и владелец не списывают чужой бюджет.
+    if task.status == "draft" and task.creator_id != actor.id:
+        raise TaskPermissionError(MSG_DRAFT_AUTHOR_ONLY)
     if not _can_edit_task(actor, task) and not can_manage_any_task(actor):
         raise TaskPermissionError("not allowed")
 
