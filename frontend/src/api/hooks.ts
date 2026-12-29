@@ -73,7 +73,7 @@ export function useMiner(opts?: { fresh?: boolean }) {
   });
 }
 
-/** Предпросмотр статов и шансов. Экраны пока не вызывают — шаг 2 наглядности. */
+/** Предпросмотр статов и шансов. Фокус/Запрет — те же параметры, что у попытки. */
 export function useMinerUpgradePreview(opts?: {
   use_focus_on?: string | null;
   block_type?: string | null;
@@ -91,6 +91,7 @@ export function useMinerUpgradePreview(opts?: {
       return api<MinerUpgradePreviewOut>(`/api/v1/miner/upgrade-preview${qs ? `?${qs}` : ""}`);
     },
     enabled: opts?.enabled ?? false,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -165,6 +166,7 @@ export function useMinerUpgrade() {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ["miner"] });
       qc.invalidateQueries({ queryKey: ["me"] });
+      qc.invalidateQueries({ queryKey: ["miner", "upgrade-preview"] });
     },
   });
 }

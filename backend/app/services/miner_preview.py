@@ -26,7 +26,6 @@ from app.services.upgrade import (
     drop_chance_bp,
     preview_success_bp,
     resolve_upgrade_weights,
-    stability_effect_ceiling_level,
     stability_relief_bp,
 )
 from app.services.upgrade_cost import upgrade_cost
@@ -68,6 +67,7 @@ def _effect_for(
     base_hours: float,
     luck_cfg: dict | None,
     decay: int,
+    stability_cap: int,
 ) -> dict:
     if key == "power":
         return {"ton_per_hour": ton_per_hour_at(power, base_rate, power_mult)}
@@ -91,8 +91,8 @@ def _effect_for(
         return {"min_bp": lo, "max_bp": hi}
     if key == "stability":
         return {
-            "relief_bp": stability_relief_bp(stability, decay),
-            "effect_ceiling_level": stability_effect_ceiling_level(decay),
+            "relief_bp": stability_relief_bp(stability, decay, stability_cap),
+            "effect_ceiling_level": int(stability_cap),
         }
     raise UpgradeError("invalid upgrade type")
 
@@ -153,6 +153,7 @@ async def get_upgrade_preview(
             base_hours=base_hours,
             luck_cfg=luck_cfg,
             decay=decay,
+            stability_cap=int(caps.get("stability", 99)),
         )
         next_effect = None
         if not at_cap:
@@ -166,6 +167,7 @@ async def get_upgrade_preview(
                 base_hours=base_hours,
                 luck_cfg=luck_cfg,
                 decay=decay,
+                stability_cap=int(caps.get("stability", 99)),
             )
         success_bp = await preview_success_bp(session, miner, key, user)
         success_by_type[key] = success_bp

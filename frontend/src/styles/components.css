@@ -639,9 +639,17 @@ html.app-hidden .pw-shine { animation-play-state: paused; }
 [data-theme="light"] .ui-cut.win-edge { --edge: linear-gradient(180deg, var(--amber), rgba(163,95,0,.3)); }
 .pw-dot { width: 10px; height: 10px; flex: none; clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px); }
 
-button.ui-stat { border: 0; font: inherit; color: inherit; cursor: pointer; display: block; width: 100%; -webkit-tap-highlight-color: transparent; }
+button.ui-stat { border: 0; font: inherit; color: inherit; cursor: pointer; display: block; width: 100%; min-height: 44px; -webkit-tap-highlight-color: transparent; }
 button.ui-stat:disabled { cursor: default; opacity: .6; }
 button.ui-stat:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+button.ui-stat.picked { background: linear-gradient(180deg, var(--neon), rgba(43,245,255,.35)); }
+.us-card .ui-readout .v, .us-map .ui-num { font-variant-numeric: tabular-nums; }
+.us-map-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.us-map-row .ui-sec { min-width: 0; }
+.us-map-row .ui-num { flex: none; max-width: 52%; text-align: right; font-size: 13px; overflow-wrap: anywhere; }
+.us-stand .ui-btn { min-height: 44px; height: auto; white-space: normal; }
+.us-card .ui-label { white-space: normal; }
+.us-card .ui-num { white-space: normal; overflow-wrap: anywhere; }
 
 /* —— Поля ввода (п. 7): e0, один срезанный угол (справа снизу), Mono 16, фокус — циан —— */
 .ui-fieldset { display: block; min-width: 0; }
