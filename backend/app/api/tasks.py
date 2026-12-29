@@ -68,6 +68,8 @@ class TaskOut(BaseModel):
     proof_required: bool = False
     # значок амбассадора у автора (высшая ступень ветки «амбассадор»): исполнитель видит проверенного заказчика
     creator_badge: dict | None = None
+    # заявка текущего игрока: pending | approved | rejected; нет заявки — null
+    my_status: str | None = None
 
 
 class SubmitBody(BaseModel):
@@ -165,8 +167,9 @@ async def list_tasks(limit: int = Query(50, ge=1, le=100), offset: int = Query(0
                      user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     items = await tasks_svc.list_active(db, limit=limit, offset=offset)
     badges = await _creator_badges(db, items)
+    mine = await tasks_svc.my_submission_statuses(db, user_id=user.id, task_ids=[t.id for t in items])
     await db.commit()
-    return [_task_out(t, creator_badge=badges.get(t.creator_id)) for t in items]
+    return [_task_out(t, creator_badge=badges.get(t.creator_id), my_status=mine.get(t.id)) for t in items]
 
 
 @router.get("/approval/pending", response_model=list[TaskOut])
@@ -224,6 +227,7 @@ async def get_task(task_id: int, user: User = Depends(get_current_user), db: Asy
         t = await tasks_svc.get_task(db, task_id)
         extra = await _partner_extra(db, t, user)
         extra["creator_badge"] = (await _creator_badges(db, [t])).get(t.creator_id)
+        extra["my_status"] = (await tasks_svc.my_submission_statuses(db, user_id=user.id, task_ids=[t.id])).get(t.id)
         await db.commit()
         return _task_out(t, **extra)
     except TaskError as e:

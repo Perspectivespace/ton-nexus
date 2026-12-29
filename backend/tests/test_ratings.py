@@ -63,7 +63,17 @@ async def make_task(s, creator) -> Task:
 
 async def approve(s, task, user, at, n=1, status="approved"):
     for i in range(n):
-        s.add(TaskSubmission(task_id=task.id, user_id=user.id, status=status, reviewed_at=at + timedelta(seconds=i)))
+        tid = task.id
+        if status in ("pending", "approved"):
+            # один игрок — одно pending/approved на задание; n выполнений = n заданий
+            extra = Task(
+                creator_id=task.creator_id, title=f"t{i}", description="d",
+                reward=Decimal("0.1"), total_slots=100, status="active",
+            )
+            s.add(extra)
+            await s.flush()
+            tid = extra.id
+        s.add(TaskSubmission(task_id=tid, user_id=user.id, status=status, reviewed_at=at + timedelta(seconds=i)))
     await s.flush()
 
 

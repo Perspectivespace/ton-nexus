@@ -21,6 +21,8 @@ export const tasks: Record<keyof typeof ru, string> = {
   "tasks.noneSub": "No active tasks yet. Ambassadors and admins publish them under “Manage” in your Profile.",
   "tasks.slotsTaken": "Spots taken",
   "tasks.slots": "spot|spots",
+  "tasks.minePending": "In review",
+  "tasks.mineDone": "Completed",
   "tasks.invites": "Friend invites",
   "tasks.soon": "soon",
   "tasks.invitesSoon": "Rewards for invited friends aren't paid yet. Once the program goes live, your link and friends list will show up here.",
