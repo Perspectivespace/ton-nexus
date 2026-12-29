@@ -96,8 +96,11 @@ export function TaskDetail() {
   const levelOk = (me?.level ?? 1) >= task.min_level;
   const isOwn = me?.id === task.creator_id;
   const isPartnerTask = task.task_type === "partner";
+  const minePending = task.my_status === "pending" || done || submit.isSuccess;
+  const mineDone = task.my_status === "approved";
+  const mineLocked = minePending || mineDone;
   const canSubmit =
-    task.status === "active" && slotsLeft > 0 && levelOk && !isOwn && !done && !submit.isSuccess;
+    task.status === "active" && slotsLeft > 0 && levelOk && !isOwn && !mineLocked;
   const proofRequired = !!task.proof_required;
   const proofAllowed = proofRequired || task.task_type === "visit" || task.task_type === "campaign";
   const proofErr = proofFileError(proofFile);
@@ -124,6 +127,8 @@ export function TaskDetail() {
           {!levelOk && <StatusPill tone="danger">{t("task.needLvl")}{" "}{task.min_level}</StatusPill>}
           {proofRequired && <StatusPill tone="neutral">{t("task.needScreenshot")}</StatusPill>}
           {isOwn && <StatusPill tone="neutral">{t("task.yours")}</StatusPill>}
+          {minePending && !isPartnerTask && <StatusPill tone="warn">{t("task.minePending")}</StatusPill>}
+          {mineDone && !isPartnerTask && <StatusPill tone="ok">{t("task.mineDone")}</StatusPill>}
           {task.creator_badge && <AuthorBadge badge={task.creator_badge} />}
         </div>
 
@@ -205,17 +210,19 @@ export function TaskDetail() {
           <div className="flex items-center justify-between">
             <p className="eyebrow">{t("task.submission")}</p>
             <StatusPill
-              tone={done || submit.isSuccess ? "ok" : canSubmit ? "live" : "neutral"}
+              tone={mineDone ? "ok" : minePending ? "warn" : canSubmit ? "live" : "neutral"}
             >
-              {done || submit.isSuccess
-                ? t("wallet.inReview")
-                : canSubmit
-                  ? t("task.ready")
-                  : t("taskStatus.closed")}
+              {mineDone
+                ? t("task.mineDone")
+                : minePending
+                  ? t("task.minePending")
+                  : canSubmit
+                    ? t("task.ready")
+                    : t("taskStatus.closed")}
             </StatusPill>
           </div>
 
-          {!canSubmit && !done && !submit.isSuccess && (
+          {!canSubmit && !mineLocked && (
             <p className="text-[13px] leading-relaxed text-[var(--text-dim)]">
               {isOwn
                 ? t("task.ownTask")
@@ -229,9 +236,19 @@ export function TaskDetail() {
             </p>
           )}
 
-          {(canSubmit || done || submit.isSuccess) && (
+          {mineLocked && (
+            <p className="text-[13px] leading-relaxed text-[var(--text-dim)]">
+              {mineDone ? t("task.mineDoneHint") : t("task.minePendingHint")}
+            </p>
+          )}
+
+          {!mineLocked && task.my_status === "rejected" && canSubmit && (
+            <p className="text-[13px] leading-relaxed text-[var(--text-dim)]">{t("task.mineRejectedHint")}</p>
+          )}
+
+          {(canSubmit || (minePending && (done || submit.isSuccess))) && (
             <>
-              {proofAllowed && !(done || submit.isSuccess) && (
+              {proofAllowed && !mineLocked && (
                 <ProofUpload
                   file={proofFile}
                   onChange={(f) => setProofFile(f)}
@@ -243,7 +260,7 @@ export function TaskDetail() {
                 <textarea
                   className="ui-input"
                   value={proofText}
-                  disabled={done || submit.isSuccess || sending}
+                  disabled={mineLocked || sending}
                   onChange={(e) => setProofText(e.target.value)}
                   placeholder={proofRequired ? t("task.commentPh") : t("task.proofPh")}
                 />
@@ -253,7 +270,7 @@ export function TaskDetail() {
                   <input
                     className="ui-input"
                     value={proofUrl}
-                    disabled={done || submit.isSuccess || sending}
+                    disabled={mineLocked || sending}
                     onChange={(e) => setProofUrl(e.target.value)}
                     placeholder="https://…"
                   />
@@ -288,7 +305,7 @@ export function TaskDetail() {
           )}
 
           <AnimatePresence>
-            {(done || submit.isSuccess) && (
+            {(minePending && (done || submit.isSuccess)) && (
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}

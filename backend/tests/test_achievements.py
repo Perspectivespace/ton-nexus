@@ -125,10 +125,13 @@ class Base_(unittest.IsolatedAsyncioTestCase):
 
     async def approved(self, s, user, n, when=NOW):
         author = await self.user(s)
-        task = Task(creator_id=author.id, title="t", description="d", reward=Decimal("0.01"), total_slots=10000, status="active")
-        s.add(task)
-        await s.flush()
-        for _ in range(n):
+        for i in range(n):
+            task = Task(
+                creator_id=author.id, title=f"t{i}", description="d",
+                reward=Decimal("0.01"), total_slots=10000, status="active",
+            )
+            s.add(task)
+            await s.flush()
             s.add(TaskSubmission(task_id=task.id, user_id=user.id, status="approved", reviewed_at=when))
         await s.flush()
 

@@ -205,6 +205,11 @@ async def store_upload(
         raise ProofError("задание неактивно")
     if task.creator_id == user.id:
         raise ProofError("нельзя сдавать своё задание")
+    from app.services.tasks import blocking_submission, _submit_block_message
+
+    existing = await blocking_submission(session, task_id=task.id, user_id=user.id)
+    if existing:
+        raise ProofError(_submit_block_message(existing.status))
     open_cnt = await session.scalar(
         select(func.count(TaskProof.id)).where(
             TaskProof.task_id == task.id,
