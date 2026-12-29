@@ -8,6 +8,7 @@ import {
   levelFill,
   luckSpreadLabel,
   schemaValue,
+  effectBeforeAfter,
 } from "./upgradePreview";
 
 const labels = {
@@ -58,5 +59,14 @@ describe("upgradePreview format", () => {
   it("полоска уровня", () => {
     expect(levelFill(3, 6)).toBe(0.5);
     expect(levelFill(6, 6)).toBe(1);
+  });
+
+  it("было → стало для ёмкости", () => {
+    expect(effectBeforeAfter(
+      "capacity",
+      { multiplier: "1.10", ton_per_cycle: "0.00183" },
+      { multiplier: "1.20", ton_per_cycle: "0.00200" },
+      { ...labels, perCycle: "за цикл" },
+    )).toBe("+10% → +20% за цикл, 0.00183 → 0.002 TON за цикл");
   });
 });

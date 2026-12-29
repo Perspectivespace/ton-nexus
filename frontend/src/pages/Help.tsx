@@ -1,5 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
-import { useHelpFacts, useMe, useReleaseHistory, type HelpFacts } from "@/api/hooks";
+import { useHelpFacts, useMe, useMinerUpgradePreview, useReleaseHistory, useWheelStatus, type HelpFacts, type WheelStatus } from "@/api/hooks";
+import type { MinerUpgradePreviewOut } from "@/api/types";
+import { MinerStatSchema } from "@/components/MinerStatSchema";
 import type { PlayerRelease } from "@/components/WhatsNewCard";
 import { BackLink } from "@/components/BackLink";
 import { IconAlert, IconChevron, IconGamepad, IconGift, IconKey, IconLevel, IconReactor, IconRefresh, IconSpark, IconSupport, IconTasks, IconWallet } from "@/components/icons";
@@ -245,6 +247,8 @@ export function HelpView({
   lang,
   initialOpen = DEFAULT_OPEN,
   history = [],
+  minerPreview,
+  wheel,
 }: {
   status: "loading" | "error" | "ready";
   facts?: HelpFacts;
@@ -252,6 +256,8 @@ export function HelpView({
   lang: "ru" | "en";
   initialOpen?: HelpSection | null;
   history?: PlayerRelease[];
+  minerPreview?: MinerUpgradePreviewOut;
+  wheel?: WheelStatus;
 }) {
   const [open, setOpen] = useState<HelpSection | null>(initialOpen);
   const toggle = (id: HelpSection) => setOpen((cur) => (cur === id ? null : id));
@@ -372,6 +378,37 @@ export function HelpView({
                 <Note>{t("help.minerBoostNote")}</Note>
               </div>
             )}
+            {minerPreview && minerPreview.stats.length > 0 && (
+              <div className="hp-grp">
+                <MinerStatSchema stats={minerPreview.stats} />
+              </div>
+            )}
+            <div className="hp-grp">
+              <Head>{t("help.minerTokensHead")}</Head>
+              <p className="ui-sec !text-[13px] !leading-[18px]">{t("help.minerFocus")}</p>
+              <p className="ui-sec mt-1 !text-[13px] !leading-[18px]">{t("help.minerBlock")}</p>
+              <p className="ui-sec mt-1 !text-[13px] !leading-[18px]">
+                {wheel?.success_boost_bp && wheel.success_boost_cap_bp
+                  ? t("help.minerBoostTokCap", { step: wheel.success_boost_bp / 100, cap: wheel.success_boost_cap_bp / 100 })
+                  : t("help.minerBoostTok")}
+              </p>
+              <Note>{t("help.minerTokensWhere")}</Note>
+              {(() => {
+                const focus = wheel?.sectors?.find((s) => s.id === "focus_1");
+                const block = wheel?.sectors?.find((s) => s.id === "block_1");
+                const boost = wheel?.sectors?.find((s) => s.id === "success_plus_5");
+                if (!focus || !block || !boost) return null;
+                return (
+                  <Note>
+                    {t("help.minerWheelOdds", {
+                      focusPct: String(focus.chance_pct),
+                      blockPct: String(block.chance_pct),
+                      boostPct: String(boost.chance_pct),
+                    })}
+                  </Note>
+                );
+              })()}
+            </div>
             {daily && (
               <div className="hp-grp">
                 <Head>{t("help.dailyHead")}</Head>
@@ -603,6 +640,8 @@ export function Help() {
   const { data: me } = useMe();
   const facts = useHelpFacts();
   const history = useReleaseHistory();
+  const preview = useMinerUpgradePreview({ enabled: true });
+  const wheel = useWheelStatus();
   const lang = useLangStore((s) => s.lang);
   const status = facts.isError ? "error" : facts.data ? "ready" : "loading";
   return (
@@ -612,6 +651,8 @@ export function Help() {
       ambassador={isAmbassadorRole(me)}
       lang={lang}
       history={history.data?.items ?? []}
+      minerPreview={preview.data}
+      wheel={wheel.data}
     />
   );
 }

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { setLang } from "@/i18n";
 import { UpgradeStand } from "./UpgradeStand";
 import type { MinerUpgradePreviewOut } from "@/api/types";
@@ -79,12 +80,32 @@ async function mount(data = preview()) {
     if (url.includes("/me")) {
       return new Response(JSON.stringify(me), { status: 200, headers: { "Content-Type": "application/json" } });
     }
+    if (url.includes("/wheel/status")) {
+      return new Response(JSON.stringify({
+        free_spins_per_day: 1, used_today: 0, left_today: 1,
+        sectors: [
+          { id: "focus_1", label: "Фокус", weight: 15, chance_pct: 15 },
+          { id: "block_1", label: "Запрет", weight: 12, chance_pct: 12 },
+          { id: "success_plus_5", label: "+5%", weight: 8, chance_pct: 8 },
+        ],
+        success_boost_bp: 500,
+        success_boost_cap_bp: 1500,
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (url.includes("/miner/upgrade") && !url.includes("preview")) {
+      return new Response(JSON.stringify({
+        upgrade_type: "capacity", cost: "0.02", success_chance_bp: 7600,
+        success: true, new_level: 4, used_focus: false, used_block_type: null, burned: false,
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
     return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
   }));
   await act(async () => {
     root.render(
       <QueryClientProvider client={qc}>
-        <UpgradeStand />
+        <MemoryRouter>
+          <UpgradeStand />
+        </MemoryRouter>
       </QueryClientProvider>,
     );
   });
@@ -101,7 +122,10 @@ describe("шторка усиления: наглядность", () => {
     expect(el.textContent).toContain("Что на что влияет");
     expect(el.textContent).toContain("Мощность → TON/ч");
     expect(el.textContent).toContain("47.5%");
-    expect(el.textContent).toContain("Фокус — выбранный параметр выпадает вдвое чаще");
+    expect(el.textContent).toContain("Фокус: выбранный параметр выпадает вдвое чаще");
+    expect(el.textContent).toContain("Жетоны: Фокус 2 · Запрет 1 · +5%");
+    expect(el.textContent).toContain("где взять");
+    expect(el.textContent).toContain("7-й день");
     expect(el.textContent).not.toContain("эффект Стабильности не растёт");
   });
 
@@ -119,5 +143,21 @@ describe("шторка усиления: наглядность", () => {
       focusBtn!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     expect(el.textContent).toContain("Фокус включён");
+  });
+
+  it("после успеха показывает эффект было → стало из снимка preview", async () => {
+    window.matchMedia = ((q: string) => ({ matches: q.includes("prefers-reduced-motion"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent() { return false; }, onchange: null })) as typeof window.matchMedia;
+    await mount();
+    const boost = [...el.querySelectorAll("button")].find((b) => b.textContent?.includes("Усилить"));
+    expect(boost).toBeTruthy();
+    await act(async () => {
+      boost!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(el.textContent).toContain("Ёмкость 3 → 4");
+    expect(el.textContent).toContain("+20% → +30% за цикл");
+    expect(el.textContent).toContain("0.0024 → 0.0026");
   });
 });

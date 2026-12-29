@@ -104,6 +104,9 @@ class WheelStatusOut(BaseModel):
     # "settings" — веса владельца; "default" — запасные веса (в настройках все веса 0 или некорректны).
     weights_source: str = "settings"
     next_reset_at: str | None = None
+    # Шаг бонуса сектора «+N% к успеху» и потолок накопления (bp). Нет у старого сервера.
+    success_boost_bp: int = 0
+    success_boost_cap_bp: int = 0
 
 
 @router.get("/daily/status", response_model=DailyStatusOut)

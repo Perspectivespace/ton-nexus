@@ -107,6 +107,11 @@ class SectorsViewTest(unittest.TestCase):
         self.assertEqual({s["id"]: s["chance_pct"] for s in view}["success_plus_5"], 8.0)
         self.assertAlmostEqual(sum(s["chance_pct"] for s in view), 100.0, delta=0.3)
 
+    def test_success_boost_step_from_items(self):
+        pairs, _ = wheel.effective_items(SEED_CFG)
+        self.assertEqual(wheel.success_boost_step_bp(pairs), 500)
+        self.assertEqual(wheel.success_boost_step_bp([({"id": "xp", "xp": 1}, 1.0)]), 0)
+
 
 class SpinUsesSettingsTest(unittest.TestCase):
     """spin() берёт веса из настроек владельца (а не из кода) и пишет понятный лог."""

@@ -648,6 +648,7 @@ button.ui-stat.picked { background: linear-gradient(180deg, var(--neon), rgba(43
 .us-map-row .ui-sec { min-width: 0; }
 .us-map-row .ui-num { flex: none; max-width: 52%; text-align: right; font-size: 13px; overflow-wrap: anywhere; }
 .us-stand .ui-btn { min-height: 44px; height: auto; white-space: normal; }
+.us-token-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--neon); text-decoration: underline; text-underline-offset: 2px; }
 .us-card .ui-label { white-space: normal; }
 .us-card .ui-num { white-space: normal; overflow-wrap: anywhere; }
 

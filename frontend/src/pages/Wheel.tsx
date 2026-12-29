@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   useWheelStatus,
   useWheelSpin,
   type SpinOut,
+  type WheelStatus,
 } from "@/api/hooks";
 import {
   ScreenHeader,
@@ -49,6 +51,17 @@ const PRIZES: readonly {
   { id: "block_1", get title() { return t("token.block"); }, sub: "×1", get label() { return t("wheel.blockLabel"); }, role: "magenta", get use() { return t("wheel.blockUse"); } },
 ];
 const MISS = PRIZES.findIndex((p) => p.id === "nothing");
+const BOOST_PRIZES = new Set(["focus_1", "block_1", "success_plus_5"]);
+
+function prizeUse(id: string, fallback: string, w?: WheelStatus): string {
+  if (id !== "success_plus_5") return fallback;
+  const step = w?.success_boost_bp;
+  const cap = w?.success_boost_cap_bp;
+  if (step != null && step > 0 && cap != null && cap > 0) {
+    return t("wheel.successUseCap", { step: step / 100, cap: cap / 100 });
+  }
+  return fallback;
+}
 
 function prizeIndex(itemId: string): number {
   const i = PRIZES.findIndex((p) => p.id === itemId);
@@ -79,6 +92,7 @@ type Phase = "idle" | "wait" | "spin" | "done";
 
 export function Wheel() {
   useScreenBack("/");
+  const navigate = useNavigate();
   const daily = useDaily();
   const wheelSt = useWheelStatus();
   const qc = useQueryClient();
@@ -213,7 +227,12 @@ export function Wheel() {
                     </span>
                   ))}
                 </div>
-                <p className="ui-sec !text-[12px] !leading-[16px]">{won.use}</p>
+                <p className="ui-sec !text-[12px] !leading-[16px]">{prizeUse(won.id, won.use, w)}</p>
+                {BOOST_PRIZES.has(won.id) && (
+                  <Button kind="secondary" block onClick={() => navigate("/miner?upgrade=1")}>
+                    {t("wheel.useInBoost")}
+                  </Button>
+                )}
               </>
             )}
           </Panel>
@@ -269,7 +288,20 @@ export function Wheel() {
                       <span className="ui-num text-[15px]">{o ? `${fmtNum(o.chance_pct, { maximumFractionDigits: 1 })}%` : "—"}</span>
                     )}
                   </div>
-                  <p className="ui-sec mt-0.5 !text-[12px] !leading-[16px]">{p.use}</p>
+                  <p className="ui-sec mt-0.5 !text-[12px] !leading-[16px]">{prizeUse(p.id, p.use, w)}</p>
+                  {BOOST_PRIZES.has(p.id) && !off && (
+                    <Button
+                      kind="secondary"
+                      block
+                      className="mt-2"
+                      onClick={() => {
+                        setHelpOpen(false);
+                        navigate("/miner?upgrade=1");
+                      }}
+                    >
+                      {t("wheel.useInBoost")}
+                    </Button>
+                  )}
                 </div>
               </div>
             );

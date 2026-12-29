@@ -70,3 +70,34 @@ export function levelFill(level: number, cap: number): number {
   if (cap <= 0) return 0;
   return Math.max(0, Math.min(1, level / cap));
 }
+
+/** Эффект «было → стало» после успешного усиления. Берём снимок preview до попытки. */
+export function effectBeforeAfter(
+  key: MinerStatKey,
+  before: MinerStatEffect,
+  after: MinerStatEffect,
+  labels: {
+    tonPerHour: string;
+    tonPerCycle: string;
+    hours: string;
+    noSpread: string;
+    relief: string;
+    perCycle: string;
+  },
+): string {
+  if (key === "power") {
+    return `${formatTonAmount(before.ton_per_hour)} → ${formatTonAmount(after.ton_per_hour)} ${labels.tonPerHour}`;
+  }
+  if (key === "capacity") {
+    return `${pctFmt(capacityBonusPct(before))} → ${pctFmt(capacityBonusPct(after))} ${labels.perCycle}, ${formatTonAmount(before.ton_per_cycle)} → ${formatTonAmount(after.ton_per_cycle)} ${labels.tonPerCycle}`;
+  }
+  if (key === "acceleration") {
+    return `${formatHours(before.cycle_hours)} → ${formatHours(after.cycle_hours)} ${labels.hours}`;
+  }
+  if (key === "luck") {
+    return `${luckSpreadLabel(before, labels.noSpread)} → ${luckSpreadLabel(after, labels.noSpread)}`;
+  }
+  const a = (before.relief_bp ?? 0) / 100;
+  const b = (after.relief_bp ?? 0) / 100;
+  return `${labels.relief} ${pctFmt(a)} → ${pctFmt(b)}`;
+}

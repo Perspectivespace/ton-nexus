@@ -25,7 +25,7 @@ export const onboarding: Record<keyof typeof ru, string> = {
   "hint.homeTitle": "This is your city",
   "hint.homeText": "Your balance and level sit up top, the city and its districts below. The Games button in the middle of the dock opens the Lucky Wheel, the Tower and the Arena.",
   "hint.minerTitle": "The reactor",
-  "hint.minerText": "Start a cycle and come back to collect your TON. Upgrades boost power, capacity and luck, but a failed upgrade burns the stake.",
+  "hint.minerText": "Start a cycle and come back to collect your TON. Upgrades boost power, capacity, duration, luck and stability, but a failed upgrade burns the stake.",
   "hint.earnTitle": "Earn",
   "hint.earnText": "Complete a task, send your proof, and the reward lands in your balance once it's approved.",
   "hint.profileTitle": "Profile",
