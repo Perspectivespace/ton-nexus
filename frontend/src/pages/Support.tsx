@@ -16,6 +16,7 @@ import { IconAlert, IconClose, IconSupport } from "@/components/icons";
 import { Button, EmptyPanel, ErrorPanel, Field, LoadingPanel, Panel, ScreenHeader, SectionLabel, Tag, useToast, type Tone } from "@/components/ui";
 import { useScreenBack } from "@/lib/backButton";
 import { haptic } from "@/lib/haptics";
+import { compressImageForUpload } from "@/lib/compressImage";
 import { fmtDate, fmtNum, t, tp, type Key } from "@/i18n";
 import "@/styles/support.css";
 
@@ -105,11 +106,27 @@ export function SupportForm({ initial }: SupportFormProps) {
       haptic.error();
       setShot(null);
       setShotErr(t(SHOT_ERR[bad]));
-    } else {
-      setShot(f);
-      setShotErr(null);
+      if (fileRef.current) fileRef.current.value = "";
+      return;
     }
     if (fileRef.current) fileRef.current.value = "";
+    void compressImageForUpload(f, { tooLargeMessage: t("ui.fileTooLarge") })
+      .then((ready) => {
+        const stillBad = checkScreenshot(ready);
+        if (stillBad) {
+          haptic.error();
+          setShot(null);
+          setShotErr(stillBad === "too_large" ? t("ui.fileTooLarge") : t(SHOT_ERR[stillBad]));
+          return;
+        }
+        setShot(ready);
+        setShotErr(null);
+      })
+      .catch(() => {
+        haptic.error();
+        setShot(null);
+        setShotErr(t("ui.fileTooLarge"));
+      });
   };
 
   async function submit() {

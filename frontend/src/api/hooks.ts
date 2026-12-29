@@ -2,6 +2,8 @@ import type { WithdrawLimitsData } from "@/lib/withdrawLimitsHint";
 import { useEffect, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, apiBlob, apiUpload } from "./client";
+import { compressImageForUpload } from "@/lib/compressImage";
+import { t } from "@/i18n";
 import { setServerClock } from "@/lib/cityPhase";
 import { isLang, setLang, useLangStore, type Lang } from "@/i18n/core";
 import type {
@@ -320,7 +322,13 @@ export type ProofUploadOut = { id: number; mime: string; size: number };
 /** Скриншот выполнения: сырые байты картинки → id загрузки для /submit */
 export function useProofUpload(taskId: number) {
   return useMutation({
-    mutationFn: (file: Blob) => apiUpload<ProofUploadOut>(`/api/v1/tasks/${taskId}/proof-upload`, file),
+    mutationFn: async (file: Blob) => {
+      const ready =
+        file instanceof File
+          ? await compressImageForUpload(file, { tooLargeMessage: t("ui.fileTooLarge") })
+          : file;
+      return apiUpload<ProofUploadOut>(`/api/v1/tasks/${taskId}/proof-upload`, ready);
+    },
   });
 }
 

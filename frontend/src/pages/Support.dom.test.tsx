@@ -110,6 +110,9 @@ describe("форма обращения", () => {
     expect(sendBtn().disabled).toBe(false);
     const shot = file("s.png", "image/png", 2048);
     pickFile(shot);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
     expect(el.textContent).toContain("s.png");
     await act(async () => sendBtn().click());
     expect(m.create).toHaveBeenCalledWith({ category: "payment", message: "  Не пришло пополнение  ", screenshot: shot });

@@ -39,6 +39,17 @@ function applyAuthHeaders(headers: Headers): void {
   headers.set("X-Lang", getLang()); // язык ответов сервера (ошибки) — текущий язык интерфейса
 }
 
+/** Сырой ответ nginx/прокси (413) нельзя показывать игроку. */
+export function isPayloadTooLarge(status: number, message: string): boolean {
+  if (status === 413) return true;
+  return /request entity too large|payload too large/i.test(message);
+}
+
+export function humanizeApiMessage(status: number, message: string): string {
+  if (isPayloadTooLarge(status, message)) return t("ui.fileTooLarge");
+  return message;
+}
+
 async function rawError(res: Response): Promise<ApiError> {
   let detail = res.statusText;
   let body: unknown = null;
@@ -51,7 +62,7 @@ async function rawError(res: Response): Promise<ApiError> {
     /* */
   }
   const retryAfter = res.status === 429 ? parseRetryAfter(body, res) : undefined;
-  const msg = String(detail);
+  const msg = humanizeApiMessage(res.status, String(detail));
   if (res.status === 429 && msg === "rate_limited") {
     emitToast({ kind: "amber", title: t("ui.rateLimited", { s: retryAfter ?? 1 }) });
   }
