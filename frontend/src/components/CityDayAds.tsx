@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { useCityAds, type CityAdSpotOnBoard } from "@/api/hooks";
+import { useCityWalk } from "@/lib/cityWalk";
+import { AD_SPOT_BOX } from "./CityAdSpots";
 import { blocked, rnd } from "./CityDaySky";
 
 /**
@@ -11,16 +14,53 @@ import { blocked, rnd } from "./CityDaySky";
  */
 
 /** w — место на фасаде (для расстановки); ширина плашки — по самому длинному названию (city.css) */
-type Ad = { x: number; y: number; w: number; h: number; slides: [string, string][] };
-const ADS: Ad[] = [
+export type DayAd = { x: number; y: number; w: number; h: number; slides: [string, string][] };
+export const DAY_ADS: DayAd[] = [
   { x: 168, y: 656, w: 92, h: 44, slides: [["SKY TRAM", "next 4 min"], ["SOLAR GRID", "98% clean"], ["NEXUS AIR", "fresh 21°"]] },
   { x: 152, y: 858, w: 92, h: 42, slides: [["ORBIT TEA", "fresh brew"], ["SKYPORT", "gate 7 open"], ["NEXUS PAY", "tap & go"]] },
 ];
+/** видимая ширина плашки в px кадра: CSS width:max-content, на 360 замер ≈149 и ≈138 */
+export const DAY_AD_PLAQUE_W = [152, 142] as const;
+/** зазор «вплотную»: SKY TRAM кончается на y=700, banner_sky начинается на 728 */
+export const DAY_AD_NEAR = 36;
 const W = 720;
 const H = 1280;
 const pc = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 
-function AdPanel({ ad, delay }: { ad: Ad; delay: number }) {
+export type FrameBox = { x: number; y: number; w: number; h: number };
+
+export function dayAdPlaqueBox(i: number): FrameBox {
+  const ad = DAY_ADS[i];
+  return { x: ad.x, y: ad.y, w: Math.max(ad.w, DAY_AD_PLAQUE_W[i] ?? ad.w), h: ad.h };
+}
+
+export function frameBoxesNear(a: FrameBox, b: FrameBox, gap = DAY_AD_NEAR): boolean {
+  return !(a.x + a.w + gap <= b.x || b.x + b.w + gap <= a.x || a.y + a.h + gap <= b.y || b.y + b.h + gap <= a.y);
+}
+
+/** места, которые сейчас нарисованы: проданное всегда, свободное — только в «Прогулке» (строка башни — отдельно) */
+export function shownCentreAdSpots(spots: CityAdSpotOnBoard[] | undefined, walk: boolean): string[] {
+  return (spots ?? [])
+    .filter((s) => AD_SPOT_BOX[s.key] && s.format !== "line" && (s.ad || (walk && s.on_sale && !s.ad)))
+    .map((s) => s.key);
+}
+
+/** номера дневных панелей, которые прячем: место на них или вплотную уже занято видимой рекламой */
+export function hiddenDayAdPanels(spots: CityAdSpotOnBoard[] | undefined, walk: boolean): number[] {
+  const shown = shownCentreAdSpots(spots, walk);
+  if (!shown.length) return [];
+  return DAY_ADS.flatMap((_, i) => {
+    const plaque = dayAdPlaqueBox(i);
+    return shown.some((key) => {
+      const [x, y, w, h] = AD_SPOT_BOX[key];
+      return frameBoxesNear(plaque, { x, y, w, h });
+    })
+      ? [i]
+      : [];
+  });
+}
+
+function AdPanel({ ad, delay, off }: { ad: DayAd; delay: number; off: boolean }) {
   const [n, setN] = useState(0);
   useEffect(() => {
     let t = 0;
@@ -34,7 +74,7 @@ function AdPanel({ ad, delay }: { ad: Ad; delay: number }) {
     return () => window.clearTimeout(t);
   }, [ad, delay]);
   return (
-    <b className="ad" style={{ left: pc(ad.x, W), top: pc(ad.y, H), height: pc(ad.h, H) }}>
+    <b className={`ad${off ? " off" : ""}`} aria-hidden={off || undefined} style={{ left: pc(ad.x, W), top: pc(ad.y, H), height: pc(ad.h, H) }}>
       {ad.slides.map(([t, s], i) => (
         <span key={t} className={i === n ? "on" : undefined}>
           {t}
@@ -45,11 +85,16 @@ function AdPanel({ ad, delay }: { ad: Ad; delay: number }) {
   );
 }
 
-/** hide — номера панелей, место которых занято проданной рекламой (реклама в городе) */
-export function CityAds({ hide }: { hide?: number[] }) {
+/** дневные панели: гаснут через opacity, если рядом показано рекламное место */
+export function CityAds() {
+  const { data } = useCityAds();
+  const walk = useCityWalk();
+  const hide = hiddenDayAdPanels(data?.spots, walk.active);
   return (
     <>
-      {ADS.map((ad, i) => (hide?.includes(i) ? null : <AdPanel key={i} ad={ad} delay={i ? 9500 : 6000} />))}
+      {DAY_ADS.map((ad, i) => (
+        <AdPanel key={i} ad={ad} delay={i ? 9500 : 6000} off={hide.includes(i)} />
+      ))}
     </>
   );
 }
