@@ -18,6 +18,9 @@ const read = (f: string) => fs.readFileSync(new URL(f, SRC), "utf8");
 const STAFF = [
   "pages/Owner.tsx",
   "pages/OwnerCalc.tsx",
+  "pages/OwnerUsers.tsx",
+  "pages/OwnerUserCard.tsx",
+  "api/ownerUsers.ts",
   "lib/economyCalc.ts",
   "pages/Deploy.tsx",
   "pages/Roles.tsx",

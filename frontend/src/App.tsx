@@ -28,6 +28,8 @@ export default function App() {
           <Route path="/wheel" element={route("wheel")} />
           <Route path="/owner" element={route("owner")} />
           <Route path="/owner-calc" element={route("ownerCalc")} />
+          <Route path="/owner/users" element={route("ownerUsers")} />
+          <Route path="/owner/users/:id" element={route("ownerUserCard")} />
           <Route path="/inbox" element={route("inbox")} />
           <Route path="/withdraws" element={route("withdraws")} />
           <Route path="/owner-guide" element={route("ownerGuide")} />
