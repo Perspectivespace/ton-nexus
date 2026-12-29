@@ -35,11 +35,12 @@ const TASK_STATUS_RU: Record<string, string> = {
 };
 
 export function TaskDetail() {
-  useScreenBack("/tasks");
   const { id } = useParams();
   const taskId = Number(id) || 0;
   const { data: me } = useMe();
   const { data: task, isLoading, error } = useTask(taskId);
+  const own = me?.id === task?.creator_id;
+  useScreenBack(own ? "/tasks/mine" : "/tasks");
   const submit = useTaskSubmit(taskId);
   const buy = useTaskBuy(taskId);
   const [proofText, setProofText] = useState("");
@@ -118,7 +119,7 @@ export function TaskDetail() {
       <ScreenHeader
         eyebrow={t("task.title")}
         title={task.title}
-        action={<BackLink to="/tasks" label={t("task.feed")} />}
+        action={<BackLink to={own ? "/tasks/mine" : "/tasks"} label={own ? t("myTasks.title") : t("task.feed")} />}
       />
 
       <div className="ui-cut hero space-y-4 p-5">

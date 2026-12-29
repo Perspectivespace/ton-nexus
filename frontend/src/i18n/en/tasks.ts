@@ -26,4 +26,11 @@ export const tasks: Record<keyof typeof ru, string> = {
   "tasks.invites": "Friend invites",
   "tasks.soon": "soon",
   "tasks.invitesSoon": "Rewards for invited friends aren't paid yet. Once the program goes live, your link and friends list will show up here.",
+  "myTasks.title": "My tasks",
+  "myTasks.rowSub": "Drafts, approval and published",
+  "myTasks.loading": "Loading your tasks…",
+  "myTasks.loadFailed": "Could not load your tasks",
+  "myTasks.empty": "You have no tasks yet",
+  "myTasks.emptySub": "Create a task — drafts, approval and published tasks will show up here. You can open a draft and publish it.",
+  "myTasks.create": "Create a task",
 };

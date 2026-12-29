@@ -174,6 +174,19 @@ async def list_tasks(limit: int = Query(50, ge=1, le=100), offset: int = Query(0
     return [_task_out(t, creator_badge=badges.get(t.creator_id), my_status=mine.get(t.id)) for t in items]
 
 
+@router.get("/mine", response_model=list[TaskOut])
+async def list_my_tasks(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Задания текущего пользователя как автора, все статусы. Черновики сверху."""
+    items = await tasks_svc.list_mine(db, creator_id=user.id, limit=limit, offset=offset)
+    await db.commit()
+    return [_task_out(t) for t in items]
+
+
 @router.get("/approval/pending", response_model=list[TaskOut])
 async def list_tasks_pending_approval(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     if not can_approve_ambassador_task(user):

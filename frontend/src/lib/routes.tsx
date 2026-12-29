@@ -20,6 +20,7 @@ const LOADERS: Record<string, Loader> = {
   tasks: () => import("@/pages/Tasks").then((m) => m.Tasks),
   taskDetail: () => import("@/pages/TaskDetail").then((m) => m.TaskDetail),
   taskCreate: () => import("@/pages/TaskCreate").then((m) => m.TaskCreate),
+  myTasks: () => import("@/pages/MyTasks").then((m) => m.MyTasks),
   wallet: () => import("@/pages/Wallet").then((m) => m.Wallet),
   referrals: () => import("@/pages/Referrals").then((m) => m.Referrals),
   help: () => import("@/pages/Help").then((m) => m.Help),
@@ -97,6 +98,7 @@ export function routeKey(path: string): Key | null {
   if (p === "/miner") return "miner";
   if (p === "/tasks") return "tasks";
   if (p === "/tasks/new") return "taskCreate";
+  if (p === "/tasks/mine") return "myTasks";
   if (p.startsWith("/tasks/")) return "taskDetail";
   if (p === "/wallet") return "wallet";
   if (p === "/referrals") return "referrals";
