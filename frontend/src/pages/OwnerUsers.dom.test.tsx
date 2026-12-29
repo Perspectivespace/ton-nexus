@@ -133,8 +133,8 @@ const HIST2: OwnerHistoryPage = {
       operation_type: "debit",
       direction: "debit",
       balance_type: "withdraw",
-      group: "refunds",
-      group_label: "Возвраты",
+      group: "withdrawals",
+      group_label: "Вывод",
       amount: "0.20",
       balance_after: "1.05",
       description: null,
@@ -232,6 +232,10 @@ describe("игроки владельца", () => {
     await flush();
     expect(host.textContent).toContain("Баланс сходится с журналом");
     expect(host.textContent).toContain("теневой режим");
+    expect(host.textContent).toContain("Нейтрально");
+    expect(host.textContent).not.toContain("neutral");
+    expect(host.textContent).not.toContain("score:");
+    expect(host.textContent).not.toContain("Счёт Честности");
     expect(host.querySelector('a[href="/owner/users/3"]')).toBeTruthy();
     expect(host.querySelector('a[href="/tasks/42"]')).toBeTruthy();
     expect(host.querySelector('a[href="/owner/users/9"]')).toBeTruthy();

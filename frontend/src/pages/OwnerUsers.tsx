@@ -128,18 +128,24 @@ export function OwnerUsersView({
           {rows.map((u) => (
             <Link key={u.id} to={`/owner/users/${u.id}`} className="ou-row" onClick={() => haptic.tap()}>
               <div className="ou-row-top">
-                <span className="ou-name">{ownerDisplayName(u)}</span>
-                <span className={`ou-badge${u.warn_signal_count ? "" : " zero"}`} title="Предупреждения">
-                  {u.warn_signal_count}
+                <span className="ou-who">
+                  <span className="ou-name">{ownerDisplayName(u)}</span>
+                  <span className="ou-reg">{when(u.created_at)}</span>
                 </span>
+                {u.warn_signal_count > 0 ? (
+                  <span className="ou-badge" title="Предупреждения">
+                    {u.warn_signal_count}
+                  </span>
+                ) : null}
               </div>
-              <div className="ou-metrics">
+              <div className="ou-metrics ou-metrics-compact">
                 <span className="ou-metric">Баланс<b>{formatTonAmount(u.balance)} TON</b></span>
                 <span className="ou-metric">Доход<b>{formatTonAmount(u.income_total)} TON</b></span>
                 <span className="ou-metric">Выведено<b>{formatTonAmount(u.withdrawn_total)} TON</b></span>
-                <span className="ou-metric">Заявка<b>{u.open_withdraw_amount ? `${formatTonAmount(u.open_withdraw_amount)} TON` : "нет"}</b></span>
+                <span className={`ou-metric${u.open_withdraw_amount ? " hot" : ""}`}>
+                  Заявка<b>{u.open_withdraw_amount ? `${formatTonAmount(u.open_withdraw_amount)} TON` : "нет"}</b>
+                </span>
                 <span className="ou-metric">Пригласил<b>{u.invitee_count}</b></span>
-                <span className="ou-metric">Регистрация<b>{when(u.created_at)}</b></span>
               </div>
             </Link>
           ))}

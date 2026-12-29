@@ -15,6 +15,7 @@ import { SignalList } from "@/components/owner/SignalList";
 import { Button, EmptyPanel, ErrorPanel, LoadingPanel, Panel, SectionLabel } from "@/components/ui";
 import { haptic } from "@/lib/haptics";
 import { formatTonAmount } from "@/lib/upgradePreview";
+import { integrityTierRu } from "@/lib/integrityTier";
 import "@/styles/owner-users.css";
 
 function when(iso: string | null): string {
@@ -150,8 +151,7 @@ export function OwnerUserCardView({
         <SectionLabel>Честность</SectionLabel>
         <p className="score">{summary.integrity.score}</p>
         <p className="ou-note">
-          {summary.integrity.tier} · теневой режим
-          {summary.integrity.shadow_mode ? "" : ""}
+          {integrityTierRu(summary.integrity.tier)} · теневой режим
         </p>
       </Panel>
 

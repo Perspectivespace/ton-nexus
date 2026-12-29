@@ -21,6 +21,7 @@ const STAFF = [
   "pages/OwnerUsers.tsx",
   "pages/OwnerUserCard.tsx",
   "api/ownerUsers.ts",
+  "lib/integrityTier.ts",
   "lib/economyCalc.ts",
   "pages/Deploy.tsx",
   "pages/Roles.tsx",
