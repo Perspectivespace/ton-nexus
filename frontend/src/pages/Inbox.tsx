@@ -28,6 +28,7 @@ import { RejectReasonSheet } from "@/components/tasks/RejectReasonSheet";
 import { ReportsQueue } from "@/components/tasks/ReportsQueue";
 import { TicketsQueue } from "@/components/owner/TicketsQueue";
 import { REPORT_FILTERS, useAdminReports, type ReportFilter } from "@/api/reports";
+import { openExternalLink } from "@/lib/openExternalLink";
 import { OWNER_TICKET_FILTERS, useOwnerTickets, type OwnerTicketFilter } from "@/api/support";
 import { t } from "@/i18n";
 
@@ -97,13 +98,13 @@ function SubmissionCard({
       )}
 
       {item.proof_url && (
-        <a
-          href={item.proof_url}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
           className="ui-btn secondary sm"
+          onClick={() => openExternalLink(item.proof_url!)}
         >
-          {t("inbox.openLink")}</a>
+          {t("inbox.openLink")}
+        </button>
       )}
 
       {item.proof_image_id != null && <ProofImage proofId={item.proof_image_id} state={item.proof_image_state} />}

@@ -27,6 +27,7 @@ const TASK = {
 
 const m = vi.hoisted(() => ({
   me: { id: 1, is_owner: false, level: 3 } as { id: number; is_owner: boolean; level: number },
+  openLink: vi.fn(),
 }));
 
 vi.mock("@/lib/backButton", async (orig) => ({
@@ -40,6 +41,9 @@ vi.mock("@/api/hooks", () => ({
   useTaskBuy: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false, error: null, data: null }),
   useProofUpload: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false, error: null }),
 }));
+vi.mock("@/lib/openExternalLink", () => ({
+  openExternalLink: m.openLink,
+}));
 
 import { TaskDetail } from "./TaskDetail";
 
@@ -51,6 +55,8 @@ beforeEach(() => {
   sessionStorage.clear();
   m.me = { id: 1, is_owner: false, level: 3 };
   TASK.my_status = null;
+  TASK.target_url = "https://example.org";
+  m.openLink.mockReset();
   el = document.createElement("div");
   document.body.appendChild(el);
   root = createRoot(el);
@@ -109,5 +115,19 @@ describe("TaskDetail — статус своей заявки", () => {
     await mount();
     expect(el.textContent).toContain("Выполнено");
     expect(el.textContent).not.toContain("Сдать на проверку");
+  });
+});
+
+describe("TaskDetail — ссылка задания", () => {
+  it("кнопка открывает ссылку через общий хелпер, без target=_blank", async () => {
+    TASK.target_url = "https://t.me/nexus_channel";
+    await mount();
+    const btn = [...el.querySelectorAll("button")].find((b) => b.textContent?.includes("Открыть ссылку задания"));
+    expect(btn).toBeTruthy();
+    expect(el.querySelector('a[target="_blank"]')).toBeNull();
+    await act(async () => {
+      btn!.click();
+    });
+    expect(m.openLink).toHaveBeenCalledWith("https://t.me/nexus_channel");
   });
 });

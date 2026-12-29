@@ -1,4 +1,4 @@
-import { WebApp } from "@/lib/telegram";
+import { openExternalLink } from "@/lib/openExternalLink";
 
 /** Адрес для подписи в карточке: «t.me/канал» или домен сайта. */
 export function linkHost(url: string): string {
@@ -27,18 +27,5 @@ export function isSafeAdLink(url: string | null | undefined): url is string {
  */
 export function openAdLink(url: string, kind: "telegram" | "web" | null): boolean {
   if (!isSafeAdLink(url)) return false;
-  try {
-    if (kind === "telegram" && typeof WebApp?.openTelegramLink === "function" && WebApp.platform !== "unknown") {
-      WebApp.openTelegramLink(url);
-      return true;
-    }
-    if (typeof WebApp?.openLink === "function" && WebApp.platform !== "unknown") {
-      WebApp.openLink(url);
-      return true;
-    }
-  } catch {
-    /* старый клиент — ниже обычное окно */
-  }
-  window.open(url, "_blank", "noopener,noreferrer");
-  return true;
+  return openExternalLink(url, kind);
 }

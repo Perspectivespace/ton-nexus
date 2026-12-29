@@ -20,6 +20,7 @@ import { ProofUpload, proofFileError } from "@/components/tasks/ProofUpload";
 import { ReportSheet } from "@/components/tasks/ReportSheet";
 import { markReported, wasReported } from "@/api/reports";
 import { t } from "@/i18n";
+import { openExternalLink } from "@/lib/openExternalLink";
 
 const TASK_STATUS_RU: Record<string, string> = {
   get active() { return t("taskStatus.active"); },
@@ -148,13 +149,13 @@ export function TaskDetail() {
         </div>
 
         {task.target_url && (
-          <a
-            href={task.target_url}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
             className="ui-btn secondary sm"
+            onClick={() => openExternalLink(task.target_url!)}
           >
-            {t("task.openLink")}</a>
+            {t("task.openLink")}
+          </button>
         )}
       </div>
 
