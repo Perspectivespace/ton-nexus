@@ -17,6 +17,7 @@ export default function App() {
           <Route path="/miner" element={route("miner")} />
           <Route path="/tasks" element={route("tasks")} />
           <Route path="/tasks/new" element={route("taskCreate")} />
+          <Route path="/tasks/mine" element={route("myTasks")} />
           <Route path="/tasks/:id" element={route("taskDetail")} />
           <Route path="/wallet" element={route("wallet")} />
           <Route path="/referrals" element={route("referrals")} />

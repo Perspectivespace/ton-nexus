@@ -99,6 +99,7 @@ describe("«Заработок»", () => {
     expect(t).toMatch(/Задания.*Друзья.*Промокод/);
     expect(t.toLowerCase()).toContain("промокод");
     expect(t).toContain("+ Создать"); // visit доступен всем вошедшим
+    expect(t).toContain("Мои задания");
   });
   it("«Друзья» — честная заглушка", () => {
     const t = text(render(<Tasks />, "/tasks?tab=friends", { me: player, daily: daily(false), tasks: [] }));
@@ -120,6 +121,7 @@ describe("«Профиль»", () => {
     expect(t).not.toContain("Управление");
     expect(t).toContain("Помощь");
     expect(t.indexOf("Помощь")).toBeGreaterThan(t.indexOf("Настройки"));
+    expect(t).toContain("Мои задания");
     expect(t.toLowerCase()).not.toContain("промокод");
   });
   it("строка «Поддержка» после «Настроек» ведёт на /support", () => {
@@ -130,8 +132,11 @@ describe("«Профиль»", () => {
     expect(html).toContain('href="/help"');
     expect(html).toContain('href="/support"');
     expect(html).toContain('href="/referrals"');
+    expect(html).toContain('href="/tasks/mine"');
     expect(routeKey("/support")).toBe("support");
     expect(routeKey("/referrals")).toBe("referrals");
+    expect(routeKey("/tasks/mine")).toBe("myTasks");
+    expect(routeKey("/tasks/42")).toBe("taskDetail");
   });
   it("карточка приглашений: живая награда и без обещания при нуле", () => {
     const live = text(render(<Wallet />, "/wallet", {

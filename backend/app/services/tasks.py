@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -665,6 +665,21 @@ async def list_pending_approval(session: AsyncSession, *, limit: int = 50) -> li
         .where(Task.status == "pending_approval")
         .order_by(Task.created_at.asc())
         .limit(min(limit, 100))
+    )
+    return [_view(t) for t in result.scalars().all()]
+
+
+async def list_mine(
+    session: AsyncSession, *, creator_id: int, limit: int = 50, offset: int = 0
+) -> list[TaskView]:
+    """Задания текущего пользователя как автора: все статусы, черновики сверху."""
+    draft_first = case((Task.status == "draft", 0), else_=1)
+    result = await session.execute(
+        select(Task)
+        .where(Task.creator_id == creator_id)
+        .order_by(draft_first, Task.updated_at.desc(), Task.id.desc())
+        .limit(min(max(1, limit), 100))
+        .offset(max(0, offset))
     )
     return [_view(t) for t in result.scalars().all()]
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useMe, usePendingSubmissions, usePendingTaskApprovals, usePendingWithdrawals } from "@/api/hooks";
 import { useAdminReports } from "@/api/reports";
-import { IconCheck, IconGear, IconOut, IconRefresh, IconRules, IconSpark, IconUser } from "@/components/icons";
+import { IconCheck, IconGear, IconOut, IconRefresh, IconRules, IconSpark, IconTasks, IconUser } from "@/components/icons";
 import { List, ListRow, SectionLabel, StatusPill } from "@/components/ui";
 
 const POLL_MS = 60_000;
@@ -74,6 +74,15 @@ export function WorkArea() {
         icon={<IconSpark size={20} />}
         title="Новое задание"
         sub={staff ? "Сразу в ленту или черновиком" : "Уйдёт на одобрение админу"}
+      />,
+    );
+    rows.push(
+      <ListRow
+        key="mine"
+        to="/tasks/mine"
+        icon={<IconTasks size={20} />}
+        title="Мои задания"
+        sub="Черновики, одобрение и опубликованные"
       />,
     );
   }

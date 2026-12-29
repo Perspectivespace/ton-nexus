@@ -19,6 +19,7 @@ import {
   PROOF_TASK_TYPES,
   type TaskType,
 } from "@/components/tasks/TaskTypeSelect";
+import { pathAfterCreate } from "@/lib/taskStatus";
 import { t } from "@/i18n";
 
 /** «12.5» (%) → 1250 bp; пусто → null (тариф); мусор → NaN */
@@ -107,7 +108,7 @@ export function TaskCreate() {
               ? t("taskStatus.draft")
               : task.status;
       toast({ kind: "ok", title: t("taskNew.created"), sub: `#${task.id} · ${statusHint}` });
-      setTimeout(() => nav(task.status === "active" ? `/tasks/${task.id}` : "/inbox"), 1200);
+      setTimeout(() => nav(pathAfterCreate(task.id)), 1200);
     } catch (e) {
       toast({ kind: "danger", title: t("taskNew.notCreated"), sub: e instanceof Error ? e.message : t("ui.error") });
     }

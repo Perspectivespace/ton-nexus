@@ -2,11 +2,11 @@ import { AuthorBadge } from "@/components/achievements/AuthorBadge";
 import { motion } from "framer-motion";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMe, useTasks } from "@/api/hooks";
-import { ScreenHeader, StatusPill, LoadingPanel, ErrorPanel, EmptyPanel, Panel, Bar, Tag, Tabs } from "@/components/ui";
+import { ScreenHeader, StatusPill, LoadingPanel, ErrorPanel, EmptyPanel, Panel, Bar, Tag, Tabs, List, ListRow } from "@/components/ui";
 import { haptic } from "@/lib/haptics";
 import { DailyCheckIn } from "@/components/DailyCheckIn";
 import { PromoPanel } from "@/components/PromoPanel";
-import { IconUser } from "@/components/icons";
+import { IconTasks, IconUser } from "@/components/icons";
 import { TasksTopLink } from "@/components/RatingLinks";
 import { t, tp } from "@/i18n";
 
@@ -45,6 +45,17 @@ export function Tasks() {
       />
 
       <DailyCheckIn />
+
+      {canCreate && (
+        <List>
+          <ListRow
+            to="/tasks/mine"
+            icon={<IconTasks size={20} />}
+            title={t("myTasks.title")}
+            sub={t("myTasks.rowSub")}
+          />
+        </List>
+      )}
 
       <section className="space-y-3">
         <Tabs

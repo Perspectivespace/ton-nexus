@@ -102,6 +102,13 @@ export function useTasks() {
   });
 }
 
+export function useMyTasks(limit = 100, offset = 0) {
+  return useQuery({
+    queryKey: ["tasks", "mine", limit, offset],
+    queryFn: () => api<TaskOut[]>(`/api/v1/tasks/mine?limit=${limit}&offset=${offset}`),
+  });
+}
+
 export function useDailyClaim() {
   const qc = useQueryClient();
   return useMutation({
