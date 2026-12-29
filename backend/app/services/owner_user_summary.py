@@ -598,3 +598,17 @@ async def build_summary(session: AsyncSession, user_id: int, *, now: datetime | 
         "signals": signals,
         "integrity": {"score": score, "tier": tier, "shadow_mode": True},
     }
+
+
+async def warn_counts_for_users(
+    session: AsyncSession, user_ids: list[int], *, now: datetime | None = None
+) -> dict[int, int]:
+    """Число warn-сигналов сводки для каждого id. Те же правила, что у build_summary."""
+    out: dict[int, int] = {}
+    for uid in user_ids:
+        try:
+            summary = await build_summary(session, uid, now=now)
+        except UserNotFound:
+            continue
+        out[uid] = sum(1 for s in summary["signals"] if s.get("severity") == "warn")
+    return out
