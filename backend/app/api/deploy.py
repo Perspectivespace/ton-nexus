@@ -14,6 +14,7 @@ from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models.user import User
 from app.services import deploy as svc
+from app.services import releases as rel
 from app.services.roles import can_deploy, env_deployer_ids
 
 router = APIRouter(prefix="/admin/deploy", tags=["deploy"])
@@ -30,6 +31,11 @@ class DeployBody(BaseModel):
     force: bool = False
 
 
+class ReleaseNotesBody(BaseModel):
+    notes_ru: str = ""
+    notes_en: str = ""
+
+
 class DeployerOut(BaseModel):
     telegram_id: int
     username: str | None
@@ -44,16 +50,18 @@ async def overview(
     user: User = Depends(require_deployer),
 ) -> dict[str, Any]:
     installed = svc.runner_installed()
-    deployed = svc.deployed_info(target)
-    gh = await svc.latest_vs_deployed(deployed.get("commit"), refresh=refresh)
+    deployed = svc.public_deployed(svc.deployed_info(target))
+    gh = svc.public_github(await svc.latest_vs_deployed(deployed.get("commit"), refresh=refresh))
     jobs = svc.list_jobs(limit=1) if installed else []
+    last = svc.public_job(jobs[0]) if jobs else None
+    active = svc.public_job(svc.active_job(target)) if installed else None
     return {
         "target": target,
         "runner_installed": installed,
         "deployed": deployed,
         **gh,
-        "active": svc.active_job(target) if installed else None,
-        "last": jobs[0] if jobs else None,
+        "active": active,
+        "last": last,
         "can_manage_deployers": True,  # require_deployer: управляют все деплойеры
     }
 
@@ -82,7 +90,7 @@ async def jobs(
     limit: int = Query(default=10, ge=1, le=50),
     user: User = Depends(require_deployer),
 ) -> list[dict[str, Any]]:
-    return svc.list_jobs(limit=limit)
+    return [svc.public_job(j) for j in svc.list_jobs(limit=limit)]
 
 
 @router.get("/jobs/{job_id}")
@@ -94,7 +102,7 @@ async def job(
     data = svc.read_job(job_id)
     if not data:
         raise HTTPException(status_code=404, detail="job not found")
-    return {**data, "log_tail": svc.log_tail(job_id, lines)}
+    return {**svc.public_job(data), "log_tail": svc.log_tail(job_id, lines)}
 
 
 @router.get("/deployers", response_model=list[DeployerOut])
@@ -121,3 +129,26 @@ async def deployers(
         if u.telegram_id not in env_ids
     ]
     return out
+
+
+@router.get("/release-notes")
+async def get_release_notes(
+    user: User = Depends(require_deployer),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    await rel.catch_up_from_deploy(db)
+    pending = await rel.load_pending_notes(db)
+    last = await rel.latest(db)
+    return {
+        **pending,
+        "last": rel.deployer_view(last) if last else None,
+    }
+
+
+@router.put("/release-notes")
+async def put_release_notes(
+    body: ReleaseNotesBody,
+    user: User = Depends(require_deployer),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    return await rel.save_pending_notes(db, body.notes_ru, body.notes_en)

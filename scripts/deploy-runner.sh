@@ -55,7 +55,7 @@ load_target() {
 }
 
 # ---------- job state (JSON written by python, atomically) ----------
-J_STATUS="queued"; J_STEP=""; J_ERROR=""; J_WARN=""; J_FROM=""; J_TO=""; J_SUBJECT=""
+J_STATUS="queued"; J_STEP=""; J_ERROR=""; J_WARN=""; J_FROM=""; J_TO=""; J_SUBJECT=""; J_BODY=""
 J_STARTED=""; J_FINISHED=""; J_COMMITS=""; J_STEPS_DONE=""
 
 write_job() {
@@ -175,12 +175,51 @@ rollback() {
   fi
 }
 
+# Сообщение деплоеру без репо и веток. SHA оставляем только ему.
+target_ru() {
+  case "$1" in
+    test) printf 'Тест' ;;
+    prod) printf 'Прод' ;;
+    *) printf 'Стенд' ;;
+  esac
+}
+
+commit_label() {
+  local subject="$1" body="${2:-}"
+  if [ -x "$VENV/bin/python" ] && [ -d "$BACKEND/app" ]; then
+    (cd "$BACKEND" && "$VENV/bin/python" -c 'from app.services.releases import parse_commit; import sys; print(parse_commit(sys.argv[1], sys.argv[2])["label"])' "$subject" "$body") && return
+  fi
+  python3 -c 'import re,sys
+s=sys.argv[1]; b=sys.argv[2] if len(sys.argv)>2 else ""
+s=re.sub(r"\s+from\s+\S+/\S+","",s)
+m=re.search(r"#(\d+)", s)
+title=""
+for line in b.splitlines():
+    if line.strip():
+        title=line.strip(); break
+title=re.sub(r"\s+from\s+\S+/\S+","", title)
+if m and title:
+    print("#%s %s" % (m.group(1), title))
+elif m:
+    print("#%s обновление" % m.group(1))
+else:
+    print(s.strip() or "обновление")
+' "$subject" "$body"
+}
+
+record_release() {
+  [ -x "$VENV/bin/python" ] || return 1
+  (cd "$BACKEND" && "$VENV/bin/python" -m app.record_release --sha "$J_TO" --subject "$J_SUBJECT" --body "${J_BODY:-}")
+}
+
 fail() {
   J_ERROR="$1"
   log "ERROR: $1"
   rollback
   J_STATUS="failed"; J_FINISHED="$(now_iso)"; write_job
-  notify "❌ TON Nexus · деплой $TARGET не удался: $1. Откат на ${J_FROM:0:7}."
+  local short=""
+  [ -n "$J_FROM" ] && short=" Откат на ${J_FROM:0:7}."
+  notify "❌ Деплой: $(target_ru "$TARGET") не удалось обновить.${short}"
 }
 
 # ---------- main pipeline ----------
@@ -203,6 +242,7 @@ run_deploy() {
   fi
   J_TO="$(git_ rev-parse "origin/$BRANCH")"
   J_SUBJECT="$(git_ log -1 --format=%s "$J_TO")"
+  J_BODY="$(git_ log -1 --format=%b "$J_TO")"
   J_COMMITS="$(git_ log --format='%h%x1f%s%x1f%an' -n 30 "$J_FROM..$J_TO" 2>/dev/null || true)"
   log "from ${J_FROM:0:12} to ${J_TO:0:12}"
   [ -n "$J_COMMITS" ] && printf '%s\n' "$J_COMMITS" | tr '\037' ' ' | sed 's/^/   /'
@@ -295,10 +335,45 @@ run_deploy() {
   write_deployed "$J_TO" "$J_SUBJECT"
   J_STATUS="success"; J_STEP=""; J_FINISHED="$(now_iso)"; write_job
   log "deploy finished OK: ${J_TO:0:12} $J_SUBJECT"
+  local stand label day rel_json rel_n rel_date rel_label
+  stand="$(target_ru "$TARGET")"
+  label="$(commit_label "$J_SUBJECT" "${J_BODY:-}")"
+  day="$(TZ=Europe/Moscow date +%d.%m.%Y)"
   if [ "$J_FROM" = "$J_TO" ]; then
-    notify "✅ TON Nexus · $TARGET уже актуален (${J_TO:0:7})."
+    notify "✅ ${stand} уже актуален · ${J_TO:0:7}"
   else
-    notify "✅ TON Nexus · $TARGET обновлён до ${J_TO:0:7}: $J_SUBJECT"
+    rel_n=""; rel_date="$day"; rel_label="$label"
+    rel_json="$(record_release 2>/dev/null || true)"
+    if [ -n "$rel_json" ]; then
+      rel_n="$(printf '%s' "$rel_json" | python3 -c 'import json,sys
+try:
+    d=json.load(sys.stdin)
+    print(d.get("number") or "")
+except Exception:
+    print("")
+')"
+      rel_date="$(printf '%s' "$rel_json" | python3 -c 'import json,sys
+try:
+    d=json.load(sys.stdin)
+    print(d.get("date") or "")
+except Exception:
+    print("")
+')"
+      rel_label="$(printf '%s' "$rel_json" | python3 -c 'import json,sys
+try:
+    d=json.load(sys.stdin)
+    print(d.get("label") or "")
+except Exception:
+    print("")
+')"
+      [ -n "$rel_date" ] || rel_date="$day"
+      [ -n "$rel_label" ] || rel_label="$label"
+    fi
+    if [ -n "$rel_n" ]; then
+      notify "✅ ${stand} обновлён · релиз ${rel_n} · ${rel_date} · ${rel_label} · ${J_TO:0:7}"
+    else
+      notify "✅ ${stand} обновлён · ${rel_date} · ${rel_label} · ${J_TO:0:7}"
+    fi
   fi
 }
 
@@ -330,7 +405,7 @@ PY
   [ "$REQ_BY_NAME" = "-" ] && REQ_BY_NAME=""
   FORCE="${FORCE:-0}"
 
-  J_STATUS="queued"; J_STEP=""; J_ERROR=""; J_WARN=""; J_FROM=""; J_TO=""; J_SUBJECT=""
+  J_STATUS="queued"; J_STEP=""; J_ERROR=""; J_WARN=""; J_FROM=""; J_TO=""; J_SUBJECT=""; J_BODY=""
   J_STARTED="$(now_iso)"; J_FINISHED=""; J_COMMITS=""; J_STEPS_DONE=""
   SWAPPED_DIST=0; RESTARTED_API=0
   APP_DIR=""; BACKEND=""; FRONTEND=""; BRANCH="main"; API_SERVICE=""

@@ -17,6 +17,7 @@ import { promo } from "./promo";
 import { proof } from "./proof";
 import { ratings } from "./ratings";
 import { referrals } from "./referrals";
+import { releases } from "./releases";
 import { reactor } from "./reactor";
 import { task } from "./task";
 import { support } from "./support";
@@ -47,6 +48,7 @@ export const ru = {
   ...proof,
   ...ratings,
   ...referrals,
+  ...releases,
   ...reactor,
   ...task,
   ...support,

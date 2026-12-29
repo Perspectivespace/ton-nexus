@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
-import { useHelpFacts, useMe, type HelpFacts } from "@/api/hooks";
+import { useHelpFacts, useMe, useReleaseHistory, type HelpFacts } from "@/api/hooks";
+import type { PlayerRelease } from "@/components/WhatsNewCard";
 import { BackLink } from "@/components/BackLink";
 import { IconAlert, IconChevron, IconGamepad, IconGift, IconKey, IconLevel, IconReactor, IconRefresh, IconSpark, IconSupport, IconTasks, IconWallet } from "@/components/icons";
 import { List, ListRow, LoadingPanel, Num, Panel, ScreenHeader } from "@/components/ui";
@@ -21,7 +22,7 @@ export function isAmbassadorRole(me: { is_ambassador?: boolean; is_admin?: boole
   return !!me?.is_ambassador && !me.is_admin && !me.is_owner;
 }
 
-export type HelpSection = "balance" | "miner" | "arena" | "tasks" | "amb" | "ads" | "level" | "invite" | "device";
+export type HelpSection = "balance" | "miner" | "arena" | "tasks" | "amb" | "ads" | "level" | "invite" | "device" | "history";
 
 /** Открыт по умолчанию — «Баланс»: про деньги спрашивают чаще всего. Открыт всегда один раздел или ни одного. */
 export const DEFAULT_OPEN: HelpSection = "balance";
@@ -243,12 +244,14 @@ export function HelpView({
   ambassador,
   lang,
   initialOpen = DEFAULT_OPEN,
+  history = [],
 }: {
   status: "loading" | "error" | "ready";
   facts?: HelpFacts;
   ambassador: boolean;
   lang: "ru" | "en";
   initialOpen?: HelpSection | null;
+  history?: PlayerRelease[];
 }) {
   const [open, setOpen] = useState<HelpSection | null>(initialOpen);
   const toggle = (id: HelpSection) => setOpen((cur) => (cur === id ? null : id));
@@ -562,6 +565,32 @@ export function HelpView({
         )}
       </div>
 
+      <Section
+        id={"history" as HelpSection}
+        icon={<IconSpark size={20} />}
+        title={t("releases.historyTitle")}
+        sub={t("releases.historySub")}
+        open={open === ("history" as HelpSection)}
+        onToggle={toggle}
+      >
+        {history.length === 0 ? (
+          <p className="hp-tx">{t("releases.historyEmpty")}</p>
+        ) : (
+          <div className="hp-rel">
+            {history.map((r) => (
+              <div key={r.number} className="hp-rel-item">
+                <p className="hp-rel-h">{t("releases.item", { n: String(r.number), date: r.date })}</p>
+                <ul className="hp-dots">
+                  {r.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+
       <List>
         <ListRow icon={<IconSupport size={20} />} title={t("help.supportTitle")} sub={t("help.supportSub")} to="/support" />
       </List>
@@ -573,7 +602,16 @@ export function Help() {
   useScreenBack("/wallet");
   const { data: me } = useMe();
   const facts = useHelpFacts();
+  const history = useReleaseHistory();
   const lang = useLangStore((s) => s.lang);
   const status = facts.isError ? "error" : facts.data ? "ready" : "loading";
-  return <HelpView status={status} facts={facts.data} ambassador={isAmbassadorRole(me)} lang={lang} />;
+  return (
+    <HelpView
+      status={status}
+      facts={facts.data}
+      ambassador={isAmbassadorRole(me)}
+      lang={lang}
+      history={history.data?.items ?? []}
+    />
+  );
 }

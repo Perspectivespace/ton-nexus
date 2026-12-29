@@ -17,6 +17,7 @@ from app.api.me import router as me_router
 from app.api.miner import router as miner_router
 from app.api.ratings import router as ratings_router
 from app.api.referrals import router as referrals_router
+from app.api.releases import router as releases_router
 from app.api.tasks import router as tasks_router
 from app.api.tower import router as tower_router
 from app.api.withdraw import router as withdraw_router
@@ -46,6 +47,7 @@ api_router.include_router(owner_guide_router)
 api_router.include_router(tower_router)
 api_router.include_router(ratings_router)
 api_router.include_router(referrals_router)
+api_router.include_router(releases_router)
 api_router.include_router(arena_router)
 api_router.include_router(city_ads_router)
 api_router.include_router(secret_promo_router)

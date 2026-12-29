@@ -158,8 +158,8 @@ describe("Помощь", () => {
     expect(DEFAULT_OPEN).toBe("balance");
     const html = markup(<HelpView status="ready" facts={facts} ambassador={false} lang="ru" />);
     const expanded = [...html.matchAll(/aria-expanded="(true|false)"/g)].map((m) => m[1]);
-    expect(expanded).toEqual(["true", "false", "false", "false", "false", "false", "false", "false"]);
-    expect((html.match(/role="region"[^>]*hidden=""/g) ?? []).length).toBe(7);
+    expect(expanded).toEqual(["true", "false", "false", "false", "false", "false", "false", "false", "false"]);
+    expect((html.match(/role="region"[^>]*hidden=""/g) ?? []).length).toBe(8);
     expect(html).toContain('href="/support"');
     expect(html).toContain('href="/wallet"');
     expect(text(html)).toContain("Не нашёл ответ");
