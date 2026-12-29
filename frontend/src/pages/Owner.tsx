@@ -244,8 +244,8 @@ function TasksTab() {
   const [filter, setFilter] = useState<TaskFilter>("all");
   const { data, isLoading, error } = useOwnerTasks(filter === "all" ? null : filter, true);
   return (
-    <div className="space-y-4">
-      <Tabs kind="line" label="Статус заданий" items={TASK_FILTERS} value={filter} onChange={setFilter} />
+    <div className="space-y-4 min-w-0 max-w-full">
+      <Tabs kind="line" className="ow-task-filters" label="Статус заданий" items={TASK_FILTERS} value={filter} onChange={setFilter} />
       {isLoading && <LoadingPanel label="Загрузка заданий…" />}
       {error && <ErrorPanel message="Не удалось загрузить задания" />}
       {data && !data.length && <EmptyPanel title="Заданий нет" body="С этим статусом пока пусто." />}

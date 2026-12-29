@@ -16,6 +16,7 @@ import { useScreenBack } from "@/lib/backButton";
 import { BackLink } from "@/components/BackLink";
 import { PartnerBuyPanel } from "@/components/tasks/PartnerBuyPanel";
 import { OwnerTaskPanel } from "@/components/tasks/OwnerTaskPanel";
+import { DraftPublishPanel } from "@/components/tasks/DraftPublishPanel";
 import { ProofUpload, proofFileError } from "@/components/tasks/ProofUpload";
 import { ReportSheet } from "@/components/tasks/ReportSheet";
 import { markReported, wasReported } from "@/api/reports";
@@ -104,6 +105,7 @@ export function TaskDetail() {
   const proofRequired = !!task.proof_required;
   const proofAllowed = proofRequired || task.task_type === "visit" || task.task_type === "campaign";
   const proofErr = proofFileError(proofFile);
+  const unpublished = task.status === "draft" || task.status === "pending_approval" || task.status === "rejected";
   const sending = submit.isPending || upload.isPending;
   const submitBlocked =
     sending ||
@@ -111,7 +113,7 @@ export function TaskDetail() {
     (proofRequired ? !proofFile : !proofText.trim() && !proofUrl.trim() && !proofFile);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 min-w-0 max-w-full">
       <ScreenHeader
         eyebrow={t("task.title")}
         title={task.title}
@@ -176,6 +178,8 @@ export function TaskDetail() {
         />
       )}
 
+      <DraftPublishPanel task={task} me={me} />
+
       {me?.is_owner && <OwnerTaskPanel taskId={task.id} />}
 
       {me && !isOwn && (
@@ -205,7 +209,20 @@ export function TaskDetail() {
         }}
       />
 
-      {!isPartnerTask && (
+      {!isPartnerTask && unpublished && (
+        <div className="ui-cut space-y-2 p-5">
+          <p className="eyebrow">{t("task.submission")}</p>
+          <p className="text-[13px] leading-relaxed text-[var(--text-dim)]">
+            {task.status === "draft"
+              ? t("task.unpublished")
+              : task.status === "pending_approval"
+                ? t("task.pendingHint")
+                : t("task.rejectedHint")}
+          </p>
+        </div>
+      )}
+
+      {!isPartnerTask && !unpublished && (
         <div className="ui-cut space-y-4 p-5">
           <div className="flex items-center justify-between">
             <p className="eyebrow">{t("task.submission")}</p>

@@ -25,7 +25,7 @@ export function Tabs<T extends string>({
 }) {
   const k = kind ?? (items.length <= 3 ? "blocks" : "line");
   return (
-    <div role="tablist" aria-label={label} className={cx(k === "blocks" ? "ui-tabs" : "ui-segline", className)}>
+    <div role="tablist" aria-label={label} className={cx(k === "blocks" ? "ui-tabs" : "ui-segline", "min-w-0 max-w-full", className)}>
       {items.map((it) => (
         <button
           key={it.value}

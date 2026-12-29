@@ -23,6 +23,7 @@ const TASK = {
   xp_reward: 5,
   creator_id: 9,
   my_status: null as string | null,
+  publish_cost: null as string | null,
 };
 
 const m = vi.hoisted(() => ({
@@ -39,6 +40,7 @@ vi.mock("@/api/hooks", () => ({
   useTaskSubmit: () => ({ mutateAsync: vi.fn(), isPending: false, isSuccess: false, isError: false, error: null }),
   useTaskBuy: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false, error: null, data: null }),
   useProofUpload: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false, error: null }),
+  usePublishTask: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 import { TaskDetail } from "./TaskDetail";
@@ -51,6 +53,8 @@ beforeEach(() => {
   sessionStorage.clear();
   m.me = { id: 1, is_owner: false, level: 3 };
   TASK.my_status = null;
+  TASK.status = "active";
+  TASK.publish_cost = null;
   el = document.createElement("div");
   document.body.appendChild(el);
   root = createRoot(el);
@@ -108,6 +112,17 @@ describe("TaskDetail — статус своей заявки", () => {
     TASK.my_status = "approved";
     await mount();
     expect(el.textContent).toContain("Выполнено");
+    expect(el.textContent).not.toContain("Сдать на проверку");
+  });
+});
+
+describe("TaskDetail — черновик", () => {
+  it("вместо «Задание неактивно» пишет, что задание ещё не опубликовано", async () => {
+    TASK.status = "draft";
+    TASK.publish_cost = "0.22";
+    await mount();
+    expect(el.textContent).toContain("Задание ещё не опубликовано");
+    expect(el.textContent).not.toContain("Задание неактивно");
     expect(el.textContent).not.toContain("Сдать на проверку");
   });
 });

@@ -70,6 +70,8 @@ class TaskOut(BaseModel):
     creator_badge: dict | None = None
     # заявка текущего игрока: pending | approved | rejected; нет заявки — null
     my_status: str | None = None
+    # черновик: сколько спишется с автора при публикации (выплаты + комиссия); иначе null
+    publish_cost: Decimal | None = None
 
 
 class SubmitBody(BaseModel):
@@ -228,6 +230,7 @@ async def get_task(task_id: int, user: User = Depends(get_current_user), db: Asy
         extra = await _partner_extra(db, t, user)
         extra["creator_badge"] = (await _creator_badges(db, [t])).get(t.creator_id)
         extra["my_status"] = (await tasks_svc.my_submission_statuses(db, user_id=user.id, task_ids=[t.id])).get(t.id)
+        extra["publish_cost"] = await tasks_svc.draft_publish_cost(db, t)
         await db.commit()
         return _task_out(t, **extra)
     except TaskError as e:

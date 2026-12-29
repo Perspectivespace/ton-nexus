@@ -62,15 +62,18 @@ body {
 
 .app-shell {
   min-height: 100%;
+  min-width: 0;
+  max-width: 100%;
   position: relative;
   isolation: isolate;
   background: var(--city-floor);
+  overflow-x: hidden;
 }
 
 .app-shell > * { position: relative; z-index: 1; }
 .app-shell > .city { position: fixed; z-index: 0; }
 .app-shell > .ui-dock { position: fixed; z-index: 20; }
-.app-stage { position: relative; }
+.app-stage { position: relative; min-width: 0; max-width: 100%; }
 
 .eyebrow {
   font-family: var(--f-display);

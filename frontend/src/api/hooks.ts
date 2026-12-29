@@ -244,6 +244,8 @@ export type TaskDetail = {
   proof_required?: boolean;
   creator_badge?: TaskOut["creator_badge"];
   my_status?: TaskOut["my_status"];
+  /** черновик: сумма публикации с сервера (выплаты + комиссия); иначе нет */
+  publish_cost?: string | null;
 };
 
 export type PurchaseOut = {
@@ -866,9 +868,10 @@ export function usePublishTask() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (taskId: number) =>
-      api<TaskOut>(`/api/v1/tasks/${taskId}/publish`, { method: "POST" }),
-    onSuccess: () => {
+      api<TaskDetail>(`/api/v1/tasks/${taskId}/publish`, { method: "POST" }),
+    onSuccess: (_data, taskId) => {
       qc.invalidateQueries({ queryKey: ["tasks"] });
+      qc.invalidateQueries({ queryKey: ["task", taskId] });
       qc.invalidateQueries({ queryKey: ["inbox"] });
       qc.invalidateQueries({ queryKey: ["me"] });
     },
