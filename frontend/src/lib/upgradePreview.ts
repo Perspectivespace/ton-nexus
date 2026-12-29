@@ -56,9 +56,9 @@ export function effectNowLabel(
   return `${labels.relief} ${pctFmt(relief)}`;
 }
 
-export function schemaValue(stat: MinerStatPreview, labels: { tonPerHour: string; tonPerCycle: string; hours: string; noSpread: string; success: string }): string {
+export function schemaValue(stat: MinerStatPreview, labels: { tonPerHour: string; hours: string; noSpread: string; success: string }): string {
   if (stat.key === "power") return `${formatTonAmount(stat.effect.ton_per_hour)} ${labels.tonPerHour}`;
-  if (stat.key === "capacity") return `${formatTonAmount(stat.effect.ton_per_cycle)} ${labels.tonPerCycle}`;
+  if (stat.key === "capacity") return `${formatTonAmount(stat.effect.ton_per_cycle)} TON`;
   if (stat.key === "acceleration") return `${formatHours(stat.effect.cycle_hours)} ${labels.hours}`;
   if (stat.key === "luck") return luckSpreadLabel(stat.effect, labels.noSpread);
   const relief = (stat.effect.relief_bp ?? 0) / 100;

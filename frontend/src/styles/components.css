@@ -644,9 +644,9 @@ button.ui-stat:disabled { cursor: default; opacity: .6; }
 button.ui-stat:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
 button.ui-stat.picked { background: linear-gradient(180deg, var(--neon), rgba(43,245,255,.35)); }
 .us-card .ui-readout .v, .us-map .ui-num { font-variant-numeric: tabular-nums; }
-.us-map-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; min-width: 0; }
-.us-map-row .ui-sec { min-width: 0; flex: 1 1 9rem; }
-.us-map-row .ui-num { flex: 1 1 auto; max-width: 100%; text-align: right; font-size: 13px; overflow-wrap: anywhere; }
+.us-map-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.us-map-row .ui-sec { min-width: 0; }
+.us-map-row .ui-num { flex: none; max-width: 58%; text-align: right; font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
 .us-stand .ui-btn { min-height: 44px; height: auto; white-space: normal; }
 .us-token-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--neon); text-decoration: underline; text-underline-offset: 2px; }
 .us-card .ui-label { white-space: normal; }
