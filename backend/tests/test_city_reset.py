@@ -28,6 +28,7 @@ from app.models.integrity import IntegrityEvent
 from app.models.miner import Miner, MinerUpgradeLog
 from app.models.promo import DailyCheckIn, PromoCode, PromoRedemption
 from app.models.referral import ReferralReward
+from app.models.release import Release
 from app.models.role_change import RoleChange
 from app.models.secret_promo import SecretPromoCampaign
 from app.models.support_ticket import SupportTicket
@@ -156,6 +157,7 @@ class CityResetApiTest(unittest.IsolatedAsyncioTestCase):
             s.add(WithdrawRequest(user_id=player.id, amount=Decimal("1"), wallet_address="UQ" + "A" * 46, status="pending"))
             s.add(TowerGame(user_id=player.id, seed=1, game_day=date(2026, 12, 1), started_at=now, status="finished", score=10))
             s.add(ClientError(fingerprint="f" * 64, kind="error", message="boom"))
+            s.add(Release(number=1, deployed_at=now, sha="f" * 40, notes_ru="Пункт", notes_en="Item"))
             s.add(SupportTicket(user_id=player.id, category="bug", message="не открывается экран"))
             s.add(RoleChange(user_id=admin.id, actor_id=owner.id, role="admin", granted=True))
             s.add(
@@ -309,6 +311,7 @@ class CityResetApiTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await n(CityAd), 0)
             self.assertEqual(await n(ClientError), 0)
             self.assertEqual(await n(ReferralReward), 0)
+            self.assertEqual(await n(Release), 1)
             bound = (await s.scalars(select(User).where(User.referred_by_id.is_not(None)))).all()
             self.assertEqual(bound, [])
             self.assertGreaterEqual(await n(SupportTicket), 1)

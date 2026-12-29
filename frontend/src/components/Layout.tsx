@@ -19,6 +19,7 @@ if (shouldShowOnboarding()) void loadOnboarding();
 const Onboarding = lazy(() => loadOnboarding().then((m) => ({ default: m.Onboarding })));
 import { ToastProvider } from "./ui/index";
 import { AchCelebration } from "./achievements/AchCelebration";
+import { WhatsNewCard } from "./WhatsNewCard";
 import { CityPauseStub } from "./CityPauseStub";
 import { CityPauseBanner } from "./owner/CityPauseBanner";
 import { cityPauseBlocks, cityPauseStaff } from "@/lib/cityPause";
@@ -109,6 +110,7 @@ export function Layout() {
       )}
       {/* новая ступень достижений — после заставки и знакомства, не поверх подсказки раздела */}
       <AchCelebration enabled={!!me && !splash && !onboarding && !hint && !pauseBlocks} />
+      <WhatsNewCard enabled={!!me && !splash && !onboarding && !hint && !pauseBlocks} />
       {pauseBlocks && !splash && (
         <CityPauseStub reason={me?.city_pause_reason} onCheck={() => refetchMe()} />
       )}

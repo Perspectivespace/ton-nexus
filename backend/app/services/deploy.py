@@ -22,6 +22,7 @@ from typing import Any
 import httpx
 
 from app.core.config import settings
+from app.services.releases import parse_commit, strip_repo_branch
 
 JOB_ID_RE = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$")
 TARGETS = {"test"}  # "prod" will be added when /opt/taskbot_prod is set up
@@ -160,6 +161,63 @@ def _git_head(app_dir: Path) -> str | None:
     if not head.startswith("ref: "):
         return head or None
     return _git_ref(app_dir, head[5:])
+
+
+def _clean_subject(subject: str | None, body: str = "") -> str | None:
+    if not subject:
+        return subject
+    parsed = parse_commit(subject, body)
+    return parsed["label"]
+
+
+def public_job(job: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not job:
+        return job
+    out = dict(job)
+    if out.get("to_subject"):
+        out["to_subject"] = _clean_subject(str(out["to_subject"]))
+    commits = []
+    for c in out.get("commits") or []:
+        if isinstance(c, dict):
+            item = dict(c)
+            if item.get("subject"):
+                item["subject"] = _clean_subject(str(item["subject"]))
+            commits.append(item)
+        else:
+            commits.append(c)
+    if "commits" in out:
+        out["commits"] = commits
+    return out
+
+
+def public_deployed(info: dict[str, Any]) -> dict[str, Any]:
+    out = dict(info)
+    if out.get("subject"):
+        out["subject"] = _clean_subject(str(out["subject"]))
+    return out
+
+
+def public_github(gh: dict[str, Any]) -> dict[str, Any]:
+    out = dict(gh)
+    latest = out.get("latest")
+    if isinstance(latest, dict) and latest.get("subject"):
+        latest = dict(latest)
+        latest["subject"] = _clean_subject(str(latest["subject"]))
+        out["latest"] = latest
+    pending = []
+    for c in out.get("pending") or []:
+        if isinstance(c, dict):
+            item = dict(c)
+            if item.get("subject"):
+                item["subject"] = _clean_subject(str(item["subject"]))
+            pending.append(item)
+        else:
+            pending.append(c)
+    out["pending"] = pending
+    err = out.get("github_error")
+    if isinstance(err, str):
+        out["github_error"] = strip_repo_branch(err)
+    return out
 
 
 def deployed_info(target: str) -> dict[str, Any]:

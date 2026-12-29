@@ -6,6 +6,8 @@ import {
   useDeployOverview,
   useDeployRequest,
   useDeployers,
+  useReleaseNotes,
+  useSaveReleaseNotes,
   useSetDeployer,
 } from "@/api/hooks";
 import type { DeployJob, DeployStatus } from "@/api/types";
@@ -285,9 +287,14 @@ export function DeployPanel() {
   const jobs = useDeployJobs();
   const check = useDeployCheck();
   const request = useDeployRequest();
+  const notes = useReleaseNotes();
+  const saveNotes = useSaveReleaseNotes();
   const [openId, setOpenId] = useState<string | null>(null);
   const [force, setForce] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [notesRu, setNotesRu] = useState("");
+  const [notesEn, setNotesEn] = useState("");
+  const notesReady = useRef(false);
   // Шторка подтверждения деплоя (раньше был системный confirm()).
   const [ask, setAsk] = useState(false);
   const toast = useToast();
@@ -295,6 +302,13 @@ export function DeployPanel() {
   const activeId = data?.active?.id ?? null;
   const shownId = activeId ?? openId;
   const prevActive = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!notes.data || notesReady.current) return;
+    setNotesRu(notes.data.notes_ru || "");
+    setNotesEn(notes.data.notes_en || "");
+    notesReady.current = true;
+  }, [notes.data]);
 
   // When a running deploy finishes, keep its card open and refresh history.
   useEffect(() => {
@@ -317,6 +331,7 @@ export function DeployPanel() {
     setAsk(false);
     setMsg(null);
     try {
+      await saveNotes.mutateAsync({ notes_ru: notesRu, notes_en: notesEn });
       const job = await request.mutateAsync({ target: "test", force });
       setOpenId(job.id);
       setForce(false);
@@ -383,6 +398,26 @@ export function DeployPanel() {
           )}
 
           <div className="space-y-3 pt-1">
+            <Field label="Что нового (RU)" hint="Необязательно. Пусто — игроки карточку не увидят. По строке на пункт.">
+              <textarea
+                className="ui-input sans"
+                rows={3}
+                maxLength={800}
+                value={notesRu}
+                disabled={busy}
+                onChange={(e) => setNotesRu(e.target.value)}
+              />
+            </Field>
+            <Field label="Что нового (EN)" hint="Если пусто, английским игрокам покажем русский текст.">
+              <textarea
+                className="ui-input sans"
+                rows={3}
+                maxLength={800}
+                value={notesEn}
+                disabled={busy}
+                onChange={(e) => setNotesEn(e.target.value)}
+              />
+            </Field>
             <Button block disabled={busy || !data.runner_installed} onClick={() => setAsk(true)}>
               {data.active
                 ? "Деплой идёт…"

@@ -656,6 +656,17 @@ export function useReferrals() {
   });
 }
 
+export type PlayerRelease = { number: number; date: string; items: string[] };
+
+export function useReleaseHistory() {
+  return useQuery({
+    queryKey: ["releases", "history"],
+    queryFn: () => api<{ items: PlayerRelease[] }>("/api/v1/releases/history"),
+    retry: false,
+    staleTime: 30_000,
+  });
+}
+
 /** Числа для «Помощи». Ошибка не подменяется умолчаниями — экран тогда молчит про суммы. */
 export function useHelpFacts() {
   return useQuery({
@@ -939,6 +950,25 @@ export function useDeployRequest() {
     mutationFn: (body: { target: "test" | "prod"; force?: boolean }) =>
       api<DeployJob>("/api/v1/admin/deploy", { method: "POST", body: JSON.stringify(body) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["deploy"] }),
+  });
+}
+
+export type ReleaseNotesDraft = { notes_ru: string; notes_en: string };
+
+export function useReleaseNotes(enabled = true) {
+  return useQuery({
+    queryKey: ["deploy", "release-notes"],
+    queryFn: () => api<ReleaseNotesDraft & { last: unknown }>("/api/v1/admin/deploy/release-notes"),
+    enabled,
+  });
+}
+
+export function useSaveReleaseNotes() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ReleaseNotesDraft) =>
+      api<ReleaseNotesDraft>("/api/v1/admin/deploy/release-notes", { method: "PUT", body: JSON.stringify(body) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["deploy", "release-notes"] }),
   });
 }
 

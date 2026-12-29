@@ -9,6 +9,7 @@ from app.models.secret_promo import PromoFailedAttempt, SecretPromoAppearance, S
 from app.models.support_ticket import SupportTicket
 from app.models.task import Task, TaskOwnerAction, TaskProof, TaskPurchase, TaskSubmission
 from app.models.referral import ReferralReward
+from app.models.release import Release
 from app.models.task_report import TaskReport
 from app.models.client_error import ClientError
 from app.models.city_ad import CityAd, CityAdDay, CityAdEvent, CityAdImage, CityAdSpot
@@ -43,6 +44,7 @@ __all__ = [
     "TaskOwnerAction",
     "TaskProof",
     "ReferralReward",
+    "Release",
     "TaskReport",
     "CityAd",
     "CityAdDay",
