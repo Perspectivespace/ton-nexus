@@ -78,6 +78,30 @@ describe("OwnerTaskPanel", () => {
     expect(html).toContain("для следующих покупок");
   });
 
+  it("черновик: плашка почему не активно, без кнопки активации", () => {
+    const html = view({
+      ...S,
+      charged: "0",
+      refundable: "0",
+      pending: 0,
+      task: { ...task, status: "draft", title: "HaizyStudio", filled_slots: 0, total_slots: 400, reward: "0.01" },
+    });
+    expect(html).toContain("Черновик: задание ещё не в ленте");
+    expect(html).toContain("Автор ещё не оплатил бюджет");
+    expect(html).toContain("Без оплаты активировать нельзя");
+    expect(html).toContain("Не хватает только публикации с оплатой бюджета");
+    expect(html).not.toContain("Активировать");
+    expect(html).toContain("Отменить задание");
+  });
+
+  it("черновик с пустой ссылкой называет недостающее поле", () => {
+    const html = view({
+      ...S,
+      task: { ...task, status: "draft", task_type: "visit", target_url: null },
+    });
+    expect(html).toContain("Не заполнено: ссылка");
+  });
+
   it("отменённое — без действий", () => {
     const html = view({ ...S, task: { ...task, status: "cancelled" } });
     expect(html).toContain("отменено");

@@ -22,7 +22,7 @@ export function OwnerShell({
 }) {
   useScreenBack(back);
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 max-w-full space-y-5">
       <ScreenHeader eyebrow={eyebrow} title={title} action={status} />
       {children}
       <BackLink to={back} />

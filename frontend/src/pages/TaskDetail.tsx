@@ -105,13 +105,14 @@ export function TaskDetail() {
   const proofAllowed = proofRequired || task.task_type === "visit" || task.task_type === "campaign";
   const proofErr = proofFileError(proofFile);
   const sending = submit.isPending || upload.isPending;
+  const ownerDraft = !!me?.is_owner && task.status === "draft";
   const submitBlocked =
     sending ||
     !!proofErr ||
     (proofRequired ? !proofFile : !proofText.trim() && !proofUrl.trim() && !proofFile);
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 max-w-full space-y-5">
       <ScreenHeader
         eyebrow={t("task.title")}
         title={task.title}
@@ -144,7 +145,7 @@ export function TaskDetail() {
 
         <div>
           <p className="eyebrow mb-2">{t("task.brief")}</p>
-          <p className="text-[14px] leading-relaxed whitespace-pre-wrap">{task.description}</p>
+          <p className="text-[14px] leading-relaxed whitespace-pre-wrap break-words">{task.description}</p>
         </div>
 
         {task.target_url && (
@@ -178,7 +179,7 @@ export function TaskDetail() {
 
       {me?.is_owner && <OwnerTaskPanel taskId={task.id} />}
 
-      {me && !isOwn && (
+      {me && !isOwn && !ownerDraft && (
         <div className="ui-cut p-4">
           {reported ? (
             <p className="text-[13px] leading-relaxed text-[var(--text-dim)]">{t("task.reportSent")}</p>
@@ -205,7 +206,7 @@ export function TaskDetail() {
         }}
       />
 
-      {!isPartnerTask && (
+      {!isPartnerTask && !ownerDraft && (
         <div className="ui-cut space-y-4 p-5">
           <div className="flex items-center justify-between">
             <p className="eyebrow">{t("task.submission")}</p>

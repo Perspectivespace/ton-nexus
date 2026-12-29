@@ -18,10 +18,10 @@ const TASK = {
   reward: "0.0200",
   total_slots: 10,
   filled_slots: 1,
-  status: "active",
+  status: "active" as string,
   min_level: 1,
   xp_reward: 5,
-  creator_id: 9,
+  creator_id: 9 as number,
   my_status: null as string | null,
 };
 
@@ -39,6 +39,26 @@ vi.mock("@/api/hooks", () => ({
   useTaskSubmit: () => ({ mutateAsync: vi.fn(), isPending: false, isSuccess: false, isError: false, error: null }),
   useTaskBuy: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false, error: null, data: null }),
   useProofUpload: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false, error: null }),
+  useOwnerTaskSummary: () => ({
+    data: {
+      task: TASK,
+      pending: 0,
+      paid_out: "0",
+      creator_payout: "0",
+      creator_commission: "0",
+      platform_payout: "0",
+      charged: "0",
+      refundable: "0",
+      commission_bp: 1000,
+      log: [],
+    },
+    refetch: vi.fn(),
+  }),
+  useOwnerCancel: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useOwnerViolation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useOwnerAddSlots: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useOwnerPrice: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useTaskUpdate: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 import { TaskDetail } from "./TaskDetail";
@@ -51,6 +71,9 @@ beforeEach(() => {
   sessionStorage.clear();
   m.me = { id: 1, is_owner: false, level: 3 };
   TASK.my_status = null;
+  TASK.status = "active";
+  TASK.creator_id = 9;
+  TASK.title = "Подпишись на канал";
   el = document.createElement("div");
   document.body.appendChild(el);
   root = createRoot(el);
@@ -109,5 +132,20 @@ describe("TaskDetail — статус своей заявки", () => {
     await mount();
     expect(el.textContent).toContain("Выполнено");
     expect(el.textContent).not.toContain("Сдать на проверку");
+  });
+});
+
+describe("TaskDetail — черновик у владельца", () => {
+  it("показывает плашку и прячет сдачу и жалобу", async () => {
+    m.me = { id: 1, is_owner: true, level: 3 };
+    TASK.status = "draft";
+    TASK.title = "HaizyStudio";
+    await mount();
+    expect(el.textContent).toContain("Черновик: задание ещё не в ленте");
+    expect(el.textContent).toContain("Автор ещё не оплатил бюджет");
+    expect(el.textContent).not.toContain("Задание неактивно");
+    expect(el.textContent).not.toContain("Пожаловаться");
+    expect(el.textContent).not.toContain("Активировать");
+    expect(el.querySelector("[data-testid=owner-draft-note]")).toBeTruthy();
   });
 });

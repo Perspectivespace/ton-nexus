@@ -70,7 +70,7 @@ body {
 .app-shell > * { position: relative; z-index: 1; }
 .app-shell > .city { position: fixed; z-index: 0; }
 .app-shell > .ui-dock { position: fixed; z-index: 20; }
-.app-stage { position: relative; }
+.app-stage { position: relative; min-width: 0; max-width: 100%; overflow-x: clip; }
 
 .eyebrow {
   font-family: var(--f-display);

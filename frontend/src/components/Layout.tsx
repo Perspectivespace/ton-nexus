@@ -97,7 +97,7 @@ export function Layout() {
         <AppHeader />
         {pauseStaff && me && <CityPauseBanner me={me} />}
         {/* 10.5rem: последняя строка выше круга «Игры» и выше подложки дока (deep ≈ 148 px). safe-area входит в отступ. */}
-        <main className={`app-stage mx-auto w-full max-w-lg flex-1 px-4 pt-4 ${dock ? "pb-[calc(10.5rem+var(--safe-b,0px))]" : "pb-[calc(32px+var(--safe-b,0px))]"}`}>
+        <main className={`app-stage mx-auto w-full min-w-0 max-w-lg flex-1 px-4 pt-4 ${dock ? "pb-[calc(10.5rem+var(--safe-b,0px))]" : "pb-[calc(32px+var(--safe-b,0px))]"}`}>
           <Outlet />
         </main>
         {dock && !pauseBlocks && <Nav />}
