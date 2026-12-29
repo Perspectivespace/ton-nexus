@@ -138,6 +138,7 @@ EN: dict[str, str] = {
     "Тип «Переход» нельзя сменить.": "The Visit type can't be changed.",
     "После публикации награду можно только повысить.": "After publishing, the reward can only go up.",
     "После публикации число мест можно только увеличить.": "After publishing, slots can only be added.",
+    "Опубликовать черновик может только его автор.": "Only the draft author can publish it.",
     "«Партнёрскую услугу» публикует только владелец": "Only the owner publishes a Partner service",
     "продажи закончились — увеличьте число продаж": "sold out, add more sales",
     "Бюджет задания не покрывает оставшиеся места — возобновить нельзя. Обратитесь к администратору.": "The task budget doesn't cover the remaining slots, so it can't be resumed. Contact an admin.",
