@@ -60,18 +60,95 @@ def _weighted_choice(weights: dict[str, float]) -> str:
     return items[-1][0]
 
 
+def stability_relief_bp(stability: int, decay: int) -> int:
+    """Смягчение снижения шанса: 10 bp за уровень Стабильности выше 1, не больше половины decay."""
+    return min(decay // 2, max(0, (stability - 1) * 10))
+
+
+def stability_effect_ceiling_level(decay: int) -> int:
+    """Уровень Стабильности, на котором relief перестаёт расти."""
+    max_relief = max(0, decay // 2)
+    if max_relief <= 0:
+        return 1
+    return 1 + (max_relief + 9) // 10
+
+
+def success_chance_bp(
+    *,
+    base: int,
+    floor: int,
+    decay: int,
+    stat_level: int,
+    stability: int,
+    success_boost_bp: int,
+) -> int:
+    relief = stability_relief_bp(stability, decay)
+    effective_decay = max(0, decay - relief)
+    bp = base - effective_decay * (stat_level - 1) + int(success_boost_bp or 0)
+    return max(floor, min(9500, bp))
+
+
 async def preview_success_bp(
     session: AsyncSession, miner: Miner, upgrade_type: str, user: User
 ) -> int:
     conf = await get_setting(session, "upgrade_success_base_bp")
-    base = int(conf["base"])
-    floor = int(conf["min"])
     decay = int((await get_setting(session, "upgrade_success_decay_per_level_bp"))["decay"])
-    level = getattr(miner, STAT_ATTR[upgrade_type])
-    stability_relief = min(decay // 2, (miner.stability - 1) * 10)
-    effective_decay = max(0, decay - stability_relief)
-    bp = base - effective_decay * (level - 1) + int(user.success_boost_bp or 0)
-    return max(floor, min(9500, bp))
+    return success_chance_bp(
+        base=int(conf["base"]),
+        floor=int(conf["min"]),
+        decay=decay,
+        stat_level=getattr(miner, STAT_ATTR[upgrade_type]),
+        stability=miner.stability,
+        success_boost_bp=int(user.success_boost_bp or 0),
+    )
+
+
+async def resolve_upgrade_weights(
+    session: AsyncSession,
+    miner: Miner,
+    *,
+    use_focus_on: str | None = None,
+    block_type: str | None = None,
+) -> dict[str, float]:
+    """Веса колеса типа: настройки, Запрет, Фокус, обнуление статов на потолке."""
+    weights = dict((await get_setting(session, "upgrade_type_weights")))
+    weights = {k: float(v) for k, v in weights.items() if k in UPGRADE_TYPES}
+
+    if block_type:
+        if block_type not in UPGRADE_TYPES:
+            raise UpgradeError("invalid block_type")
+        weights.pop(block_type, None)
+
+    if use_focus_on:
+        if use_focus_on not in UPGRADE_TYPES:
+            raise UpgradeError("invalid focus type")
+        if use_focus_on in weights:
+            mult = float((await get_setting(session, "focus_weight_bonus"))["multiplier"])
+            weights[use_focus_on] = weights[use_focus_on] * mult
+
+    caps = await get_setting(session, "soft_caps")
+    for t in list(weights.keys()):
+        level = getattr(miner, STAT_ATTR[t])
+        cap = int(caps.get(t, 99))
+        if level >= cap:
+            weights[t] = 0
+    return weights
+
+
+def drop_chance_bp(weights: dict[str, float]) -> dict[str, int]:
+    """Шансы выпадения в bp; при ненулевой сумме весов сумма шансов = 10000."""
+    out = {k: 0 for k in UPGRADE_TYPES}
+    positive = {k: max(0.0, float(weights.get(k, 0.0))) for k in UPGRADE_TYPES}
+    total = sum(positive.values())
+    if total <= 0:
+        return out
+    raw = {k: positive[k] / total * 10000 for k in UPGRADE_TYPES}
+    rounded = {k: int(round(raw[k])) for k in UPGRADE_TYPES}
+    drift = 10000 - sum(rounded.values())
+    if drift != 0:
+        key = max(UPGRADE_TYPES, key=lambda k: (rounded[k], raw[k], k))
+        rounded[key] += drift
+    return rounded
 
 
 async def attempt_upgrade(
@@ -100,15 +177,11 @@ async def attempt_upgrade(
     used_focus = False
     used_block = None
 
-    weights = dict((await get_setting(session, "upgrade_type_weights")))
-    weights = {k: float(v) for k, v in weights.items() if k in UPGRADE_TYPES}
-
     if block_type:
         if block_type not in UPGRADE_TYPES:
             raise UpgradeError("invalid block_type")
         if user.block_tokens < 1:
             raise UpgradeError("no block tokens")
-        weights.pop(block_type, None)
         user.block_tokens -= 1
         used_block = block_type
 
@@ -117,18 +190,12 @@ async def attempt_upgrade(
             raise UpgradeError("invalid focus type")
         if user.focus_tokens < 1:
             raise UpgradeError("no focus tokens")
-        mult = float((await get_setting(session, "focus_weight_bonus"))["multiplier"])
-        if use_focus_on in weights:
-            weights[use_focus_on] = weights[use_focus_on] * mult
         user.focus_tokens -= 1
         used_focus = True
 
-    caps = await get_setting(session, "soft_caps")
-    for t in list(weights.keys()):
-        level = getattr(miner, STAT_ATTR[t])
-        cap = int(caps.get(t, 99))
-        if level >= cap:
-            weights[t] = 0
+    weights = await resolve_upgrade_weights(
+        session, miner, use_focus_on=use_focus_on, block_type=block_type
+    )
 
     if sum(weights.values()) <= 0:
         raise SoftCapError("all stats at soft-cap")

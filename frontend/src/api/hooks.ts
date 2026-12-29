@@ -14,6 +14,7 @@ import type {
   UserSearchRow,
   MeOut,
   MinerOut,
+  MinerUpgradePreviewOut,
   TaskOut,
   TowerFinish,
   TowerStart,
@@ -69,6 +70,27 @@ export function useMiner(opts?: { fresh?: boolean }) {
     queryFn: () => api<MinerOut>("/api/v1/miner"),
     // fresh — перезапросить при открытии экрана (цена попытки могла измениться в настройках экономики)
     ...(opts?.fresh ? { refetchOnMount: "always" as const } : {}),
+  });
+}
+
+/** Предпросмотр статов и шансов. Экраны пока не вызывают — шаг 2 наглядности. */
+export function useMinerUpgradePreview(opts?: {
+  use_focus_on?: string | null;
+  block_type?: string | null;
+  enabled?: boolean;
+}) {
+  const focus = opts?.use_focus_on ?? null;
+  const block = opts?.block_type ?? null;
+  return useQuery({
+    queryKey: ["miner", "upgrade-preview", focus, block],
+    queryFn: () => {
+      const q = new URLSearchParams();
+      if (focus) q.set("use_focus_on", focus);
+      if (block) q.set("block_type", block);
+      const qs = q.toString();
+      return api<MinerUpgradePreviewOut>(`/api/v1/miner/upgrade-preview${qs ? `?${qs}` : ""}`);
+    },
+    enabled: opts?.enabled ?? false,
   });
 }
 

@@ -21,6 +21,40 @@ export type MinerOut = {
   luck_max_pct?: number;
 };
 
+export type MinerStatKey = "power" | "capacity" | "acceleration" | "luck" | "stability";
+
+export type MinerStatEffect = {
+  ton_per_hour?: string;
+  multiplier?: string;
+  ton_per_cycle?: string;
+  cycle_hours?: number;
+  min_bp?: number;
+  max_bp?: number;
+  relief_bp?: number;
+  effect_ceiling_level?: number;
+};
+
+export type MinerStatPreview = {
+  key: MinerStatKey;
+  level: number;
+  cap: number;
+  at_cap: boolean;
+  effect: MinerStatEffect;
+  next_effect: MinerStatEffect | null;
+  drop_chance_bp: number;
+  success_chance_bp: number;
+};
+
+/** Предпросмотр эффектов и шансов усиления. Нет у старого сервера. */
+export type MinerUpgradePreviewOut = {
+  upgrade_cost: string;
+  focus_tokens: number;
+  block_tokens: number;
+  success_boost_bp: number;
+  expected_success_bp: number;
+  stats: MinerStatPreview[];
+};
+
 export type MeOut = {
   id: number;
   telegram_id: number;
