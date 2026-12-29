@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, ApiError } from "./client";
+import { api, apiUpload, ApiError } from "./client";
 import { setLang } from "@/i18n/core";
 import * as toastMod from "@/components/ui/Toast";
 
@@ -70,5 +70,65 @@ describe("api 429 rate_limited handling", () => {
       message: "Подождите 3 минуты перед новым обращением",
     });
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("api 413 Request Entity Too Large", () => {
+  const origFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    setLang("ru");
+  });
+
+  afterEach(() => {
+    globalThis.fetch = origFetch;
+    vi.restoreAllMocks();
+  });
+
+  it("nginx 413 без JSON — человеческий текст, без сырой строки", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response("<html>413 Request Entity Too Large</html>", {
+        status: 413,
+        statusText: "Request Entity Too Large",
+        headers: { "Content-Type": "text/html" },
+      }),
+    );
+
+    let err: unknown;
+    try {
+      await apiUpload("/api/v1/tasks/1/proof-upload", new Blob(["x"], { type: "image/png" }));
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(413);
+    expect((err as ApiError).message).toBe("Файл слишком большой, попробуй другой скриншот");
+    expect((err as ApiError).message).not.toMatch(/Request Entity Too Large/i);
+  });
+
+  it("413 на английском", async () => {
+    setLang("en");
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response("Request Entity Too Large", {
+        status: 413,
+        statusText: "Request Entity Too Large",
+      }),
+    );
+    await expect(api("/api/v1/tasks/1/submit", { method: "POST" })).rejects.toMatchObject({
+      status: 413,
+      message: "File is too large, try another screenshot",
+    });
+  });
+
+  it("сырой Request Entity Too Large не проходит даже без статуса 413", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ detail: "Request Entity Too Large" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    await expect(api("/api/v1/me")).rejects.toMatchObject({
+      message: "Файл слишком большой, попробуй другой скриншот",
+    });
   });
 });

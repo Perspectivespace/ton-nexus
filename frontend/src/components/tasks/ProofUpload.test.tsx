@@ -26,6 +26,7 @@ describe("ProofUpload", () => {
     expect(html).toContain('accept="image/png,image/jpeg,image/webp"');
     expect(html).toContain("обязательно");
     expect(html).toContain("Выбрать скриншот");
+    expect(html).toContain("скриншот сожмётся сам");
     expect(html).toContain("24 ч");
     expect(renderToStaticMarkup(<ProofUpload file={null} onChange={noop} required={false} />)).toContain("по желанию");
   });

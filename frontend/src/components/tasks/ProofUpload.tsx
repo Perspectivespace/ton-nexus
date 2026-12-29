@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useProofImage } from "@/api/hooks";
 import { StatusPill } from "@/components/ui";
+import { compressImageForUpload, IMAGE_INPUT_MAX_BYTES } from "@/lib/compressImage";
 import { t } from "@/i18n";
 
 export const PROOF_MAX_BYTES = 5 * 1024 * 1024;
@@ -20,7 +21,7 @@ export function fmtSize(n: number): string {
   return n >= 1024 * 1024 ? t("proof.mb", { v: (n / 1024 / 1024).toFixed(1) }) : t("proof.kb", { n: Math.max(1, Math.round(n / 1024)) });
 }
 
-/** Шаг «скриншот» при сдаче задания: выбор файла, превью, проверка размера/типа. */
+/** Шаг «скриншот» при сдаче задания: выбор файла, сжатие, превью, проверка размера/типа. */
 export function ProofUpload({
   file,
   onChange,
@@ -35,7 +36,9 @@ export function ProofUpload({
   const inputId = useId();
   const ref = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const err = proofFileError(file);
+  const [prepErr, setPrepErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const err = prepErr || proofFileError(file);
 
   useEffect(() => {
     if (!file || err) {
@@ -46,6 +49,45 @@ export function ProofUpload({
     setPreview(u);
     return () => URL.revokeObjectURL(u);
   }, [file, err]);
+
+  async function pick(raw: File | null) {
+    setPrepErr(null);
+    if (!raw) {
+      onChange(null);
+      return;
+    }
+    if (!OK_TYPES.includes(raw.type)) {
+      onChange(null);
+      setPrepErr(t("proof.needImage"));
+      return;
+    }
+    if (raw.size <= 0) {
+      onChange(null);
+      setPrepErr(t("proof.empty"));
+      return;
+    }
+    if (raw.size > IMAGE_INPUT_MAX_BYTES) {
+      onChange(null);
+      setPrepErr(t("proof.stillTooBig"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const ready = await compressImageForUpload(raw, { tooLargeMessage: t("proof.stillTooBig") });
+      const bad = proofFileError(ready);
+      if (bad) {
+        onChange(null);
+        setPrepErr(bad);
+        return;
+      }
+      onChange(ready);
+    } catch {
+      onChange(null);
+      setPrepErr(t("proof.stillTooBig"));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <div className="space-y-2" data-testid="proof-upload">
@@ -62,9 +104,9 @@ export function ProofUpload({
         type="file"
         accept={PROOF_ACCEPT}
         className="sr-only"
-        disabled={disabled}
+        disabled={disabled || busy}
         onChange={(e) => {
-          onChange(e.target.files?.[0] ?? null);
+          void pick(e.target.files?.[0] ?? null);
           e.target.value = "";
         }}
       />
@@ -75,7 +117,7 @@ export function ProofUpload({
             <span className="min-w-0 truncate font-mono text-[11px] text-[var(--text-dim)]">
               {fmtSize(file.size)} · {file.type.replace("image/", "").toUpperCase()}
             </span>
-            <button type="button" className="ui-btn secondary sm" disabled={disabled} onClick={() => onChange(null)}>
+            <button type="button" className="ui-btn secondary sm" disabled={disabled || busy} onClick={() => onChange(null)}>
               {t("proof.remove")}</button>
           </div>
         </div>
@@ -83,10 +125,10 @@ export function ProofUpload({
         <button
           type="button"
           className="proof-drop"
-          disabled={disabled}
+          disabled={disabled || busy}
           onClick={() => ref.current?.click()}
         >
-          <span className="text-[14px] font-semibold">{t("proof.pick")}</span>
+          <span className="text-[14px] font-semibold">{busy ? t("proof.compressing") : t("proof.pick")}</span>
           <span className="text-[12px] text-[var(--text-dim)]">{t("proof.formats")}</span>
         </button>
       )}

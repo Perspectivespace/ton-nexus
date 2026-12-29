@@ -59,6 +59,7 @@ export const common = {
   "ui.copied": "Скопировано",
   "ui.error": "Ошибка",
   "ui.rateLimited": "Слишком часто, подожди {s} с",
+  "ui.fileTooLarge": "Файл слишком большой, попробуй другой скриншот",
   "ui.hide": "Скрыть",
   "ui.copy": "Скопировать",
   "stat.power": "Мощность",
