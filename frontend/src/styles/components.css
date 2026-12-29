@@ -87,6 +87,7 @@ html[data-theme="light"]:not(.in-bld) .on-city .brand-pair > .b-light { display:
 .ui-cut {
   --c: var(--cut-m); --edge: var(--edge-1); --fill: var(--mat-1); --bevel: var(--bevel-1);
   position: relative; isolation: isolate; background: var(--edge); clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)));
+  min-width: 0; max-width: 100%;
 }
 .ui-cut::before {
   content: ""; position: absolute; inset: 1px; z-index: -1; pointer-events: none;
@@ -119,7 +120,7 @@ html[data-theme="light"]:is([data-city-phase="night"], [data-city-phase="dusk"])
 }
 
 /* тень-подложка без filter (п. 3.5) */
-.ui-lift { position: relative; isolation: isolate; }
+.ui-lift { position: relative; isolation: isolate; min-width: 0; max-width: 100%; }
 /* подложка в щелях и срезах плит — иначе вывески города читаются между панелями. Без backdrop-filter. */
 .ui-lift::after {
   content: ""; position: absolute; z-index: -1; pointer-events: none;
@@ -186,7 +187,7 @@ html { --gap-plate: rgba(8, 10, 17, .82); }
 /* —— Типографика —— */
 .ui-label { font: 600 11px/16px var(--f-display); font-stretch: 75%; letter-spacing: .14em; text-transform: uppercase; color: var(--text-2); }
 .ui-sys { font: 500 11px/16px var(--f-mono); letter-spacing: .06em; color: var(--text-2); }
-.ui-title { font: 700 24px/28px var(--f-display); font-stretch: 85%; letter-spacing: .01em; color: var(--text); }
+.ui-title { font: 700 24px/28px var(--f-display); font-stretch: 85%; letter-spacing: .01em; color: var(--text); overflow-wrap: anywhere; }
 .ui-h { font: 600 17px/24px var(--f-sans); color: var(--text); }
 .ui-sec { font: 400 13px/20px var(--f-sans); color: var(--text-2); }
 
@@ -290,8 +291,8 @@ html { --gap-plate: rgba(8, 10, 17, .82); }
 .ui-stat.blocked .k, .ui-stat.blocked .p { color: var(--magenta); }
 
 /* —— Строки списка —— */
-.ui-list { padding: 0; }
-.ui-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 12px 16px; position: relative; color: inherit; text-decoration: none; width: 100%; background: none; border: 0; text-align: left; font: inherit; cursor: pointer; }
+.ui-list { padding: 0; min-width: 0; max-width: 100%; }
+.ui-row { display: flex; align-items: center; gap: 12px; min-height: 60px; min-width: 0; max-width: 100%; padding: 12px 16px; position: relative; color: inherit; text-decoration: none; width: 100%; background: none; border: 0; text-align: left; font: inherit; cursor: pointer; }
 .ui-row.static { cursor: default; }
 .ui-row + .ui-row::before { content: ""; position: absolute; left: 64px; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, var(--line-strong), var(--line) 60%, transparent); }
 .ui-row.noicon + .ui-row.noicon::before { left: 16px; }
@@ -306,22 +307,23 @@ html { --gap-plate: rgba(8, 10, 17, .82); }
 [data-theme="light"] .ui-row .ic.magenta { background: var(--magenta-soft); }
 [data-theme="light"] .ui-row .ic.muted { background: var(--surface-3); }
 .ui-row .main { flex: 1; min-width: 0; }
-.ui-row .ttl { font: 500 15px/20px var(--f-sans); color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.ui-row .ttl { font: 500 15px/20px var(--f-sans); color: var(--text); overflow: hidden; overflow-wrap: anywhere; white-space: normal; }
+.ui-row .ui-tag { flex: none; }
 .ui-row .sub { font: 400 13px/18px var(--f-sans); color: var(--text-2); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .ui-row .val { font: 500 15px var(--f-mono); font-variant-numeric: tabular-nums; color: var(--text); text-align: right; white-space: nowrap; }
 .ui-row .val.neon { color: var(--neon); } .ui-row .val.amber { color: var(--amber); } .ui-row .val.magenta { color: var(--magenta); }
 .ui-row .chev { color: var(--text-3); flex: none; }
 
 /* —— Вкладки (п. 7) —— */
-.ui-tabs { --c: 10px; display: flex; gap: 4px; padding: 4px; position: relative; isolation: isolate; background: var(--edge-0); clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c))); }
+.ui-tabs { --c: 10px; display: flex; gap: 4px; padding: 4px; position: relative; isolation: isolate; background: var(--edge-0); clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c))); min-width: 0; max-width: 100%; }
 .ui-tabs::before { content: ""; position: absolute; inset: 1px; z-index: -1; background: var(--mat-0); box-shadow: var(--bevel-0); clip-path: polygon(0 0, calc(100% - var(--c) + .5px) 0, 100% calc(var(--c) - .5px), 100% 100%, calc(var(--c) - .5px) 100%, 0 calc(100% - var(--c) + .5px)); }
 .ui-tab { --c: 7px; flex: 1; min-width: 0; height: 44px; padding: 0 6px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; white-space: nowrap;
   font: 700 13px var(--f-display); font-stretch: 80%; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c))); position: relative; }
 .ui-tab[aria-selected="true"] { color: var(--neon-ink); background: var(--btn-primary); box-shadow: var(--btn-primary-bevel); }
 .ui-tab:focus-visible, .ui-segline button:focus-visible { outline: 2px solid var(--neon); outline-offset: -2px; }
-.ui-segline { display: flex; gap: 20px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.ui-segline { display: flex; gap: 20px; border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; min-width: 0; max-width: 100%; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 .ui-segline::-webkit-scrollbar { display: none; }
-.ui-segline button { padding: 10px 0; border: 0; background: none; cursor: pointer; white-space: nowrap; flex: none;
+.ui-segline button { padding: 10px 0; min-height: 44px; border: 0; background: none; cursor: pointer; white-space: nowrap; flex: none;
   font: 700 13px var(--f-display); font-stretch: 80%; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); position: relative; }
 .ui-segline button[aria-selected="true"] { color: var(--text); }
 .ui-segline button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--neon-core); box-shadow: 0 0 8px var(--neon); }
@@ -907,8 +909,14 @@ button.ui-stat.scan:disabled { opacity: 1; }
 /* 6 разделов (с «Достижениями») в строку на 360–420px не влезают: сетка 3×2, кегль чуть мельче */
 @media (max-width: 420px) {
   .ow-tabs .ui-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ow-tabs .ui-tab { height: 40px; padding: 0 2px; font-size: 12px; letter-spacing: .04em; }
+  .ow-tabs .ui-tab { height: 44px; padding: 0 2px; font-size: 12px; letter-spacing: .04em; }
 }
+.ow-tabs, .ow-task-filters { min-width: 0; max-width: 100%; }
+.ow-draft-note { padding: 12px 14px; box-shadow: inset 2px 0 0 var(--amber); background: var(--amber-soft);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut-s)), calc(100% - var(--cut-s)) 100%, 0 100%); }
+.ow-draft-note p + p, .ow-draft-note ul { margin-top: 6px; }
+.ow-draft-note ul { margin: 6px 0 0; padding-left: 1.1em; }
+.ow-draft-note li { overflow-wrap: anywhere; }
 
 /* Кабинет → «Достижения»: таблица ступеней ветки (порог · TON · XP · вкл · убрать) */
 .ach-ow-title { margin: 0; font: 700 16px/20px var(--f-display); color: var(--text); }

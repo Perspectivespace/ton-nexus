@@ -31,6 +31,7 @@ const STAFF = [
   "components/SettingEditor.tsx",
   "components/TowerPrizesAdmin.tsx",
   "components/tasks/OwnerTaskPanel.tsx",
+  "lib/ownerDraft.ts", // плашка черновика в карточке задания — только кабинет владельца
   "lib/settingsMeta.ts",
   "lib/fpsMeter.ts", // диагностическая плашка FPS для команды
   "components/WorkArea.tsx", // «Управление» в Профиле — только команде

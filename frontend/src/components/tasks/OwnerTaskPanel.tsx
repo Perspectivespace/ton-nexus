@@ -11,6 +11,7 @@ import {
   type OwnerTaskSummary,
 } from "@/api/hooks";
 import { Button, Field, Readout, Sheet, StatusPill, Tabs, useToast } from "@/components/ui";
+import { draftMissingFields, draftOwnerBody, draftOwnerTitle } from "@/lib/ownerDraft";
 
 const FINAL = ["cancelled", "closed"];
 
@@ -115,15 +116,37 @@ export function OwnerTaskPanelView({
   const removed = summary.log.some((a) => a.action === "remove_for_violation" && !a.mode);
   const reasonLeft = 500 - reason.trim().length;
 
+  const draft = t.status === "draft";
+  const missing = draft ? draftMissingFields(t) : [];
+
   return (
-    <div className="ui-cut space-y-4 p-5" data-testid="owner-panel">
-      <div className="flex items-center justify-between">
+    <div className="ui-cut min-w-0 max-w-full space-y-4 p-5" data-testid="owner-panel">
+      <div className="flex min-w-0 items-center justify-between gap-2">
         <p className="eyebrow">Управление</p>
         <StatusPill tone={final ? "neutral" : "live"}>владелец</StatusPill>
       </div>
 
+      {draft && (
+        <div className="ow-draft-note" data-testid="owner-draft-note">
+          <p className="text-[14px] font-medium leading-snug text-[var(--text)]">{draftOwnerTitle()}</p>
+          <p className="text-[13px] leading-relaxed text-[var(--text-2)]">{draftOwnerBody(t)}</p>
+          {missing.length > 0 ? (
+            <ul className="text-[13px] leading-relaxed text-[var(--text-2)]">
+              {missing.map((field) => (
+                <li key={field}>Не заполнено: {field}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-[13px] leading-relaxed text-[var(--text-2)]">
+              Обязательные поля карточки заполнены. Не хватает только публикации
+              {isPartner ? "." : " с оплатой бюджета."}
+            </p>
+          )}
+        </div>
+      )}
+
       {!isPartner && (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid min-w-0 grid-cols-2 gap-3">
           <Readout label="Оплатил создатель" value={ton(summary.charged)} unit="TON" />
           <Readout label="Выплачено" value={ton(summary.paid_out)} unit="TON" />
           <Readout label="На проверке" value={String(summary.pending)} hint="заявок" />
@@ -139,9 +162,9 @@ export function OwnerTaskPanelView({
         <>
           <div className="space-y-2">
             <p className="ui-label">{isPartner ? "Добавить продажи" : "Добавить выполнения"}</p>
-            <div className="grid grid-cols-[1fr_auto] gap-2">
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2">
               <input
-                className="ui-input"
+                className="ui-input min-w-0"
                 inputMode="numeric"
                 aria-label="Сколько добавить"
                 value={count}
@@ -175,9 +198,9 @@ export function OwnerTaskPanelView({
 
           <div className="space-y-2">
             <p className="ui-label">{isPartner ? "Цена для покупателя" : "Награда за выполнение"}</p>
-            <div className="grid grid-cols-[1fr_auto] gap-2">
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2">
               <input
-                className="ui-input"
+                className="ui-input min-w-0"
                 inputMode="decimal"
                 aria-label="Новая цена, TON"
                 value={price}
