@@ -56,9 +56,9 @@ export function effectNowLabel(
   return `${labels.relief} ${pctFmt(relief)}`;
 }
 
-export function schemaValue(stat: MinerStatPreview, labels: { tonPerHour: string; tonPerCycle: string; hours: string; noSpread: string; success: string }): string {
+export function schemaValue(stat: MinerStatPreview, labels: { tonPerHour: string; hours: string; noSpread: string; success: string }): string {
   if (stat.key === "power") return `${formatTonAmount(stat.effect.ton_per_hour)} ${labels.tonPerHour}`;
-  if (stat.key === "capacity") return `${formatTonAmount(stat.effect.ton_per_cycle)} ${labels.tonPerCycle}`;
+  if (stat.key === "capacity") return `${formatTonAmount(stat.effect.ton_per_cycle)} TON`;
   if (stat.key === "acceleration") return `${formatHours(stat.effect.cycle_hours)} ${labels.hours}`;
   if (stat.key === "luck") return luckSpreadLabel(stat.effect, labels.noSpread);
   const relief = (stat.effect.relief_bp ?? 0) / 100;
@@ -69,4 +69,35 @@ export function schemaValue(stat: MinerStatPreview, labels: { tonPerHour: string
 export function levelFill(level: number, cap: number): number {
   if (cap <= 0) return 0;
   return Math.max(0, Math.min(1, level / cap));
+}
+
+/** Эффект «было → стало» после успешного усиления. Берём снимок preview до попытки. */
+export function effectBeforeAfter(
+  key: MinerStatKey,
+  before: MinerStatEffect,
+  after: MinerStatEffect,
+  labels: {
+    tonPerHour: string;
+    tonPerCycle: string;
+    hours: string;
+    noSpread: string;
+    relief: string;
+    perCycle: string;
+  },
+): string {
+  if (key === "power") {
+    return `${formatTonAmount(before.ton_per_hour)} → ${formatTonAmount(after.ton_per_hour)} ${labels.tonPerHour}`;
+  }
+  if (key === "capacity") {
+    return `${pctFmt(capacityBonusPct(before))} → ${pctFmt(capacityBonusPct(after))} ${labels.perCycle}, ${formatTonAmount(before.ton_per_cycle)} → ${formatTonAmount(after.ton_per_cycle)} ${labels.tonPerCycle}`;
+  }
+  if (key === "acceleration") {
+    return `${formatHours(before.cycle_hours)} → ${formatHours(after.cycle_hours)} ${labels.hours}`;
+  }
+  if (key === "luck") {
+    return `${luckSpreadLabel(before, labels.noSpread)} → ${luckSpreadLabel(after, labels.noSpread)}`;
+  }
+  const a = (before.relief_bp ?? 0) / 100;
+  const b = (after.relief_bp ?? 0) / 100;
+  return `${labels.relief} ${pctFmt(a)} → ${pctFmt(b)}`;
 }

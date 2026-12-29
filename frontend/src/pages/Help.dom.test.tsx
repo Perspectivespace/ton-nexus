@@ -46,12 +46,12 @@ afterEach(() => {
   setLang("ru");
 });
 
-const mount = (f: HelpFacts = facts) =>
+const mount = (f: HelpFacts = facts, extra: { minerPreview?: import("@/api/types").MinerUpgradePreviewOut; wheel?: import("@/api/hooks").WheelStatus } = {}) =>
   act(() =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
-          <HelpView status="ready" facts={f} ambassador={false} lang="ru" />
+          <HelpView status="ready" facts={f} ambassador={false} lang="ru" minerPreview={extra.minerPreview} wheel={extra.wheel} />
         </MemoryRouter>
       </QueryClientProvider>,
     ),
@@ -130,6 +130,9 @@ describe("Помощь — аккордеон", () => {
     expect(m).toContain("60%");
     expect(m).toContain("День 1");
     expect(m).toContain("0.028");
+    expect(m).toContain("Фокус: выбранный параметр выпадает вдвое чаще");
+    expect(m).toContain("Запрет: выбранный параметр не выпадет");
+    expect(m).toContain("7-й день");
 
     act(() => head("tasks").click());
     expect(body("tasks").textContent).toContain("Пожаловаться");
@@ -155,6 +158,44 @@ describe("Помощь — аккордеон", () => {
     act(() => head("tasks").click());
     expect(body("tasks").textContent).toContain("Report");
     expect(body("tasks").textContent).toContain("Moderators");
+  });
+
+  it("майнер: схема с живыми числами игрока", () => {
+    setLang("ru");
+    mount(facts, {
+      minerPreview: {
+        upgrade_cost: "0.02",
+        focus_tokens: 1,
+        block_tokens: 0,
+        success_boost_bp: 0,
+        expected_success_bp: 7500,
+        stats: [
+          { key: "power", level: 2, cap: 5, at_cap: false, effect: { ton_per_hour: "0.00018" }, next_effect: { ton_per_hour: "0.00022" }, drop_chance_bp: 4750, success_chance_bp: 7500 },
+          { key: "capacity", level: 3, cap: 6, at_cap: false, effect: { multiplier: "1.20", ton_per_cycle: "0.0024" }, next_effect: { multiplier: "1.30", ton_per_cycle: "0.0026" }, drop_chance_bp: 4750, success_chance_bp: 7400 },
+          { key: "acceleration", level: 2, cap: 20, at_cap: false, effect: { cycle_hours: 12.72 }, next_effect: { cycle_hours: 13.44 }, drop_chance_bp: 200, success_chance_bp: 7500 },
+          { key: "luck", level: 2, cap: 20, at_cap: false, effect: { min_bp: -4, max_bp: 20 }, next_effect: { min_bp: -8, max_bp: 40 }, drop_chance_bp: 150, success_chance_bp: 7500 },
+          { key: "stability", level: 4, cap: 25, at_cap: false, effect: { relief_bp: 12 }, next_effect: { relief_bp: 16 }, drop_chance_bp: 150, success_chance_bp: 7500 },
+        ],
+      },
+      wheel: {
+        free_spins_per_day: 1, used_today: 0, left_today: 1,
+        sectors: [
+          { id: "focus_1", label: "Фокус", weight: 15, chance_pct: 15 },
+          { id: "block_1", label: "Запрет", weight: 12, chance_pct: 12 },
+          { id: "success_plus_5", label: "+5%", weight: 8, chance_pct: 8 },
+        ],
+        success_boost_bp: 500,
+        success_boost_cap_bp: 1500,
+      },
+    });
+    act(() => head("miner").click());
+    const m = body("miner").textContent!;
+    expect(m).toContain("Что на что влияет");
+    expect(m).toContain("Мощность → TON/ч");
+    expect(m).toContain("0.00018");
+    expect(m).toContain("+5% к шансу успеха");
+    expect(m).toContain("до +15%");
+    expect(m).toContain("15%");
   });
 
   it("приглашения: живые цифры; EN те же числа", () => {

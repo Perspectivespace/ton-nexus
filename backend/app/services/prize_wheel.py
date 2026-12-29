@@ -120,6 +120,18 @@ def _weighted_pick(pairs: list[tuple[dict, float]], rng: random.Random | None = 
     return live[-1][0]
 
 
+def success_boost_step_bp(pairs: list[tuple[dict, float]]) -> int:
+    """Шаг бонуса к успеху с сектора колеса (bp). Берём первый сектор с success_boost_bp > 0."""
+    for item, _w in pairs:
+        try:
+            bp = int(item.get("success_boost_bp") or 0)
+        except (TypeError, ValueError):
+            continue
+        if bp > 0:
+            return bp
+    return 0
+
+
 def sectors_view(pairs: list[tuple[dict, float]]) -> list[dict]:
     """Сектора для экрана: id, название, вес и шанс в процентах (одна цифра после запятой)."""
     total = sum(w for _, w in pairs)
@@ -228,4 +240,7 @@ async def wheel_status(session: AsyncSession, *, user_id: int) -> dict:
         "next_reset_at": gameday.next_reset().isoformat(),
         "sectors": sectors_view(pairs),
         "weights_source": source,
+        # Только чтение: шаг «+N%» и потолок накопления — для подписей, без изменения розыгрыша.
+        "success_boost_bp": success_boost_step_bp(pairs),
+        "success_boost_cap_bp": await boost_cap_bp(session),
     }

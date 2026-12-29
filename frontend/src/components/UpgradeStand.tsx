@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { useMe, useMiner, useMinerUpgrade, useMinerUpgradePreview, type UpgradeOut } from "@/api/hooks";
-import type { MinerStatKey, MinerStatPreview } from "@/api/types";
+import { useMe, useMiner, useMinerUpgrade, useMinerUpgradePreview, useWheelStatus, type UpgradeOut } from "@/api/hooks";
+import type { MinerStatKey, MinerStatPreview, MinerUpgradePreviewOut } from "@/api/types";
 import { LoadingPanel, ErrorPanel, Readout, Panel, Num, Tag, Chip, Button, DialGauge, cx } from "@/components/ui";
 import { prefersReducedMotion } from "@/components/ui/press";
 import { haptic } from "@/lib/haptics";
@@ -9,13 +10,14 @@ import { IconSpark } from "@/components/icons";
 import { formatLeft, useCountdown } from "@/lib/countdown";
 import { reactorLevel, tierFor } from "@/lib/reactorTiers";
 import { ReactorTierPanel } from "@/components/ReactorTierPanel";
+import { MinerStatSchema } from "@/components/MinerStatSchema";
 import { useQueryClient } from "@tanstack/react-query";
-import { t } from "@/i18n";
+import { fmtNum, t } from "@/i18n";
 import {
   bpToPctLabel,
+  effectBeforeAfter,
   effectNowLabel,
   levelFill,
-  schemaValue,
 } from "@/lib/upgradePreview";
 
 export const TYPE_RU: Record<string, string> = {
@@ -45,14 +47,6 @@ const BLURB: Record<MinerStatKey, () => string> = {
   stability: () => t("upgrade.blurbStability"),
 };
 
-const SCHEMA: Record<MinerStatKey, () => string> = {
-  power: () => t("upgrade.schemaPower"),
-  capacity: () => t("upgrade.schemaCapacity"),
-  acceleration: () => t("upgrade.schemaAcceleration"),
-  luck: () => t("upgrade.schemaLuck"),
-  stability: () => t("upgrade.schemaStability"),
-};
-
 type Phase = "idle" | "wait" | "scan" | "needle" | "done";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -64,7 +58,14 @@ function effectLabels() {
     noSpread: t("upgrade.noSpread"),
     relief: t("upgrade.relief"),
     success: t("upgrade.successTail"),
+    perCycle: t("upgrade.perCycle"),
   };
+}
+
+function sectorPct(sectors: { id: string; chance_pct: number }[] | undefined, id: string): string | null {
+  const s = sectors?.find((x) => x.id === id);
+  if (!s) return null;
+  return fmtNum(s.chance_pct, { maximumFractionDigits: 1 });
 }
 
 function StatCard({
@@ -162,7 +163,10 @@ export function UpgradeStand() {
   const [blockType, setBlockType] = useState<string | null>(null);
   const [picked, setPicked] = useState<MinerStatKey>("power");
   const preview = useMinerUpgradePreview({ use_focus_on: focusOn, block_type: blockType, enabled: true });
+  const wheelSt = useWheelStatus();
   const [last, setLast] = useState<UpgradeOut | null>(null);
+  const [wonStat, setWonStat] = useState<MinerStatPreview | null>(null);
+  const previewSnap = useRef<MinerUpgradePreviewOut | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [scanAt, setScanAt] = useState<string | null>(null);
   const skip = useRef(false);
@@ -195,6 +199,9 @@ export function UpgradeStand() {
   async function run() {
     if (!m) return;
     skip.current = false;
+    // Снимок до попытки: после успеха preview уже покажет новый уровень.
+    previewSnap.current = preview.data ?? null;
+    setWonStat(null);
     setPhase("wait");
     let res: UpgradeOut;
     try {
@@ -204,6 +211,11 @@ export function UpgradeStand() {
       return;
     }
     if (!alive.current) return;
+    setWonStat(
+      res.success
+        ? previewSnap.current?.stats.find((s) => s.key === res.upgrade_type) ?? null
+        : null,
+    );
     setFocusOn(null);
     setBlockType(null);
     if (!prefersReducedMotion()) {
@@ -330,6 +342,25 @@ export function UpgradeStand() {
         </div>
         <p className="ui-sec mt-3 !text-[12px] !leading-[16px]">{t("upgrade.tapHint")}</p>
         <p className="ui-sec mt-1 !text-[12px] !leading-[16px]">{t("upgrade.tokenLegend")}</p>
+        <p className="ui-sec mt-1 !text-[12px] !leading-[16px]">
+          {t("upgrade.tokenWhere", { focus: focusN, block: blockN, boost: Number(boost.toFixed(1)) })}
+          {" — "}
+          <Link to="/wheel" className="us-token-link" onClick={() => haptic.tap()}>
+            {t("upgrade.tokenWhereLink")}
+          </Link>
+        </p>
+        <p className="ui-sec mt-1 !text-[12px] !leading-[16px]">{t("upgrade.tokenFocusDaily")}</p>
+        {(() => {
+          const focusPct = sectorPct(wheelSt.data?.sectors, "focus_1");
+          const blockPct = sectorPct(wheelSt.data?.sectors, "block_1");
+          const boostPct = sectorPct(wheelSt.data?.sectors, "success_plus_5");
+          if (focusPct == null || blockPct == null || boostPct == null) return null;
+          return (
+            <p className="ui-sec mt-1 !text-[12px] !leading-[16px]">
+              {t("upgrade.tokenOdds", { focusPct, blockPct, boostPct })}
+            </p>
+          );
+        })()}
         {!canFocus && !canBlock && (
           <p className="ui-sec mt-1 !text-[12px] !leading-[16px]">{t("upgrade.noTokens")}</p>
         )}
@@ -367,19 +398,7 @@ export function UpgradeStand() {
         />
       )}
 
-      {previewData && (
-        <Panel className="us-map p-4">
-          <p className="ui-label">{t("upgrade.schema")}</p>
-          <ul className="mt-2 space-y-2">
-            {previewData.stats.map((stat) => (
-              <li key={stat.key} className="us-map-row">
-                <span className="ui-sec !text-[12px] !leading-[16px]">{SCHEMA[stat.key]()}</span>
-                <span className="ui-num text-[var(--text)]">{schemaValue(stat, labels)}</span>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      )}
+      {previewData && <MinerStatSchema stats={previewData.stats} />}
 
       <Panel className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-3">
@@ -432,13 +451,24 @@ export function UpgradeStand() {
                 </span>
               </div>
               <p className="ui-h mt-2 !text-[18px]">
-                {TYPE_RU[last.upgrade_type] || last.upgrade_type}
-                {last.success && last.new_level != null && (
-                  <span className="ui-num text-[var(--text-2)]">
-                    {" "}
-                    {last.new_level - 1} → <span className={cx(phase === "done" && "ui-roll")}>{last.new_level}</span>
-                  </span>
-                )}
+                {last.success && last.new_level != null && wonStat?.next_effect
+                  ? t("upgrade.wasBecame", {
+                      name: TYPE_RU[last.upgrade_type] || last.upgrade_type,
+                      from: last.new_level - 1,
+                      to: last.new_level,
+                      effect: effectBeforeAfter(wonStat.key, wonStat.effect, wonStat.next_effect, labels),
+                    })
+                  : (
+                    <>
+                      {TYPE_RU[last.upgrade_type] || last.upgrade_type}
+                      {last.success && last.new_level != null && (
+                        <span className="ui-num text-[var(--text-2)]">
+                          {" "}
+                          {last.new_level - 1} → <span className={cx(phase === "done" && "ui-roll")}>{last.new_level}</span>
+                        </span>
+                      )}
+                    </>
+                  )}
               </p>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <Readout label={t("upgrade.cost")} value={Number(last.cost).toFixed(4)} unit="TON" />

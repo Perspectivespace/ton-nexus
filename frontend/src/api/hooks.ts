@@ -223,6 +223,10 @@ export type WheelStatus = {
   weights_source?: "settings" | "default";
   /** когда появятся новые бесплатные вращения (00:00 МСК) */
   next_reset_at?: string | null;
+  /** шаг сектора «+N% к успеху», bp. Нет у старого сервера */
+  success_boost_bp?: number;
+  /** потолок накопленного бонуса к успеху, bp. Нет у старого сервера */
+  success_boost_cap_bp?: number;
 };
 
 export type SpinOut = {
