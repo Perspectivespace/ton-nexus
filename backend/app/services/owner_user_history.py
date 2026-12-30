@@ -45,10 +45,22 @@ _TYPE_LABELS: dict[str, str] = {
 }
 
 
+HISTORY_GROUP_LABELS: dict[str, str] = {**GROUP_LABELS, "withdrawals": "Вывод"}
+
+
+def history_group(balance_type: str | None, operation_type: str | None) -> str:
+    """Группа строки истории. Списание withdraw — «Вывод», приход withdraw — «Возвраты»."""
+    if (balance_type or "") == "withdraw" and operation_type == "debit":
+        return "withdrawals"
+    return income_group(balance_type)
+
+
 def types_for_group(group: str) -> tuple[str, ...] | None:
     """Типы журнала группы. None — неизвестная группа. Для other — пустой кортеж (особый фильтр)."""
     if group == "other":
         return ()
+    if group == "withdrawals":
+        return ("withdraw",)
     if group not in GROUP_LABELS:
         return None
     return tuple(bt for bt, g in INCOME_GROUP_BY_TYPE.items() if g == group)
@@ -244,6 +256,19 @@ async def list_history(
         if group == "other":
             known = tuple(INCOME_GROUP_BY_TYPE)
             q = q.where(BalanceHistory.balance_type.notin_(known))
+        elif group == "refunds":
+            q = q.where(BalanceHistory.balance_type.in_(mapped or ("__none__",)))
+            q = q.where(
+                ~(
+                    (BalanceHistory.balance_type == "withdraw")
+                    & (BalanceHistory.operation_type == "debit")
+                )
+            )
+        elif group == "withdrawals":
+            q = q.where(
+                BalanceHistory.balance_type == "withdraw",
+                BalanceHistory.operation_type == "debit",
+            )
         else:
             q = q.where(BalanceHistory.balance_type.in_(mapped or ("__none__",)))
     if balance_type:
@@ -269,7 +294,7 @@ async def list_history(
     sources = await _sources(session, rows)
     items = []
     for r in rows:
-        group_key = income_group(r.balance_type)
+        group_key = history_group(r.balance_type, r.operation_type)
         items.append(
             {
                 "id": r.id,
@@ -278,7 +303,7 @@ async def list_history(
                 "direction": r.operation_type,
                 "balance_type": r.balance_type,
                 "group": group_key,
-                "group_label": GROUP_LABELS[group_key],
+                "group_label": HISTORY_GROUP_LABELS[group_key],
                 "amount": _ton(r.amount),
                 "balance_after": _ton(r.balance_after),
                 "description": r.description,

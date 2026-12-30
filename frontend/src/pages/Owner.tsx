@@ -336,6 +336,11 @@ export function Owner() {
           <LaunchChecklist />
           <List>
             <ListRow
+              to="/owner/users"
+              title="Игроки"
+              sub="Поиск, балансы, сигналы и откуда деньги"
+            />
+            <ListRow
               to="/owner-calc"
               title="Калькулятор экономики"
               sub="Доход, выплаты и прибыль по текущим настройкам"
@@ -350,6 +355,11 @@ export function Owner() {
       {tab === "summary" && (
         <div className="space-y-4">
           <List>
+            <ListRow
+              to="/owner/users"
+              title="Игроки"
+              sub="Кто сколько вывел и откуда начисления"
+            />
             <ListRow
               to="/owner-calc"
               title="Калькулятор экономики"

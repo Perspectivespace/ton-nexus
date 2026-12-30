@@ -162,8 +162,22 @@ class HistoryServiceTest(unittest.TestCase):
                     self.assertEqual(other["group"], "other")
                     self.assertIn("удалено", by_id[old.id]["source"]["label"])
                     witem = by_id[wd.id]
+                    self.assertEqual(witem["group"], "withdrawals")
+                    self.assertEqual(witem["group_label"], "Вывод")
                     self.assertEqual(witem["source"]["withdraw_id"], req.id)
                     self.assertEqual(witem["source"]["withdraw_status"], "pending")
+                    refund = await _hist(
+                        s, u, op="credit", amount="0.20", btype="withdraw",
+                        ref_type="withdraw", ref_id=req.id,
+                    )
+                    await s.commit()
+                    refund_row = (await hist.list_history(s, u.id, limit=50))
+                    refund_item = next(x for x in refund_row["items"] if x["id"] == refund.id)
+                    self.assertEqual(refund_item["group"], "refunds")
+                    self.assertEqual(refund_item["group_label"], "Возвраты")
+                    only_refunds = await hist.list_history(s, u.id, group="refunds")
+                    self.assertTrue(all(x["group"] == "refunds" for x in only_refunds["items"]))
+                    self.assertFalse(any(x["id"] == wd.id for x in only_refunds["items"]))
                     dumped = json.dumps(all_rows)
                     self.assertNotIn(ADDR_A, dumped)
                     self.assertNotIn("telegram_id", dumped)
