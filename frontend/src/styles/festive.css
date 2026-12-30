@@ -59,6 +59,8 @@ html.low-end .fest-snow { display: none; }
   overflow: visible;
 }
 .fest-garland svg { display: block; width: 100%; height: 36px; overflow: visible; }
+.fest-halo,
+.fest-spot { mix-blend-mode: screen; }
 
 .fest-breathe {
   animation: fest-breathe 3.6s ease-in-out infinite;

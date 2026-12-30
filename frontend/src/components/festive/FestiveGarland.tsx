@@ -10,7 +10,9 @@ const PALETTE = [
 
 const H = 36;
 const TOP = 2.4;
-const SAG = 8.6;
+/** Контрольная точка квадратичной дуги; низ провода — середина, TOP + SAG/2. */
+const SAG = 13.2;
+const TILT = [-5, 4, -3, 6, -6, 2, -4, 5, -2, 3, 6, -5, 4, -3] as const;
 
 /** ~10 ламп на 360 px, ~11 на 390. */
 export function festiveLampCount(width: number) {
@@ -21,18 +23,18 @@ function LampGlass({ i }: { i: number }) {
   const p = PALETTE[i % PALETTE.length];
   return (
     <g>
-      <rect x="-2.55" y="-0.15" width="5.1" height="3.5" rx=".55" fill="url(#festCap)" />
-      <rect x="-2.55" y="2.55" width="5.1" height=".7" fill="#1A1E28" opacity=".62" />
-      <rect x="-1.7" y=".35" width="1.15" height="2.3" rx=".3" fill="#F4F7FC" opacity=".38" />
+      <rect x="-2.55" y="-0.55" width="5.1" height="3.7" rx=".55" fill="url(#festCap)" />
+      <rect x="-2.55" y="2.35" width="5.1" height=".7" fill="#1A1E28" opacity=".62" />
+      <rect x="-1.7" y="-.05" width="1.15" height="2.3" rx=".3" fill="#F4F7FC" opacity=".38" />
       <path
-        d="M0 3.15C5.35 3.15 6.15 8.55 5.35 13.55 4.65 17.55-4.65 17.55-5.35 13.55-6.15 8.55-5.35 3.15 0 3.15Z"
+        d="M0 2.95C5.35 2.95 6.15 8.35 5.35 13.35 4.65 17.35-4.65 17.35-5.35 13.35-6.15 8.35-5.35 2.95 0 2.95Z"
         fill={`url(#festLamp${i % PALETTE.length})`}
         stroke={p.deep}
         strokeWidth=".55"
         strokeOpacity=".55"
       />
-      <ellipse cx="-1.55" cy="8.4" rx="1.35" ry="2.7" fill="#fff" opacity=".55" />
-      <ellipse cx="1.15" cy="13.4" rx=".7" ry="1.15" fill="#fff" opacity=".2" />
+      <ellipse cx="-1.55" cy="8.2" rx="1.35" ry="2.7" fill="#fff" opacity=".55" />
+      <ellipse cx="1.15" cy="13.2" rx=".7" ry="1.15" fill="#fff" opacity=".2" />
     </g>
   );
 }
@@ -40,8 +42,8 @@ function LampGlass({ i }: { i: number }) {
 function LampGlow({ i }: { i: number }) {
   return (
     <g>
-      <ellipse cx="0" cy="11.2" rx="13.4" ry="15.2" fill={`url(#festHalo${i % PALETTE.length})`} />
-      <ellipse cx="0" cy="10.4" rx="2.15" ry="3.05" fill={`url(#festHot${i % PALETTE.length})`} />
+      <ellipse className="fest-halo" cx="0" cy="10.2" rx="18.2" ry="20.6" fill={`url(#festHalo${i % PALETTE.length})`} />
+      <ellipse cx="0" cy="10.1" rx="2.15" ry="3.05" fill={`url(#festHot${i % PALETTE.length})`} />
     </g>
   );
 }
@@ -67,14 +69,15 @@ export function FestiveGarland() {
 
   const n = festiveLampCount(width);
   const step = width / n;
+  const hangY = TOP + SAG / 2;
   let wire = `M 0 ${TOP}`;
-  const lamps: { x: number; y: number; i: number }[] = [];
+  const lamps: { x: number; y: number; i: number; tilt: number }[] = [];
   for (let i = 0; i < n; i++) {
     const x0 = i * step;
     const x1 = (i + 1) * step;
     const mid = (x0 + x1) / 2;
     wire += ` Q ${mid} ${TOP + SAG} ${x1} ${TOP}`;
-    lamps.push({ x: mid, y: TOP + SAG - 0.35, i });
+    lamps.push({ x: mid, y: hangY, i, tilt: TILT[i % TILT.length] });
   }
 
   return (
@@ -97,17 +100,17 @@ export function FestiveGarland() {
             </radialGradient>
           ))}
           {PALETTE.map((p, i) => (
-            <radialGradient key={`halo-${p.mid}`} id={`festHalo${i}`} cx=".5" cy=".48" r=".5">
-              <stop offset="0" stopColor={p.halo} stopOpacity=".62" />
-              <stop offset=".38" stopColor={p.halo} stopOpacity=".28" />
-              <stop offset=".72" stopColor={p.halo} stopOpacity=".08" />
+            <radialGradient key={`halo-${p.mid}`} id={`festHalo${i}`} cx=".5" cy=".5" r=".5">
+              <stop offset="0" stopColor={p.halo} stopOpacity=".45" />
+              <stop offset=".42" stopColor={p.halo} stopOpacity=".22" />
+              <stop offset=".74" stopColor={p.halo} stopOpacity=".07" />
               <stop offset="1" stopColor={p.halo} stopOpacity="0" />
             </radialGradient>
           ))}
           {PALETTE.map((p, i) => (
-            <radialGradient key={`spot-${p.mid}`} id={`festSpot${i}`} cx=".5" cy=".35" r=".7">
-              <stop offset="0" stopColor={p.spot} stopOpacity=".42" />
-              <stop offset=".55" stopColor={p.spot} stopOpacity=".14" />
+            <radialGradient key={`spot-${p.mid}`} id={`festSpot${i}`} cx=".5" cy=".5" r=".5">
+              <stop offset="0" stopColor={p.spot} stopOpacity=".26" />
+              <stop offset=".48" stopColor={p.spot} stopOpacity=".1" />
               <stop offset="1" stopColor={p.spot} stopOpacity="0" />
             </radialGradient>
           ))}
@@ -124,15 +127,15 @@ export function FestiveGarland() {
         </defs>
         {lamps.map(({ x, y, i }) => (
           <g key={`spot-${i}`} transform={`translate(${x} ${y})`}>
-            <ellipse cx="0" cy="22.6" rx="9.2" ry="4.4" fill={`url(#festSpot${i % PALETTE.length})`} />
+            <ellipse className="fest-spot" cx="0" cy="20.4" rx="11.5" ry="6.2" fill={`url(#festSpot${i % PALETTE.length})`} />
           </g>
         ))}
         {[0, 1, 2].map((g) => (
           <g key={`glow-${g}`} className={`fest-breathe fest-g${g}`}>
             {lamps
               .filter(({ i }) => i % 3 === g)
-              .map(({ x, y, i }) => (
-                <g key={`glow-${i}`} transform={`translate(${x} ${y})`}>
+              .map(({ x, y, i, tilt }) => (
+                <g key={`glow-${i}`} transform={`translate(${x} ${y}) rotate(${tilt})`}>
                   <LampGlow i={i} />
                 </g>
               ))}
@@ -140,8 +143,8 @@ export function FestiveGarland() {
         ))}
         <path d={wire} fill="none" stroke="#0B0D12" strokeWidth="1.85" strokeLinecap="round" />
         <path d={wire} fill="none" stroke="url(#festWireHi)" strokeWidth=".85" strokeLinecap="round" opacity=".9" />
-        {lamps.map(({ x, y, i }) => (
-          <g key={`glass-${i}`} transform={`translate(${x} ${y})`}>
+        {lamps.map(({ x, y, i, tilt }) => (
+          <g key={`glass-${i}`} transform={`translate(${x} ${y}) rotate(${tilt})`}>
             <LampGlass i={i} />
           </g>
         ))}
