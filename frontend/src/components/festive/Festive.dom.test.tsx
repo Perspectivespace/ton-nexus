@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { setLang } from "@/i18n";
 import { AppHeader } from "@/components/Brand";
 import { FestiveGreet } from "./FestiveGreet";
+import { festiveLampCount, FestiveGarland } from "./FestiveGarland";
 import { FestiveGarlandLayer, FestiveSnowLayer } from "./FestiveLayer";
 import { FestiveSnow } from "./FestiveSnow";
 
@@ -110,5 +111,22 @@ describe("праздничное оформление", () => {
       root.render(<FestiveGreet />);
     });
     expect(el.querySelector(".fest-greet")).toBeNull();
+  });
+
+  it("число ламп: 10 на 360 px, 11 на 390", () => {
+    expect(festiveLampCount(360)).toBe(10);
+    expect(festiveLampCount(390)).toBe(11);
+  });
+
+  it("гирлянда рисует лампы, ореолы radialGradient и 3 группы мерцания", async () => {
+    await act(async () => {
+      root.render(<FestiveGarland />);
+    });
+    const svg = el.querySelector(".fest-garland svg");
+    expect(svg).toBeTruthy();
+    expect(svg?.querySelectorAll("radialGradient").length).toBeGreaterThanOrEqual(8);
+    expect(el.querySelectorAll(".fest-breathe")).toHaveLength(3);
+    expect(el.querySelectorAll(".fest-breathe ellipse").length / 2).toBe(10);
+    expect(svg?.innerHTML ?? "").not.toMatch(/filter/i);
   });
 });

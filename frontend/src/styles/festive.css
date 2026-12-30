@@ -1,5 +1,6 @@
-/* Новогоднее оформление: вектор, без backdrop-filter и без анимации свечения.
- * Движение снега — один слой, только transform. Касания не ловит. */
+/* Новогоднее оформление: вектор, без backdrop-filter.
+ * Снег — один слой, только transform. Гирлянда: 3 групповых слоя, только opacity.
+ * Касания не ловит. */
 
 .city > .fest-snow {
   position: absolute;
@@ -52,12 +53,40 @@ html.low-end .fest-snow { display: none; }
   position: relative;
   z-index: 1;
   width: 100%;
-  height: 22px;
-  margin: 0;
+  height: 36px;
+  margin: -6px 0 0;
   pointer-events: none;
-  overflow: hidden;
+  overflow: visible;
 }
-.fest-garland svg { display: block; width: 100%; height: 22px; }
+.fest-garland svg { display: block; width: 100%; height: 36px; overflow: visible; }
+
+.fest-breathe {
+  animation: fest-breathe 3.6s ease-in-out infinite;
+}
+.fest-g1 { animation-delay: -1.2s; }
+.fest-g2 { animation-delay: -2.4s; }
+
+@keyframes fest-breathe {
+  0%, 100% { opacity: .78; }
+  50% { opacity: 1; }
+}
+
+html.app-hidden .fest-breathe { animation-play-state: paused; }
+html.low-end .fest-breathe { animation: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .fest-breathe { animation: none; opacity: 1; }
+}
+
+[data-theme="light"] .fest-garland::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 44px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(6, 8, 14, .34), rgba(6, 8, 14, .12) 62%, transparent);
+}
 
 html.city-walk .fest-garland,
 html.district-open .fest-garland { display: none; }
