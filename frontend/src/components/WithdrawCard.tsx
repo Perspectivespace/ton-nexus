@@ -8,6 +8,7 @@ import {
   type StaffWithdrawOut,
   type WithdrawOut,
 } from "@/api/hooks";
+import { KassaOriginBlock } from "@/components/KassaOriginBlock";
 import { KassaReviewInfo } from "@/components/KassaReviewInfo";
 import { reviewBadgeText } from "@/lib/kassaReview";
 import { Button, Field, HoldButton, Readout, Sheet, StatusPill, useToast } from "@/components/ui";
@@ -176,6 +177,8 @@ export function WithdrawCard({
           <span>{reviewBadgeText(item)}</span>
         </p>
       ) : null}
+
+      {isOwner ? <KassaOriginBlock userId={item.user_id} /> : null}
 
       <div>
         <p className="ui-label">Куда</p>
