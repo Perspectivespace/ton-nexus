@@ -69,6 +69,17 @@ const m = vi.hoisted(() => ({
     closed_count: 0,
     total_count: 0,
   } as OwnerTicketList,
+  submissions: [] as Array<{
+    id: number;
+    task_id: number;
+    user_id: number;
+    status: string;
+    proof_text: string | null;
+    proof_url: string | null;
+    review_note: string | null;
+    username?: string | null;
+    first_name?: string | null;
+  }>,
 }));
 
 vi.mock("@/lib/backButton", async (orig) => ({
@@ -77,7 +88,7 @@ vi.mock("@/lib/backButton", async (orig) => ({
 }));
 vi.mock("@/api/hooks", () => ({
   useMe: () => ({ data: m.me, isLoading: false }),
-  usePendingSubmissions: () => ({ data: [], isLoading: false, isError: false, isFetching: false, refetch: vi.fn() }),
+  usePendingSubmissions: () => ({ data: m.submissions, isLoading: false, isError: false, isFetching: false, refetch: vi.fn() }),
   usePendingTaskApprovals: () => ({ data: [], isError: false }),
   useApproveTask: () => ({ mutate: vi.fn(), isPending: false }),
   useRejectTask: () => ({ mutate: vi.fn(), isPending: false }),
@@ -115,6 +126,7 @@ let el: HTMLDivElement;
 beforeEach(() => {
   setLang("ru");
   m.me = { id: 1, is_owner: true, is_admin: true, is_ambassador: false };
+  m.submissions = [];
   m.reports = { items: [OPEN], total: 1, open_count: 1, limit: 50, offset: 0, status: "open" };
   m.tickets = {
     items: [OPEN_TICKET],
@@ -236,5 +248,54 @@ describe("Inbox — очередь тикетов", () => {
     const btn = [...el.querySelectorAll("button")].find((b) => b.textContent === "Закрыть")!;
     await act(async () => btn.click());
     expect(m.close).toHaveBeenCalledWith(7);
+  });
+});
+
+const SUB = {
+  id: 44,
+  task_id: 12,
+  user_id: 190,
+  status: "pending",
+  proof_text: "подписался",
+  proof_url: null,
+  review_note: null,
+  username: "neonfox",
+  first_name: "Маша",
+};
+
+describe("Inbox — кто сдал", () => {
+  it("показывает @username и мелкий #id вместо «пользователь #N»", async () => {
+    m.submissions = [SUB];
+    await mount();
+    expect(el.textContent).toContain("@neonfox");
+    expect(el.textContent).toContain("#190");
+    expect(el.textContent).not.toContain("пользователь #190");
+  });
+
+  it("без username показывает имя", async () => {
+    m.submissions = [{ ...SUB, username: null, first_name: "Петя" }];
+    await mount();
+    expect(el.textContent).toContain("Петя");
+    expect(el.textContent).toContain("#190");
+  });
+
+  it("владельцу имя — ссылка на карточку игрока", async () => {
+    m.me = { id: 1, is_owner: true, is_admin: true, is_ambassador: false };
+    m.submissions = [SUB];
+    await mount();
+    expect(el.querySelector('a[href="/owner/users/190"]')?.textContent).toBe("@neonfox");
+  });
+
+  it("админу и автору имя без ссылки на карточку", async () => {
+    m.me = { id: 2, is_owner: false, is_admin: true, is_ambassador: false };
+    m.submissions = [SUB];
+    await mount();
+    expect(el.textContent).toContain("@neonfox");
+    expect(el.querySelector('a[href="/owner/users/190"]')).toBeNull();
+
+    m.me = { id: 9, is_owner: false, is_admin: false, is_ambassador: true };
+    await mount();
+    expect(el.textContent).toContain("@neonfox");
+    expect(el.querySelector('a[href="/owner/users/190"]')).toBeNull();
   });
 });

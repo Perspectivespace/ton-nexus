@@ -20,4 +20,7 @@ export const proof = {
   "proof.loading": "Загрузка скриншота…",
   "proof.unavailable": "Скриншот недоступен",
   "proof.deleteNote": "Удалится через 24 ч после проверки.",
+  "proof.tapToZoom": "Нажмите, чтобы увеличить",
+  "proof.enlarge": "Увеличить скриншот",
+  "proof.closeViewer": "Закрыть просмотр",
 };

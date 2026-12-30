@@ -22,4 +22,7 @@ export const proof: Record<keyof typeof ru, string> = {
   "proof.loading": "Loading screenshot…",
   "proof.unavailable": "Screenshot unavailable",
   "proof.deleteNote": "Deleted 24 h after review.",
+  "proof.tapToZoom": "Tap to enlarge",
+  "proof.enlarge": "Enlarge screenshot",
+  "proof.closeViewer": "Close viewer",
 };

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useProofImage } from "@/api/hooks";
 import { StatusPill } from "@/components/ui";
+import { ProofViewer } from "@/components/tasks/ProofViewer";
 import { compressImageForUpload, IMAGE_INPUT_MAX_BYTES } from "@/lib/compressImage";
 import { t } from "@/i18n";
 
@@ -139,10 +140,11 @@ export function ProofUpload({
   );
 }
 
-/** Скриншот заявки в экране проверки: грузится с авторизацией, не кэшируется. */
+/** Скриншот заявки в экране проверки: грузится с авторизацией, не кэшируется. Тап открывает просмотр внутри приложения. */
 export function ProofImage({ proofId, state }: { proofId: number | null | undefined; state?: string | null }) {
   const deleted = state === "deleted";
   const { url, isLoading, error } = useProofImage(deleted ? null : proofId);
+  const [open, setOpen] = useState(false);
   if (proofId == null) return null;
   return (
     <div className="space-y-1.5" data-testid="proof-image">
@@ -150,9 +152,18 @@ export function ProofImage({ proofId, state }: { proofId: number | null | undefi
       {deleted ? (
         <p className="text-[12px] text-[var(--text-dim)]">{t("proof.expired")}</p>
       ) : url ? (
-        <a href={url} target="_blank" rel="noopener noreferrer" className="proof-frame block">
-          <img src={url} alt={t("proof.alt")} className="proof-img" />
-        </a>
+        <>
+          <button
+            type="button"
+            className="proof-frame proof-open"
+            onClick={() => setOpen(true)}
+            aria-label={t("proof.enlarge")}
+          >
+            <img src={url} alt={t("proof.alt")} className="proof-img" />
+          </button>
+          <p className="proof-hint">{t("proof.tapToZoom")}</p>
+          {open && <ProofViewer src={url} alt={t("proof.alt")} onClose={() => setOpen(false)} />}
+        </>
       ) : (
         <div className="proof-frame grid h-32 place-items-center text-[12px] text-[var(--text-dim)]">
           {isLoading ? t("proof.loading") : error instanceof Error ? error.message : t("proof.unavailable")}
