@@ -17,6 +17,7 @@ vi.mock("virtual:tn-payout-tonconnect-ui", () => {
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { WithdrawCard, tonAmount, whoLabel } from "./WithdrawCard";
 import type { PayoutConfig, WithdrawOut } from "@/api/hooks";
 
@@ -39,10 +40,12 @@ const item: WithdrawOut = {
 
 const cfg: PayoutConfig = { enabled: true, payout_wallet: "UQ" + "E".repeat(46), payout_wallet_raw: "0:" + "ee".repeat(32), network: "mainnet", is_owner: true };
 
-const text = (it: WithdrawOut, config: PayoutConfig | undefined) =>
+const text = (it: WithdrawOut, config: PayoutConfig | undefined, isOwner = true) =>
   renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
-      <WithdrawCard item={it} config={config} isOwner onDone={() => {}} />
+      <MemoryRouter>
+        <WithdrawCard item={it} config={config} isOwner={isOwner} onDone={() => {}} />
+      </MemoryRouter>
     </QueryClientProvider>,
   ).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
@@ -76,6 +79,12 @@ describe("Касса → Вывод: карточка заявки", () => {
   it("обычная заявка и старый сервер без метки: метки нет", () => {
     expect(text({ ...item, needs_review: false } as WithdrawOut, cfg)).not.toContain("проверь вручную");
     expect(text(item, cfg)).not.toContain("проверь вручную");
+  });
+  it("владелец видит блок «Откуда деньги», админ — нет", () => {
+    expect(text(item, cfg, true)).toContain("Откуда деньги");
+    expect(text(item, cfg, true)).toContain("Карточка игрока");
+    expect(text(item, cfg, false)).not.toContain("Откуда деньги");
+    expect(text(item, cfg, false)).not.toContain("Карточка игрока");
   });
   it("форматы", () => {
     expect(tonAmount("2.000000000")).toBe("2");

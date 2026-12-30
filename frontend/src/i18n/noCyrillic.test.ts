@@ -40,6 +40,7 @@ const STAFF = [
   "lib/fpsMeter.ts", // диагностическая плашка FPS для команды
   "components/WorkArea.tsx", // «Управление» в Профиле — только команде
   "components/WithdrawCard.tsx", // Касса
+  "components/KassaOriginBlock.tsx", // Касса: блок «Откуда деньги» только владельцу
   "components/KassaReviewInfo.tsx", // Касса: сведения для ручной проверки
   "lib/kassaReview.ts", // Касса: тексты метки ручной проверки
   "pages/OwnerGuide.tsx", // «Гид владельца» — только владелец и админы, на русском

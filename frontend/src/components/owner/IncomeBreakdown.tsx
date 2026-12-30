@@ -29,15 +29,18 @@ function num(v: string): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-/** Составная полоса дохода и список групп. Тап по группе можно повесить снаружи. */
+/** Составная полоса дохода и список групп. Тап по группе можно повесить снаружи.
+ *  `compact` — только полоса, без списка (свёрнутый блок в Кассе). */
 export function IncomeBreakdown({
   groups,
   active,
   onSelect,
+  compact = false,
 }: {
   groups: BreakdownGroup[];
   active?: string | null;
   onSelect?: (group: string | null) => void;
+  compact?: boolean;
 }) {
   const total = groups.reduce((s, g) => s + num(g.amount), 0);
   return (
@@ -56,6 +59,7 @@ export function IncomeBreakdown({
           );
         })}
       </div>
+      {compact ? null : (
       <ul className="ou-break-list">
         {groups.map((g) => {
           const pct = total > 0 ? Math.round((num(g.amount) / total) * 100) : 0;
@@ -90,6 +94,7 @@ export function IncomeBreakdown({
           );
         })}
       </ul>
+      )}
     </div>
   );
 }
