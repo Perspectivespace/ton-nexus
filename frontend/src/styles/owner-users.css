@@ -98,7 +98,7 @@
 /* Касса: блок «Откуда деньги» только у владельца */
 .ko-origin {
   display: grid; gap: 8px; min-width: 0; max-width: 100%;
-  padding: 12px; background: var(--surface-2);
+  padding: 12px; background: var(--surface-2); overflow: hidden;
 }
 .ko-head {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
