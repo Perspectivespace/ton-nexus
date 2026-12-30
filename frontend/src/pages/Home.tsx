@@ -21,6 +21,7 @@ import {
   Chip,
 } from "@/components/ui";
 import { t } from "@/i18n";
+import { FestiveGreet } from "@/components/festive/FestiveGreet";
 
 const MINER_RU: Record<string, string> = {
   get idle() { return t("home.minerIdle"); },
@@ -178,6 +179,8 @@ function HomeMain() {
           }
         />
       </div>
+
+      <FestiveGreet />
 
       {/* «окно в город»: полоса, где город не закрыт панелями (DESIGN.md п. 3.8) */}
       <CityWindow action={<WalkButton />} />

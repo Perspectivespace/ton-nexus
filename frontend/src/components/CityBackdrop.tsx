@@ -5,6 +5,7 @@ import { CityV2, useCityTier } from "./CityV2";
 import { Interior, type InteriorAnim } from "./CityBuildings";
 import { buildingAt, motionMode } from "@/lib/buildings";
 import { syncChrome } from "@/lib/theme";
+import { FestiveSnowLayer } from "./festive/FestiveLayer";
 
 /**
  * Фоновый город под всем приложением (п. 3.10–3.11); внутри раздела-здания (сейчас только «Майнер») —
@@ -45,6 +46,7 @@ export function CityBackdrop() {
       </div>
       {inside && <Interior key={inside.id + anim} id={inside.id} anim={anim} />}
       <div className="c-scrim" aria-hidden="true" />
+      <FestiveSnowLayer />
     </div>
   );
 }

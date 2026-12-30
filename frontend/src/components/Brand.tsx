@@ -4,6 +4,8 @@ import wordDark from "@/assets/brand/wordmark.svg";
 import wordLight from "@/assets/brand/wordmark-light.svg";
 import wordSmallDark from "@/assets/brand/wordmark-small.svg";
 import wordSmallLight from "@/assets/brand/wordmark-small-light.svg";
+import { festiveActive } from "@/lib/festive";
+import { FestiveHat } from "@/components/festive/FestiveHat";
 
 /**
  * Знак «Печать» (docs/DESIGN.md, п. 9). Две версии — для тёмной и светлой темы,
@@ -38,9 +40,17 @@ export function BrandWordmark({ height = 12, className = "" }: { height?: number
 
 /** Шапка приложения (п. 9.5): знак 28 px + надпись. */
 export function AppHeader() {
+  const hat = festiveActive();
   return (
     <header className="app-brand on-city mx-auto flex w-full max-w-lg items-center gap-2.5 px-4 pt-3">
-      <BrandMark size={28} />
+      {hat ? (
+        <span className="fest-mark">
+          <BrandMark size={28} />
+          <FestiveHat />
+        </span>
+      ) : (
+        <BrandMark size={28} />
+      )}
       <BrandWordmark height={12} />
       <span className="sr-only">Neon Nexus</span>
     </header>

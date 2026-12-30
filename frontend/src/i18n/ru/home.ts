@@ -14,4 +14,7 @@ export const home = {
   "home.expandBalance": "Развернуть панель баланса",
   "home.balance": "Баланс",
   "home.lvl": "Ур.",
+  "home.festiveTitle": "С Новым годом!",
+  "home.festiveWish": "Пусть контур светит ровно, а год будет щедрым.",
+  "home.festiveClose": "Закрыть поздравление",
 };
