@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   useMe,
@@ -30,6 +30,8 @@ import { TicketsQueue } from "@/components/owner/TicketsQueue";
 import { REPORT_FILTERS, useAdminReports, type ReportFilter } from "@/api/reports";
 import { openExternalLink } from "@/lib/openExternalLink";
 import { OWNER_TICKET_FILTERS, useOwnerTickets, type OwnerTicketFilter } from "@/api/support";
+import { haptic } from "@/lib/haptics";
+import { submissionWho } from "@/lib/submissionWho";
 import { t } from "@/i18n";
 
 function reportFilter(v: string | null): ReportFilter {
@@ -40,11 +42,34 @@ function ticketFilter(v: string | null): OwnerTicketFilter {
   return (OWNER_TICKET_FILTERS as readonly string[]).includes(v ?? "") ? (v as OwnerTicketFilter) : "open";
 }
 
+function SubmissionWho({ item, owner }: { item: InboxSubmission; owner: boolean }) {
+  const who = submissionWho(item);
+  const name = owner ? (
+    <Link
+      to={`/owner/users/${item.user_id}`}
+      className="inbox-who-name"
+      onClick={() => haptic.tap()}
+    >
+      {who.name}
+    </Link>
+  ) : (
+    <span className="inbox-who-name">{who.name}</span>
+  );
+  return (
+    <p className="inbox-who mt-0.5">
+      {name}
+      <span className="inbox-who-id">{who.idLabel}</span>
+    </p>
+  );
+}
+
 function SubmissionCard({
   item,
+  owner,
   onDone,
 }: {
   item: InboxSubmission;
+  owner: boolean;
   onDone: () => void;
 }) {
   const review = useReviewSubmission();
@@ -81,11 +106,11 @@ function SubmissionCard({
       className="ui-cut space-y-3 p-4"
     >
       <div className="flex items-start justify-between gap-2">
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="text-[11px] font-mono text-[var(--text-dim)]">
             {t("inbox.submissionNo")}{item.id}{" "}{t("inbox.taskNo")}{item.task_id}
           </p>
-          <p className="mt-0.5 text-[12px] text-[var(--text-dim)]">{t("inbox.userNo")}{item.user_id}</p>
+          <SubmissionWho item={item} owner={owner} />
         </div>
         <StatusPill tone="live">{t("wallet.inReview")}</StatusPill>
       </div>
@@ -390,7 +415,7 @@ export function Inbox() {
 
         <AnimatePresence mode="popLayout">
           {list.map((item) => (
-            <SubmissionCard key={item.id} item={item} onDone={() => subs.refetch()} />
+            <SubmissionCard key={item.id} item={item} owner={owner} onDone={() => subs.refetch()} />
           ))}
         </AnimatePresence>
       </section>

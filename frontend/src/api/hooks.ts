@@ -330,6 +330,8 @@ export type SubmissionOut = {
   proof_image_id?: number | null;
   proof_image_state?: "available" | "deleted" | null;
   proof_delete_after?: string | null;
+  username?: string | null;
+  first_name?: string | null;
 };
 
 export function useTask(taskId: number | null) {
@@ -435,6 +437,8 @@ export type InboxSubmission = {
   proof_image_id?: number | null;
   proof_image_state?: "available" | "deleted" | null;
   proof_delete_after?: string | null;
+  username?: string | null;
+  first_name?: string | null;
 };
 
 export function usePendingSubmissions(enabled = true, refetchInterval?: number) {

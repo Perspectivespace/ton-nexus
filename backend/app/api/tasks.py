@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
@@ -103,6 +104,9 @@ class SubmissionOut(BaseModel):
     proof_image_id: int | None = None  # скриншот: GET /tasks/proofs/{id}/image (только проверяющему)
     proof_image_state: str | None = None  # available | deleted
     proof_delete_after: str | None = None
+    # кто сдал: только проверяющему (очередь и ответ на проверку). Игроку в /submit не отдаём.
+    username: str | None = None
+    first_name: str | None = None
 
 
 class ProofUploadOut(BaseModel):
@@ -111,7 +115,7 @@ class ProofUploadOut(BaseModel):
     size: int
 
 
-def _sub_out(s, proof=None) -> SubmissionOut:
+def _sub_out(s, proof=None, who: User | None = None) -> SubmissionOut:
     extra = {}
     if proof is not None:
         extra = {
@@ -119,8 +123,20 @@ def _sub_out(s, proof=None) -> SubmissionOut:
             "proof_image_state": "deleted" if proof.deleted_at is not None else "available",
             "proof_delete_after": proof.delete_after.isoformat() if proof.delete_after else None,
         }
+    if who is not None:
+        extra["username"] = who.username
+        extra["first_name"] = who.first_name
     return SubmissionOut(id=s.id, task_id=s.task_id, user_id=s.user_id, status=s.status,
                          proof_text=s.proof_text, proof_url=s.proof_url, review_note=s.review_note, **extra)
+
+
+async def _users_by_id(db: AsyncSession, user_ids: list[int]) -> dict[int, User]:
+    """Пакетно, без N+1. В ответ сдачи telegram_id не кладём."""
+    ids = list({i for i in user_ids if i})
+    if not ids:
+        return {}
+    rows = (await db.execute(select(User).where(User.id.in_(ids)))).scalars().all()
+    return {u.id: u for u in rows}
 
 
 def _reject_legacy(task_type: str | None) -> None:
@@ -213,8 +229,9 @@ async def owner_list_tasks(status: str | None = Query(None, max_length=16), limi
 async def pending_submissions(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     items = await tasks_svc.list_pending_for_creator(db, creator=user)
     proofs = await proofs_svc.for_submissions(db, [s.id for s in items])
+    users = await _users_by_id(db, [s.user_id for s in items])
     await db.commit()
-    return [_sub_out(s, proofs.get(s.id)) for s in items]
+    return [_sub_out(s, proofs.get(s.id), users.get(s.user_id)) for s in items]
 
 
 @router.post("/submissions/{submission_id}/review", response_model=SubmissionOut)
@@ -225,7 +242,8 @@ async def review_submission(submission_id: int, body: ReviewBody,
                                                  approve=body.approve, note=body.note,
                                                  reject_reason=body.reject_reason)
         proofs = await proofs_svc.for_submissions(db, [sub.id])
-        out = _sub_out(sub, proofs.get(sub.id))
+        users = await _users_by_id(db, [sub.user_id])
+        out = _sub_out(sub, proofs.get(sub.id), users.get(sub.user_id))
         await db.commit()
         return out
     except TaskPermissionError as e:
