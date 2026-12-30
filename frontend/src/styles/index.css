@@ -16,6 +16,7 @@
 @import "./owner-calc.css";
 @import "./owner-users.css";
 @import "./rx-tiers.css";
+@import "./festive.css";
 
 /*
  * Старые имена переменных (экраны v1) теперь ссылаются на токены «Ночного контура».

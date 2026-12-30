@@ -16,4 +16,7 @@ export const home: Record<keyof typeof ru, string> = {
   "home.expandBalance": "Expand balance panel",
   "home.balance": "Balance",
   "home.lvl": "Lvl",
+  "home.festiveTitle": "Happy New Year!",
+  "home.festiveWish": "May the hub stay bright and the year be generous.",
+  "home.festiveClose": "Dismiss greeting",
 };
